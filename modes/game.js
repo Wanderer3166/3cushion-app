@@ -1,0 +1,463 @@
+// ===== 실전 게임 모드 =====
+// 초구 배치에서 시작해 내가 정한 당점·두께·세기로 치고, 공이 멈춘 자리에서 이어 친다.
+// 득점하면 같은 이닝을 계속, 실패하면 다음 이닝. 핸디(목표 점수)에 닿으면 이닝 수와 에버리지를 기록한다.
+// 화면: 당구대를 화면 가득 그리고, 조작판은 공이 없는 쪽에 반투명으로 띄운다(끌어서 옮기기 가능).
+// index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
+(()=>{
+const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
+const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
+// 세기 1~10 → 초속(mm/s). 1=1.2m/s(아주 약하게) … 10=6m/s(강타). 테이블 보통에서 무회전 직선 기준 1≈1.5, 5≈3.7, 10≈7 테이블 길이
+const pwV=p=>Math.round(1200*Math.pow(5,(p-1)/9));
+const f3=n=>(Math.round(n*1000)/1000).toFixed(3);
+const g0=()=>({balls:null,target:20,side:1,score:0,inning:1,run:0,high:0,log:[],done:false,
+ aim:{ob:'r',th:8,dir:-1,fine:0},sd:2,vn:1,pw:5,preview:false,hist:[],vol:70,mini:false,pos:null});
+let stW=0,mounted=false,G=null,anim=null,trail=null,ui=null,toastT=0;
+const UNDO_MAX=10; // 되돌리기: 최근 10샷까지(사용자 요청: 두세 번 이상)
+const stk=()=>G.undo||(G.undo=[]);
+// 번갈아 치기(2인): 내 공 = 흰공, 상대 공 = 노란공. 차례인 사람의 점수는 G.score 등에, 기다리는 사람 것은 G.p[공]에 둔다.
+const CUE=()=>(G&&G.two&&G.turn)||'w';
+const OTH=()=>CUE()==='w'?'y':'w'; // 상대 수구(적구 1)
+const OBS=()=>['w','y','r'].filter(k=>k!==CUE());
+const PN=k=>k==='w'?'나':'상대';
+const PF=['score','inning','run','high','target'];
+const pStats=()=>Object.fromEntries(PF.map(f=>[f,G[f]]));
+function switchTurn(){const a=CUE(),b=a==='w'?'y':'w';G.p=G.p||{};G.p[a]=pStats();
+ const n=G.p[b]||{score:0,inning:1,run:0,high:0,target:G.target};PF.forEach(f=>G[f]=n[f]);G.turn=b}
+const meStats=()=>CUE()==='w'?pStats():G.p.w, opStats=()=>CUE()==='y'?pStats():G.p.y;
+// 판 저장 칸에 넣을 내용(설정 제외)
+const SNAP=['balls','score','inning','run','high','target','log','done','aim','sd','vn','pw','two','turn','p','opT'];
+const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]))));
+
+function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
+function newGame(keep=true){
+ const o=G;G=g0();
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT'].forEach(k=>G[k]=o[k]);
+ if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
+ G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
+ trail=null;G.undo=[];st.game=G;save();
+}
+// 두께 → 겨냥 각도. dir −1 = 적구 왼쪽, +1 = 오른쪽 (수구에서 바라본 기준)
+function aimAngle(){
+ const c=G.balls[CUE()],o=G.balls[G.aim.ob],dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy);
+ const a=Math.asin(Math.min(1,(1-G.aim.th/16)*2*R/d));
+ return Math.atan2(dy,dx)+(G.aim.th===16?0:G.aim.dir<0?-a:a)+G.aim.fine*Math.PI/180;
+}
+const curAng=()=>G.free!=null?G.free:aimAngle();
+// 겨냥선이 처음 닿는 공(가상 공 위치). cut<0 = 적구 왼쪽
+function ghost(ang){
+ const c=G.balls[CUE()],dx=Math.cos(ang),dy=Math.sin(ang);let best=null;
+ for(const k of OBS()){const o=G.balls[k],ox=o.x-c.x,oy=o.y-c.y,t=ox*dx+oy*dy;if(t<=0)continue;
+  const pd=Math.abs(ox*dy-oy*dx);if(pd>=2*R)continue;const u=t-Math.sqrt(4*R*R-pd*pd);
+  if(!best||u<best.u)best={u,k,x:c.x+dx*u,y:c.y+dy*u,cut:(ox*dy-oy*dx)/(2*R)}}
+ return best;
+}
+const vt=()=>3-G.vn; // 소수 팁 허용(engine S0v)
+// 당점: 시계 방향(0~11.5시, 반 시 단위)과 팁 수(0~3, 반 팁 단위) → 좌우 sd·상하 vn
+function tipFromClock(){const a=G.clk*Math.PI/6;G.sd=Math.round(G.tip*Math.sin(a)*100)/100;G.vn=Math.round(G.tip*Math.cos(a)*100)/100}
+function clockFromTip(){G.tip=Math.min(3,Math.round(Math.hypot(G.sd,G.vn)*2)/2);let h=Math.atan2(G.sd,G.vn)*6/Math.PI;G.clk=((Math.round(h*2)/2)%12+12)%12}
+function tipStep(dc,dt){if(G.clk==null)clockFromTip();if(dc){if(!G.tip)G.tip=1;G.clk=((G.clk+dc)%12+12)%12}if(dt)G.tip=Math.max(0,Math.min(3,G.tip+dt));tipFromClock();refresh();render();save()}
+function tipTxt(){if(G.clk==null)clockFromTip();const t=G.tip,h=G.clk;if(!t)return'정중앙';return`${Math.floor(h)||12}시${h%1?' 반':''} ${t}팁`}
+function thFromCut(cut){const n=Math.max(1,Math.min(16,Math.round((1-Math.abs(cut))*16)));return n===16?'정면':`${cut<0?'왼쪽':'오른쪽'} ${thName(n)}`}
+
+// ===== 소리 (Web Audio로 합성: 공끼리 묵직한 '딱', 쿠션 '퉁', 큐 '톡') — 사용자 요청으로 낮고 무거운 음
+let AC=null,NB=null;const lastSnd={};
+function ac(){
+ if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
+  NB=AC.createBuffer(1,Math.floor(AC.sampleRate*0.3),AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ if(AC.state==='suspended')AC.resume();return AC;
+}
+function burst(a,t,amp,type,freq,q,dec){
+ const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+ const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,amp),t+0.001);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+ s.connect(f).connect(g).connect(a.destination);s.start(t,Math.random()*0.2);s.stop(t+dec+0.02);
+}
+function tone(a,t,amp,freq,dec,wave='sine'){
+ const o=a.createOscillator();o.type=wave;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*0.82,t+dec);
+ const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,amp),t+0.001);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+ o.connect(g).connect(a.destination);o.start(t);o.stop(t+dec+0.02);
+}
+function snd(k,v){
+ const vol=(G&&G.vol!=null?G.vol:70)/100;if(vol<=0)return;const a=ac();if(!a)return;const t=a.currentTime;
+ if(lastSnd[k]&&t-lastSnd[k]<0.012)return;lastSnd[k]=t;
+ if(k==='b'){const amp=Math.max(0.04,Math.min(1,v/3200))**0.7*vol;   // 공끼리: 높고 짧은 '딱'
+  burst(a,t,amp*0.7,'bandpass',1150+Math.random()*250,1.1,0.06);tone(a,t,amp*0.55,720+Math.random()*80,0.07,'triangle');tone(a,t,amp*0.5,190,0.08)}
+ else if(k==='c'){const amp=Math.max(0.03,Math.min(1,v/3000))**0.8*vol*0.55; // 쿠션: 낮고 둔한 '퉁'
+  burst(a,t,amp,'lowpass',320,0.7,0.12);tone(a,t,amp*0.8,95,0.16)}
+ else if(k==='q'){const amp=(0.25+v*0.6)*vol*0.7;                      // 큐: 가죽 팁 '톡'
+  burst(a,t,amp,'bandpass',900,1,0.04);tone(a,t,amp*0.45,420,0.05,'triangle')}
+}
+
+// ===== 조작 막대 (당구대 밖 여백에 나눠 배치, 손잡이로 끌어 옮기기) =====
+// 막대 3개: 상태(점수·전체화면·회전고정·되돌리기·메뉴) / 겨냥(먼저 맞힐 공·두께·미세) / 치기(당점·세기·치기)
+// size()가 GAME.layout(가로,세로)을 불러 막대 자리를 정하고, 남은 공간에 당구대를 최대 크기로 그린다.
+const css=`
+#gUI{position:absolute;inset:0;pointer-events:none;font:13px/1.25 "Noto Sans KR",system-ui,sans-serif;color:#fff}
+#gUI .bar{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:4px;padding:4px;background:rgba(20,24,30,.42);border:1px solid rgba(255,255,255,.2);border-radius:12px;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+#gUI .bar{flex-wrap:wrap;justify-content:center}
+/* 좁은 화면(접은 폰 세로): 버튼을 조금 작게 해서 막대가 한 줄에 들어가게 */
+#gUI.cmp button{min-width:32px;min-height:34px;padding:0 3px}
+#gUI.cmp .grip{min-width:16px;width:16px}
+#gUI.cmp .thk{min-width:44px;font-size:12px}
+#gUI.cmp .thc{width:46px;height:29px}
+#gUI.cmp .tipc{width:44px;height:44px}
+#gUI.cmp .tipk button{min-width:32px;min-height:30px}
+#gUI.cmp input[type=range]{width:72px}
+#gUI.cmp .shoot{min-width:58px;font-size:16px}
+#gUI.cmp .bar{gap:3px;padding:3px}
+#gUI .bar.v{flex-direction:column;flex-wrap:nowrap}
+#gUI .box2{flex-wrap:wrap;justify-content:center}
+#gUI button{font:inherit;color:#fff;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.32);border-radius:9px;min-height:38px;min-width:38px;cursor:pointer;padding:0 5px;flex:none}
+#gUI button[aria-pressed=true]{background:rgba(255,255,255,.85);color:#111;text-shadow:none}
+#gUI button:disabled{opacity:.4}
+#gUI button:focus-visible{outline:3px solid #ffd84d;outline-offset:1px}
+#gUI .grip{min-width:22px;width:22px;padding:0;border:0;background:none;color:rgba(255,255,255,.6);font-size:16px;cursor:grab;touch-action:none;align-self:stretch}
+#gUI .v .grip{width:auto;min-height:22px;height:22px}
+#gUI .sc{font-weight:800;font-size:15px;white-space:nowrap;text-align:center;padding:0 3px}
+#gUI .sc .pl{opacity:.55}#gUI .sc .pl.on{opacity:1;color:#ffd84d}#gUI .sc .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;vertical-align:middle}
+#gUI .sc small{display:block;font-weight:400;font-size:11px;opacity:.9}
+#gUI .val{font-weight:800;color:#ffd84d;white-space:nowrap;text-align:center}
+#gUI .thk{min-width:64px;font-size:13px}
+#gUI .v .thk{min-width:0}
+#gUI .dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}
+#gUI .tipw{display:flex;flex-direction:column;align-items:center;gap:1px}
+#gUI .tipc{width:52px;height:52px;cursor:pointer;touch-action:none}
+#gUI .tipw .val{font-size:11px}
+#gUI .thc{width:60px;height:38px;flex:none}
+#gUI .g2 .thc{grid-column:1/-1;justify-self:center;order:0;width:76px;height:48px}
+#gUI .tipk{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#gUI .tipk button{min-width:38px;min-height:34px;font-size:15px}
+#gUI .tipk button[id^=gTp]{font-size:12px}
+#gUI .pw{display:flex;align-items:center;gap:4px}
+#gUI .v .pw{flex-direction:column}
+#gUI input[type=range]{width:110px;min-height:36px;accent-color:#ffd84d;touch-action:none}
+#gUI .v input[type=range]{writing-mode:vertical-lr;direction:rtl;width:36px;height:96px;min-height:0}
+#gUI .shoot{background:rgba(224,56,44,.8);border-color:rgba(255,130,120,.85);font-weight:800;font-size:17px;min-height:48px;min-width:76px}
+#gUI .sr{display:flex;align-items:center;gap:4px}
+#gUI .v .sr{align-items:stretch}
+#gUI .v .shoot{min-width:0;width:48px;writing-mode:vertical-rl;letter-spacing:4px}
+#gUI .v .pw .val{font-size:11px}
+#gUI .box2{display:flex;align-items:center;gap:4px}
+#gUI .g2 #gL{order:1}#gUI .g2 #gR{order:2}#gUI .g2 #gTh{order:3}#gUI .g2 #gFm{order:4}#gUI .g2 #gFp{order:5}
+#gUI .box2.g2{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#gUI .g2 .full{grid-column:1/-1}
+#gUI .toast{position:absolute;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:8px 18px;border-radius:12px;font-weight:800;font-size:22px;pointer-events:none;transition:opacity .3s;white-space:nowrap;color:#ffd84d}
+#gUI .msg{position:absolute;font-size:12px;background:rgba(0,0,0,.45);padding:2px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+#gUI .msg b{color:#ffd84d}
+#gUI .sheet{position:absolute;inset:3%;pointer-events:auto;background:rgba(14,16,20,.95);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#gUI .sheet[hidden]{display:none}
+#gUI .sheet h3{margin:0;font-size:16px}
+#gUI .sheet .row{display:flex;align-items:center;gap:6px}
+#gUI .sheet .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#gUI .sheet label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+#gUI .sheet select{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-radius:9px;min-height:40px}
+#gUI .sheet select option{color:#111}
+#gUI .sheet .stat{display:flex;gap:14px;justify-content:space-around;text-align:center;font-size:12px}
+#gUI .sheet .stat b{display:block;font-size:20px;color:#ffd84d}
+#gUI .sheet p{margin:0;font-size:12px;opacity:.85}
+`;
+const BARS={
+ st:`<button class="grip" aria-label="상태 막대 옮기기">⠿</button><div class="sc" id="gSc"></div>
+  <button id="gFs" aria-label="전체 화면">⛶</button><button id="gLock" aria-label="화면 회전 고정">🔓</button>
+  <button id="gUndo" aria-label="되돌리기">↶</button><button id="gMenu" aria-label="메뉴 (소리 크기·핸디·새 게임)">≡</button>`,
+ aim:`<button class="grip" aria-label="겨냥 막대 옮기기">⠿</button><div class="box2">
+  <button id="gOy" aria-label="노란공 먼저"><span class="dot" style="background:#f6c21b"></span></button><button id="gOr" aria-label="빨간공 먼저"><span class="dot" style="background:#d8261d"></span></button>
+  <canvas class="thc" id="gThc" width="120" height="76" role="img" aria-label="두께 그림"></canvas>
+  <button id="gL" aria-label="두께 왼쪽으로">◀</button><div class="val thk" id="gTh"></div><button id="gR" aria-label="두께 오른쪽으로">▶</button>
+  <button id="gFm" aria-label="겨냥 미세 −0.2도">−</button><button id="gFp" aria-label="겨냥 미세 +0.2도">+</button></div>`,
+ shot:`<button class="grip" aria-label="치기 막대 옮기기">⠿</button>
+  <div class="tipw"><canvas class="tipc" id="gTipc" width="120" height="120" role="img" aria-label="당점 — 눌러서 정하기"></canvas><div class="val" id="gTipT"></div></div>
+  <div class="tipk"><button id="gCk-" aria-label="당점 시계 반대 방향으로 반 시">↺</button><button id="gCk+" aria-label="당점 시계 방향으로 반 시">↻</button>
+   <button id="gTp-" aria-label="당점 반 팁 안쪽으로">팁−</button><button id="gTp+" aria-label="당점 반 팁 바깥으로">팁+</button></div>
+  <div class="sr"><div class="pw"><input type="range" id="gPw" min="1" max="10" step="1" aria-label="세기"><span class="val" id="gPwT"></span></div>
+  <button class="shoot" id="gShoot">치기</button></div>`
+};
+function mount(){
+ G=st.game&&st.game.balls?st.game:null;if(!G)newGame(false);
+ else if(!mounted&&G.resume===false)newGame(true); // '이어하기' 끔: 앱을 열 때마다 새 게임
+ mounted=true;
+ if(G.vol==null)G.vol=70;G.barPos=G.barPos||{};
+ if(!$('gCss')){const s=document.createElement('style');s.id='gCss';s.textContent=css;document.head.appendChild(s)}
+ const old=$('gUI');if(old)old.remove();
+ ui=document.createElement('div');ui.id='gUI';$('colA').appendChild(ui);
+ ui.innerHTML=Object.entries(BARS).map(([id,h])=>`<div class="bar" id="b_${id}" data-bar="${id}">${h}</div>`).join('')+
+  `<div class="msg" id="gMsg" aria-live="polite">당구대를 누르면 그 방향으로 겨냥</div><div class="toast" id="gToast" style="opacity:0"></div><div class="sheet" id="gSheet" hidden></div>`;
+ const q=i=>ui.querySelector('#'+i);
+ q('gShoot').onclick=shoot;q('gUndo').onclick=undo;q('gLock').onclick=toggleLock;q('gFs').onclick=toggleFs;
+ q('gMenu').onclick=()=>openSheet(true);
+ q('gOy').onclick=()=>{G.aim.ob=OTH();G.aim.fine=0;aimSet()};q('gOr').onclick=()=>{G.aim.ob='r';G.aim.fine=0;aimSet()};
+ q('gL').onclick=()=>{stepTh(-1);aimSet()};q('gR').onclick=()=>{stepTh(1);aimSet()};
+ q('gFm').onclick=()=>fine(-0.2);q('gFp').onclick=()=>fine(0.2);
+ ui.querySelector('[id="gCk-"]').onclick=()=>tipStep(-0.5,0);ui.querySelector('[id="gCk+"]').onclick=()=>tipStep(0.5,0);
+ ui.querySelector('[id="gTp-"]').onclick=()=>tipStep(0,-0.5);ui.querySelector('[id="gTp+"]').onclick=()=>tipStep(0,0.5);
+ q('gPw').oninput=e=>{G.pw=+e.target.value;refresh();render();save()};
+ const tc=q('gTipc');tc.addEventListener('pointerdown',e=>{tipAt(e);tc.setPointerCapture(e.pointerId)});tc.addEventListener('pointermove',e=>{if(e.buttons)tipAt(e)});
+ // 손잡이(⠿)로 막대 끌어 옮기기
+ ui.querySelectorAll('.grip').forEach(g=>{let dg=null;const b=g.parentElement;
+  g.addEventListener('pointerdown',e=>{const c=toApp(e);dg={x:c.x-b.offsetLeft,y:c.y-b.offsetTop};g.setPointerCapture(e.pointerId);e.preventDefault()});
+  g.addEventListener('pointermove',e=>{if(!dg)return;const c=toApp(e),x=Math.max(0,Math.min(ui.clientWidth-b.offsetWidth,c.x-dg.x)),y=Math.max(0,Math.min(ui.clientHeight-b.offsetHeight,c.y-dg.y));
+   b.style.left=x+'px';b.style.top=y+'px';(G.barPos[LK]=G.barPos[LK]||{})[b.dataset.bar]={x:x/ui.clientWidth,y:y/ui.clientHeight}});
+  const end=()=>{if(dg){dg=null;save()}};g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)});
+ refresh();applyLock();
+}
+function unmount(){stop();const o=$('gUI');if(o)o.remove();ui=null;applyLock()}
+// 두께 띠: 왼쪽 1/16 … 정면 … 오른쪽 1/16
+function stepTh(d){
+ const seq=[...TH.slice().reverse().map(n=>[-1,n]),...TH.slice(1).map(n=>[1,n])];
+ if(G.free!=null){const gh=ghost(G.free);if(gh){G.aim.ob=gh.k;const n=Math.max(1,Math.min(16,Math.round((1-Math.abs(gh.cut))*16)));G.aim.th=TH.reduce((b,x)=>Math.abs(x-n)<Math.abs(b-n)?x:b);G.aim.dir=gh.cut<0?-1:1}G.free=null}
+ let i=seq.findIndex(([s,n])=>n===G.aim.th&&(n===16||s===G.aim.dir));if(i<0)i=TH.length-1;
+ i=Math.max(0,Math.min(seq.length-1,i+d));G.aim.dir=seq[i][0];G.aim.th=seq[i][1];G.aim.fine=0;
+}
+function fine(d){if(G.free!=null)G.free+=d*Math.PI/180;else G.aim.fine=Math.round((G.aim.fine+d)*10)/10;trail=null;refresh();render();save()}
+function aimSet(){G.free=null;trail=null;refresh();render();save()}
+function tipAt(e){ // 누른 곳을 반 시·반 팁 단위로 맞춤
+ const S=e.currentTarget.offsetWidth,r=S*.42,u=r*TIPMM/R; // offsetX: 화면 고정 회전 중에도 캔버스 안 좌표
+ const x=(e.offsetX-S/2)/u,y=-(e.offsetY-S/2)/u,t=Math.min(3,Math.round(Math.hypot(x,y)*2)/2);
+ let h=Math.atan2(x,y)*6/Math.PI;h=((Math.round(h*2)/2)%12+12)%12;
+ if(t===G.tip&&(h===G.clk||!t))return;G.tip=t;if(t)G.clk=h;tipFromClock();refresh();render();save();
+}
+function refresh(){
+ if(!ui||!G)return;const q=i=>ui.querySelector('#'+i);
+ if(G.two){const m=meStats(),o=opStats(),t=CUE();
+  q('gSc').innerHTML=`<span class="pl${t==='w'?' on':''}"><i class="dot" style="background:#fff"></i>${m.score}/${m.target}</span> <span class="pl${t==='y'?' on':''}"><i class="dot" style="background:#f6c21b"></i>${o.score}/${o.target}</span><small>${PN(t)} 차례 · ${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`}
+ else q('gSc').innerHTML=`${G.score}/${G.target}<small>${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`;
+ {const w=q('b_st').offsetWidth;if(stW&&w&&Math.abs(w-stW)>2){stW=w;requestAnimationFrame(()=>size())}else if(w)stW=w} // 점수 글자 폭이 바뀌면 막대 다시 배치
+ q('gUndo').disabled=!stk().length||!!anim;q('gUndo').textContent=stk().length?`↶${stk().length}`:'↶';q('gUndo').setAttribute('aria-label',`되돌리기 (${stk().length}번 가능)`);
+ q('gLock').textContent=G.lock?'🔒':'🔓';q('gLock').setAttribute('aria-pressed',!!G.lock);q('gLock').setAttribute('aria-label',G.lock?'화면 회전 고정 해제':'화면 회전 고정');
+ q('gFs').setAttribute('aria-pressed',!!document.fullscreenElement);
+ q('gShoot').disabled=!!anim;q('gShoot').textContent=G.done?'새 게임':'치기';
+ q('gPw').value=G.pw;q('gPwT').textContent=`세기 ${G.pw}`;
+ q('gTipT').textContent=tipTxt();drawTipBall(q('gTipc'),COL[CUE()],G.sd,G.vn);
+ {const o=OTH(),b=q('gOy');b.querySelector('.dot').style.background=o==='w'?'#ffffff':'#f6c21b';b.setAttribute('aria-label',(o==='w'?'흰공':'노란공')+' 먼저')}
+ const gh=ghost(curAng());
+ q('gOy').setAttribute('aria-pressed',G.free==null&&G.aim.ob===OTH());q('gOr').setAttribute('aria-pressed',G.free==null&&G.aim.ob==='r');
+ const th=G.free!=null?(gh?thFromCut(gh.cut).replace('왼쪽','왼').replace('오른쪽','오른'):'빈쿠션'):(G.aim.th===16?'정면':`${G.aim.dir<0?'왼':'오른'} ${thName(G.aim.th)}`);
+ drawThc(q('gThc'),gh);q('gThc').setAttribute('aria-label','두께 그림: '+th);
+ q('gTh').innerHTML=th+(G.free!=null?'<br><small style="font-weight:400">직접</small>':G.aim.fine?`<br><small style="font-weight:400">${G.aim.fine>0?'+':''}${G.aim.fine}°</small>`:'');
+}
+// 두께 그림: 수구 쪽에서 본 적구(색)와 맞는 순간의 수구(흰 점선) 두 공
+function drawThc(c,gh){
+ const g=c.getContext('2d'),W2=c.width,H2=c.height,r=H2*0.4,cx=W2/2,cy=H2/2;g.clearRect(0,0,W2,H2);
+ if(!gh){drawBall(g,cx,cy,r,'#888888',{alpha:.35,shadow:false});return}
+ const off=gh.cut*2*r; // cut<0 = 적구 왼쪽을 맞힘 → 수구가 왼쪽에 겹침
+ drawBall(g,cx-off/2,cy,r,COL[gh.k],{shadow:false});drawBall(g,cx+off/2,cy,r,COL[CUE()],{alpha:.6,shadow:false});
+ g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.arc(cx+off/2,cy,r,0,7);g.stroke();g.setLineDash([]);
+ g.strokeStyle='#ffcf4a';g.lineWidth=2;g.beginPath();g.moveTo(cx+off/2,cy-r-3);g.lineTo(cx+off/2,cy+r+3);g.stroke();
+}
+function toast(t){const e=ui&&ui.querySelector('#gToast');if(!e)return;e.style.top=(cv.offsetTop+geo.sh*0.14)+'px';e.innerHTML=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,1600)}
+async function toggleFs(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen({navigationUI:'hide'})}
+ catch(_){if(ui)ui.querySelector('#gMsg').textContent='이 앱 화면에서는 전체 화면을 쓸 수 없습니다'}refresh()}
+document.addEventListener('fullscreenchange',()=>refresh());
+// 첫 터치 때 전체 화면(브라우저 주소창·메뉴 숨김). 메뉴에서 끌 수 있음. 거절되면 이번 실행에선 다시 시도 안 함.
+let fsTried=false;
+document.addEventListener('pointerdown',e=>{
+ if(fsTried||st.mode!=='game'||!G||G.autoFs===false||document.fullscreenElement||!document.documentElement.requestFullscreen)return;
+ if(e.target.closest&&e.target.closest('#gFs,#gSheet'))return;fsTried=true;
+ document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+},true);
+
+// ---- 배치 계산 ----
+// 후보: ① 아래쪽 띠에 모두 ② 위(상태)+아래(겨냥·치기) ③ 왼쪽(상태·겨냥)+오른쪽(치기) 세로 기둥.
+// 각 후보에서 남는 공간에 당구대가 가장 크게 들어가는 것을 고른다(같으면 ①: 엄지로 치기 편함).
+let LK='',MAXW=9999;
+const GAP=6;
+function measure(b,v){b.classList.toggle('v',v);b.style.maxWidth=v?'':(MAXW-2*GAP)+'px';const bx=b.querySelector('.box2');if(bx)bx.className='box2'+(v?' g2':'');
+ const th=b.querySelector('#gTh');if(th)th.classList.toggle('full',v);return{w:b.offsetWidth,h:b.offsetHeight}}
+function flowRows(list,maxW){ // 가로 막대를 줄 바꿈하며 배치 → 줄 목록
+ const rows=[];let cur=null;for(const it of list){if(!cur||cur.w+GAP+it.w>maxW){cur={items:[],w:-GAP,h:0};rows.push(cur)}cur.items.push(it);cur.w+=GAP+it.w;cur.h=Math.max(cur.h,it.h)}return rows}
+function tableK(aw,ah){const fit=(lw,s2)=>{const f=Math.max(12,Math.min(lw,s2)*0.03);return Math.min((lw-2*f)/W,(s2-2*f)/H)};return Math.max(fit(aw,ah),fit(ah,aw))}
+function layout(AW,AH){
+ if(!ui)return{l:0,t:0,r:0,b:0};MAXW=AW;ui.classList.toggle('cmp',Math.min(AW,AH)<480);
+ const bs=Object.fromEntries(['st','aim','shot'].map(id=>[id,ui.querySelector('#b_'+id)]));
+ const H_={},V_={};for(const id in bs){V_[id]={id,...measure(bs[id],true)};H_[id]={id,...measure(bs[id],false)}}
+ const rowsH=rows=>rows.reduce((s,r)=>s+r.h+GAP,0)+GAP;
+ const msg=ui.querySelector('#gMsg');Object.assign(msg.style,{left:'',top:'',bottom:'',transform:'',maxWidth:'',whiteSpace:''});
+ msg.style.position='absolute';const mh=msg.offsetHeight||22,mw=()=>msg.offsetWidth;
+ const putMsg=(x,y)=>{msg.style.left=Math.round(x)+'px';msg.style.top=Math.round(y)+'px'};
+ const cand=[];
+ {const rows=flowRows([H_.st,H_.aim,H_.shot],AW-2*GAP),hb=rowsH(rows)+mh+GAP;cand.push({key:'bottom',ins:{l:0,t:0,r:0,b:hb},k:tableK(AW,AH-hb)*1.04,place:()=>{putMsg((AW-mw())/2,AH-hb+GAP);let y=AH-hb+GAP+mh+GAP;rows.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y+(r.h-it.h)/2,false);x+=it.w+GAP});y+=r.h+GAP})}})}
+ {const top=flowRows([H_.st],AW-2*GAP),bot=flowRows([H_.aim,H_.shot],AW-2*GAP),ht=rowsH(top),hb=rowsH(bot)+mh+GAP;
+  cand.push({key:'topbot',ins:{l:0,t:ht,r:0,b:hb},k:tableK(AW,AH-ht-hb),place:()=>{putMsg((AW-mw())/2,AH-hb+GAP);let y=GAP;top.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y,false);x+=it.w+GAP});y+=r.h+GAP});
+   y=AH-hb+GAP+mh+GAP;bot.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y+(r.h-it.h)/2,false);x+=it.w+GAP});y+=r.h+GAP})}})}
+ {const lh=V_.st.h+GAP+V_.aim.h,twoCol=lh+2*GAP>AH;const wl=(twoCol?V_.st.w+GAP+V_.aim.w:Math.max(V_.st.w,V_.aim.w))+2*GAP,wr=V_.shot.w+2*GAP;
+  if(V_.shot.h+2*GAP<=AH&&Math.max(V_.st.h,V_.aim.h)+2*GAP<=AH)
+  cand.push({key:'sides',ins:{l:wl,t:0,r:wr,b:0},k:tableK(AW-wl-wr,AH),place:()=>{
+   if(twoCol){put('st',GAP,(AH-V_.st.h)/2,true);put('aim',GAP*2+V_.st.w,(AH-V_.aim.h)/2,true)}
+   else{const y0=Math.max(GAP,(AH-lh-mh*3)/2);put('st',GAP+(wl-2*GAP-V_.st.w)/2,y0,true);put('aim',GAP+(wl-2*GAP-V_.aim.w)/2,y0+V_.st.h+GAP,true)}
+   Object.assign(msg.style,{maxWidth:(wl-2*GAP)+'px',whiteSpace:'normal'});const ab=ui.querySelector('#b_aim');putMsg(GAP,Math.min(AH-msg.offsetHeight-GAP,ab.offsetTop+ab.offsetHeight+GAP));
+   put('shot',AW-wr+GAP,(AH-V_.shot.h)/2,true)}})}
+ const best=cand.reduce((a,b)=>b.k>a.k?b:a);
+ LK=best.key+(AW>AH?'L':'P');best.place();
+ // 사용자가 옮겨 둔 자리 적용
+ const mp=G.barPos[LK]||{};for(const id in mp){const b=bs[id];if(!b)continue;b.style.left=Math.max(0,Math.min(AW-b.offsetWidth,mp[id].x*AW))+'px';b.style.top=Math.max(0,Math.min(AH-b.offsetHeight,mp[id].y*AH))+'px'}
+ return best.ins;
+}
+function put(id,x,y,v){const b=ui.querySelector('#b_'+id);measure(b,v);b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px'}
+function place(){}
+// 아래 띠 배치일 때 당구대를 위에 붙이고 띠를 당구대 바로 밑으로 끌어올림(위쪽 빈 여백 없앰)
+function shiftBand(dy){if(!ui||dy<=0)return;const mp=G.barPos[LK]||{};
+ ui.querySelectorAll('.bar,#gMsg').forEach(b=>{if(b.dataset.bar&&mp[b.dataset.bar])return;b.style.top=(parseFloat(b.style.top)-dy)+'px'})}
+
+// ===== 화면 회전 고정 =====
+// 1) 가능하면 전체 화면 + 화면 방향 잠금(안드로이드 크롬). 2) 안 되면(앱 안 웹뷰 등) 폰이 돌아간 만큼 화면을 거꾸로 돌려서 그대로 보이게 한다.
+let ROT=0,native=false,fsMine=false;
+const angNow=()=>{const a=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:typeof window.orientation==='number'?window.orientation:(innerWidth>innerHeight?90:0);return((a%360)+360)%360};
+function toApp(e){const x=e.clientX,y=e.clientY,vw=innerWidth,vh=innerHeight;
+ return ROT===90?{x:y,y:vw-x}:ROT===-90?{x:vh-y,y:x}:ROT===180?{x:vw-x,y:vh-y}:{x,y}}
+function applyLock(){
+ const app=document.querySelector('.app'),on=st.mode==='game'&&G&&G.lock&&!native&&!!$('gUI');
+ let r=0;if(on){const d=((angNow()-G.lockAng)%360+360)%360;r=d===90?-90:d===270?90:d===180?180:0}
+ if(r===ROT&&(r!==0||!app.style.transform))return;ROT=r;
+ Object.assign(app.style,r===0?{position:'',left:'',top:'',width:'',height:'',transform:'',transformOrigin:''}:
+  r===180?{position:'fixed',left:'0',top:'0',width:innerWidth+'px',height:innerHeight+'px',transform:'rotate(180deg)',transformOrigin:'50% 50%'}:
+  {position:'fixed',left:'0',top:'0',width:innerHeight+'px',height:innerWidth+'px',transformOrigin:'0 0',transform:r===90?'rotate(90deg) translateY(-100%)':'rotate(-90deg) translateX(-100%)'});
+ requestAnimationFrame(()=>size());
+}
+async function toggleLock(){
+ G.lock=!G.lock;
+ if(G.lock){G.lockAng=angNow();native=false;
+  try{if(screen.orientation&&screen.orientation.lock){
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});fsMine=true}
+    await screen.orientation.lock(screen.orientation.type);native=true}}catch(_){native=false}
+ }else{native=false;try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}
+  if(fsMine&&document.fullscreenElement){try{await document.exitFullscreen()}catch(_){}}fsMine=false}
+ applyLock();refresh();save();
+ if(ui)ui.querySelector('#gMsg').textContent=G.lock?'화면 회전 고정 — 폰을 돌려도 화면이 그대로입니다':'화면 회전 고정 해제';
+}
+addEventListener('resize',()=>{if(G&&G.lock)applyLock()});
+screen.orientation&&screen.orientation.addEventListener&&screen.orientation.addEventListener('change',()=>{if(G&&G.lock)applyLock()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&native){native=false;fsMine=false;applyLock()}});
+// ===== 메뉴 =====
+function openSheet(focus){
+ const sh=ui.querySelector('#gSheet');sh.hidden=false;
+ const hs=G.hist.slice(-8).reverse().map(h=>h.two?`${h.date||''} · 2인 ${h.me} 대 ${h.op} (${h.win==='w'?'승':'패'}) · ${h.inning}이닝`:`${h.date||''} · ${h.target}점 ${h.inning}이닝 (${f3(h.target/h.inning)}) · 하이런 ${h.high}`).join('<br>')||'아직 없음';
+ const me=G.two?meStats():pStats(),op=G.two?opStats():null,sl=G.slot;
+ const slT=sl?`${sl.at} · ${sl.two?`2인 ${sl.two&&sl.turn==='y'&&sl.p&&sl.p.w?sl.p.w.score:sl.score}점`:`${sl.score}/${sl.target}점`} ${sl.inning}이닝`:'비어 있음';
+ const byInn={};G.log.forEach(l=>{byInn[l.inning]=(byInn[l.inning]||0)+(l.ok?1:0)});
+ sh.innerHTML=`
+  <div class="row"><h3 style="flex:1">실전 게임 메뉴</h3><button id="sClose">✕ 닫기</button></div>
+  <div class="stat"><div><b>${me.score?f3(me.score/me.inning):'–'}</b>${G.two?'내 ':''}에버리지</div><div><b>${me.high}</b>${G.two?'내 ':''}하이런</div>${G.two?`<div><b>${op.score?f3(op.score/op.inning):'–'}</b>상대 에버리지</div>`:`<div><b>${G.log.length}</b>친 횟수</div>`}</div>
+  <p>${Object.keys(byInn).length?'이닝별 득점: '+Object.entries(byInn).map(([i,n])=>`${i}회 ${n}`).join(' · '):''}</p>
+  <div class="g">
+   <label>소리 크기 <span id="sVolT">${G.vol}</span><input type="range" id="sVol" min="0" max="100" step="5" value="${G.vol}" style="width:100%;accent-color:#ffd84d;min-height:36px"></label>
+   <label>${G.two?'내 핸디':'핸디(목표 점수)'}<select id="sTarget">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===me.target?' selected':''}>${n}</option>`).join('')}</select></label>
+   ${G.two?`<label>상대 핸디<select id="sOpT">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===op.target?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
+   <label>초구 흰공 위치<select id="sSide"><option value="1"${G.side>0?' selected':''}>오른쪽</option><option value="-1"${G.side<0?' selected':''}>왼쪽</option></select></label>
+   <label>테이블 상태<select id="sSpd"><option value="170">무거움</option><option value="130">보통</option><option value="95">빠름</option></select></label>
+   <label>1팁 간격(mm)<select id="sTip">${[6,6.5,7,7.5,8,8.5,9].map(n=>`<option${n===TIPMM?' selected':''}>${n}</option>`).join('')}</select></label>
+  </div>
+  <div class="g">
+   <button id="sPrev" aria-pressed="${G.preview}">예상 경로 ${G.preview?'켜짐':'꺼짐'}</button>
+   <button id="sPos">막대 원래 자리로</button>
+   <button id="sAfs" aria-pressed="${G.autoFs!==false}">처음 누를 때 전체 화면 ${G.autoFs!==false?'켜짐':'꺼짐'}</button>
+   <button id="sHint">이 배치 해법 보기</button>
+   <button id="sNew">새 게임 (초구)</button>
+  </div>
+  <h3>게임 방식 · 저장</h3>
+  <div class="g">
+   <button id="sTwo" aria-pressed="${!!G.two}">번갈아 치기(2인) ${G.two?'켜짐':'꺼짐'}</button>
+   <button id="sRes" aria-pressed="${G.resume!==false}">나갔다 와도 이어하기 ${G.resume!==false?'켜짐':'꺼짐'}</button>
+   <button id="sSave">지금 판 저장</button>
+   <button id="sLoad"${sl?'':' disabled'}>저장한 판 불러오기</button>
+  </div>
+  <p>저장 칸: ${slT}${G.two?'<br>번갈아 치기: 흰공 = 나, 노란공 = 상대. 실패하면 차례가 넘어가고, 각자 핸디에 먼저 닿는 쪽이 이깁니다.':''}</p>
+  <div class="g"><button id="sFree">자유 해법 화면으로</button><button id="sSys">시스템 연습 화면으로</button></div>
+  <p>지난 게임<br>${hs}</p>
+  <p>조작 막대는 왼쪽 ⠿ 손잡이를 끌어 옮길 수 있습니다(화면 방향별로 기억). ${G.two?'실패하면 공이 멈춘 자리에서 상대가 자기 공으로 칩니다.':'혼자 치는 연습이라 실패해도 공이 멈춘 자리에서 다음 이닝을 칩니다.'} 득점은 두 번째 적구를 맞히기 전에 수구가 쿠션 3번 이상. 간이 물리 모델이라 실제 테이블과 차이가 있습니다.</p>`;
+ const q=i=>sh.querySelector('#'+i);q('sSpd').value=String(st.A);
+ q('sClose').onclick=()=>{sh.hidden=true};
+ q('sVol').oninput=e=>{G.vol=+e.target.value;q('sVolT').textContent=G.vol;save()};
+ q('sVol').onchange=()=>snd('b',2600);
+ q('sTarget').onchange=e=>{const n=+e.target.value;if(G.two&&CUE()==='y')G.p.w.target=n;else G.target=n;refresh();save()};
+ if(G.two)q('sOpT').onchange=e=>{const n=+e.target.value;G.opT=n;if(CUE()==='y')G.target=n;else G.p.y.target=n;refresh();save()};
+ q('sTwo').onclick=()=>{stop();const me=G.two?meStats().target:G.target;G.two=!G.two;G.target=me;newGame();sh.hidden=true;refresh();render();place(true);
+  toast(G.two?'번갈아 치기 시작<br><small>흰공 = 나 · 노란공 = 상대</small>':'혼자 치기');ui.querySelector('#gMsg').textContent=G.two?'새 게임 — 내 차례(흰공)부터. 실패하면 상대 차례(노란공)':'새 게임 — 혼자 치기'};
+ q('sRes').onclick=()=>{G.resume=G.resume===false;q('sRes').setAttribute('aria-pressed',G.resume);q('sRes').textContent=`나갔다 와도 이어하기 ${G.resume?'켜짐':'꺼짐'}`;save()};
+ q('sSave').onclick=()=>{if(anim)return;G.slot={...snap(),at:new Date().toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};save();openSheet();toast('지금 판을 저장했습니다')};
+ q('sLoad').onclick=()=>{if(anim||!G.slot)return;const d=JSON.parse(JSON.stringify(G.slot));delete d.at;Object.assign(G,d);G.free=null;G.undo=[];trail=null;sh.hidden=true;
+  ui.querySelector('#gMsg').textContent=`저장한 판을 불러왔습니다 (${G.slot.at})`;refresh();render();place(true);save()};
+ q('sSide').onchange=e=>{G.side=+e.target.value;save()};
+ q('sSpd').onchange=e=>{st.A=+e.target.value;$('spd').value=e.target.value;render();save()};
+ q('sTip').onchange=e=>{st.tipmm=+e.target.value;setTipMM(st.tipmm);$('tipmm').value=e.target.value;refresh();render();save()};
+ q('sPrev').onclick=()=>{G.preview=!G.preview;q('sPrev').setAttribute('aria-pressed',G.preview);q('sPrev').textContent=`예상 경로 ${G.preview?'켜짐':'꺼짐'}`;render();save()};
+ q('sAfs').onclick=()=>{G.autoFs=G.autoFs===false;q('sAfs').setAttribute('aria-pressed',G.autoFs);q('sAfs').textContent=`처음 누를 때 전체 화면 ${G.autoFs?'켜짐':'꺼짐'}`;save()};
+ q('sPos').onclick=()=>{G.barPos={};sh.hidden=true;size();save()};
+ q('sHint').onclick=()=>{sh.hidden=true;hint()};
+ q('sNew').onclick=()=>{sh.hidden=true;stop();newGame();refresh();render();place(true)};
+ q('sFree').onclick=()=>{sh.hidden=true;setMode('free')};q('sSys').onclick=()=>{sh.hidden=true;setMode('sys')};
+ if(focus)q('sClose').focus();
+}
+
+// ===== 치기 =====
+function shoot(){
+ if(anim)return;
+ if(G.done){stop();newGame();refresh();render();place(true);return}
+ ac(); // 첫 터치에서 소리 켜기(모바일 정책)
+ const ang=curAng(),v0=pwV(G.pw),r=full(G.balls,CUE(),ang,v0,G.sd,vt(),st.A);
+ stk().push({balls:JSON.parse(JSON.stringify(G.balls)),score:G.score,inning:G.inning,run:G.run,high:G.high,target:G.target,log:G.log.length,hist:G.hist.length,done:G.done,aim:{...G.aim},free:G.free,sd:G.sd,vn:G.vn,pw:G.pw,turn:G.turn,p:G.p?JSON.parse(JSON.stringify(G.p)):null});if(G.undo.length>UNDO_MAX)G.undo.shift();
+ const fr=r.frames,ids=r.ids,tr={w:[],y:[],r:[],cue:CUE()},evs=r.ev||[];trail=tr;
+ snd('q',(G.pw-1)/9);
+ const fin=()=>{const last=fr[fr.length-1];ids.forEach((k,i)=>G.balls[k]={x:last[i][0],y:last[i][1]});settle();anim=null;result(r);render();place(false)};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){fr.forEach(f=>ids.forEach((k,i)=>tr[k].push(f[i])));evs.slice(0,6).forEach(e=>snd(e.k,e.v));fin();return}
+ let n=0,ei=0,t0=null;
+ const go=t=>{if(t0===null)t0=t;const tgt=Math.min(fr.length,Math.floor((t-t0)/16.5*1.2)+1);
+  for(;n<tgt;n++)ids.forEach((k,i)=>tr[k].push(fr[n][i]));
+  for(;ei<evs.length&&evs[ei].f<=n;ei++)snd(evs[ei].k,evs[ei].v);
+  if(n>=fr.length){fin();return}anim.f=fr[n-1];render();anim.raf=requestAnimationFrame(go)};
+ anim={f:fr[0],ids};refresh();anim.raf=requestAnimationFrame(go);
+}
+function stop(){if(anim&&anim.raf)cancelAnimationFrame(anim.raf);anim=null}
+function settle(){ // 멈춘 공이 겹치면 살짝 떼어 놓기
+ const ks=['w','y','r'];for(let t=0;t<5;t++)for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){const a=G.balls[ks[i]],b=G.balls[ks[j]],d=Math.hypot(b.x-a.x,b.y-a.y);
+  if(d<2*R+0.5){const nx=(b.x-a.x)/(d||1),ny=(b.y-a.y)/(d||1),o=(2*R+0.5-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o}}
+ ks.forEach(k=>{const b=G.balls[k];b.x=Math.min(W-R,Math.max(R,b.x));b.y=Math.min(H-R,Math.max(R,b.y))});
+}
+function result(r){
+ const nm=i=>i<0?'':NM[r.ids[i]];let msg,big;
+ if(r.ok){G.score++;G.run++;G.high=Math.max(G.high,G.run);big='득점!';msg=`<b>득점</b> ${nm(r.first)} → ${r.cush2}쿠션 → ${NM[r.ids[r.first===1?2:1]]}`}
+ else{big='실패';
+  msg=r.first<0?'<b>헛맞음</b> 적구를 못 맞힘':!r.second?`<b>실패</b> ${nm(r.first)}만 맞힘 · 쿠션 ${r.cush}번`:`<b>실패</b> ${r.cush2}쿠션 만에 두 번째 공`;
+  if(r.kiss)msg+=' · 키스'}
+ G.log.push({inning:G.inning,ok:r.ok,who:CUE()});
+ let turned=false;
+ if(G.score>=G.target){G.done=true;const d=new Date().toISOString().slice(0,10);
+  if(G.two){const o=G.p[OTH()]||{score:0};G.hist.push({two:true,win:CUE(),target:G.target,inning:G.inning,high:G.high,me:CUE()==='w'?G.score:o.score,op:CUE()==='y'?G.score:o.score,date:d});
+   big=CUE()==='w'?'승리! 🎉':'상대 승리';msg+=`<br><b>${PN(CUE())} ${G.target}점 먼저 달성 · ${G.inning}이닝 · ${G.score} 대 ${o.score}</b>`}
+  else{G.hist.push({target:G.target,inning:G.inning,high:G.high,date:d});
+   big=`핸디 ${G.target}점 달성!`;msg+=`<br><b>${G.inning}이닝 · 에버리지 ${f3(G.target/G.inning)}</b>`}}
+ else if(!r.ok){G.inning++;G.run=0;
+  if(G.two){switchTurn();turned=true;msg+=` → <b>${PN(CUE())} 차례</b> (${CUE()==='w'?'흰공':'노란공'})`;big='실패 · '+PN(CUE())+' 차례'}
+  else msg+=` → ${G.inning}이닝`}
+ toast(big);if(ui)ui.querySelector('#gMsg').innerHTML=msg;
+ G.free=null;G.aim.fine=0;
+ // 다음 샷 기본 겨냥: 가까운 공
+ {const c=G.balls[CUE()],[a,b]=OBS(),da=Math.hypot(G.balls[a].x-c.x,G.balls[a].y-c.y),db=Math.hypot(G.balls[b].x-c.x,G.balls[b].y-c.y);G.aim.ob=da<db?a:b}
+ st.game=G;save();refresh();
+}
+function undo(){if(!stk().length||anim)return;const p=G.undo.pop(); // 치기 전 배치·점수·겨냥까지 그대로 복원
+ Object.assign(G,{balls:p.balls,score:p.score,inning:p.inning,run:p.run,high:p.high,target:p.target??G.target,turn:p.turn??G.turn,p:p.p??G.p,done:p.done,sd:p.sd??G.sd,vn:p.vn??G.vn,pw:p.pw??G.pw,free:p.free??null});if(p.aim)G.aim=p.aim;
+ G.log.length=p.log;G.hist.length=p.hist;trail=null;ui.querySelector('#gMsg').textContent=`한 샷 되돌림${G.undo.length?` · ${G.undo.length}번 더 가능`:''}`;refresh();render();save()}
+function hint(){if(anim)return;st.balls=JSON.parse(JSON.stringify(G.balls));setCue(CUE());setMode('free');clearSol();solve()}
+
+// ===== 당구대 그리기 =====
+function draw(){
+ drawBase(true);if(!G||!G.balls)return; /* 마운트 전 첫 그리기 */
+const k=geo.k,bs=anim?Object.fromEntries(anim.ids.map((id,i)=>[id,{x:anim.f[i][0],y:anim.f[i][1]}])):G.balls;
+ if(trail){[['y','rgba(246,194,27,.8)'],['r','rgba(216,38,29,.85)'],['w','rgba(255,255,255,.9)']].forEach(([id,c])=>{const p=trail[id];if(p.length<2)return;
+  ctx.strokeStyle=c;ctx.lineWidth=id===trail.cue?2:1.6;ctx.lineJoin='round';ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke()})}
+ if(!anim&&!G.done&&!trail){
+  const a=curAng(),c=G.balls[CUE()],gh=ghost(a);
+  if(G.preview){const f=fast(c,a,pwV(G.pw),G.sd,vt(),OBS().map(id=>({id,...G.balls[id]})),st.A,true,true);
+   if(f&&f.path){ctx.strokeStyle='rgba(95,216,238,.75)';ctx.lineWidth=1.4;ctx.setLineDash([6,4]);ctx.beginPath();f.path.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke();ctx.setLineDash([])}}
+  const dx=Math.cos(a),dy=Math.sin(a);let L=gh?gh.u:1e9;
+  if(!gh){if(dx>1e-9)L=Math.min(L,(W-R-c.x)/dx);if(dx<-1e-9)L=Math.min(L,(R-c.x)/dx);if(dy>1e-9)L=Math.min(L,(H-R-c.y)/dy);if(dy<-1e-9)L=Math.min(L,(R-c.y)/dy)}
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X(c.x),Y(c.y));ctx.lineTo(X(c.x+dx*L),Y(c.y+dy*L));ctx.stroke();
+  if(gh){ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(X(gh.x),Y(gh.y),R*k,0,7);ctx.stroke();ctx.setLineDash([])}
+ }
+ ['y','r','w'].forEach(id=>{const b=bs[id];if(id===(anim&&trail?trail.cue:CUE())){ctx.strokeStyle='rgba(255,106,92,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(b.x),Y(b.y),R*k+4,0,7);ctx.stroke()}drawBall(ctx,X(b.x),Y(b.y),R*k,COL[id])});
+}
+// 당구대 누르기 → 그 방향으로 직접 겨냥 (끌면 따라감)
+function down(p){if(anim||G.done)return false;const c=G.balls[CUE()];if(Math.hypot(p.x-c.x,p.y-c.y)<R*2)return false;G.free=Math.atan2(p.y-c.y,p.x-c.x);trail=null;refresh();render();return true}
+function move(p){if(G.free==null)return;const c=G.balls[CUE()];G.free=Math.atan2(p.y-c.y,p.x-c.x);refresh();render()}
+function up(){save()}
+window.GAME={mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
+})();
