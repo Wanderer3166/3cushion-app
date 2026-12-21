@@ -157,12 +157,13 @@ const css=`
 #gUI .pop .pm2{font-size:12px;opacity:.95;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:15px}
 #gUI.pm #b_st,#gUI.pm #gMsg{display:none!important}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
-#gUI .pop.sm button{min-width:46px;min-height:42px;font-size:16px}#gUI .pop.sm .big{font-size:17px}#gUI .pop.sm h4{font-size:12px}
+#gUI .pop.sm button{min-width:42px;min-height:42px;font-size:16px}#gUI .pop.sm .big{font-size:17px}#gUI .pop.sm h4{font-size:12px}
 #gUI .pop button{min-width:46px;min-height:44px;font-size:17px;border-radius:12px}
 #gUI .pop .pb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch}
 #gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph{flex-wrap:wrap}#gUI .pop .ph button{min-height:36px;min-width:40px;font-size:14px;padding:0 6px}#gUI .pop .pg{font-size:18px;opacity:.7;padding:0 4px}
 #gUI .pop{touch-action:none;cursor:grab}#gUI .pop .dot{display:inline-block;width:20px;height:20px;border-radius:50%}
 #gUI .pop .ph button[aria-pressed=true]{background:rgba(255,216,77,.35);border-color:#ffd84d}
+#gUI .pop .rz{position:absolute;right:0;bottom:0;width:40px;height:40px;display:flex;align-items:flex-end;justify-content:flex-end;padding:3px;font-size:22px;line-height:1;color:#ffd84d;opacity:.85;touch-action:none;cursor:nwse-resize;border-bottom-right-radius:16px}
 #gUI .pill{position:absolute;pointer-events:auto;min-height:44px;padding:0 14px;font-size:15px;background:rgba(20,24,30,.6);border-radius:22px}
 #gUI.pm #b_aim,#gUI.pm #b_shot{display:none!important}
 #gUI .pop .shoot{min-width:90px;font-size:20px}
@@ -212,7 +213,7 @@ function mount(){
    <div class="sec"><h4>당점 (누르거나 끌기)</h4><canvas id="pTip" role="img" aria-label="당점 그림"></canvas><div class="big" id="pTipT"></div>
     <div class="k"><button id="pCk-" aria-label="당점 시계 반대 방향으로 반 시">↺</button><button id="pCk+" aria-label="당점 시계 방향으로 반 시">↻</button><button id="pTp-" aria-label="당점 반 팁 안쪽으로">팁−</button><button id="pTp+" aria-label="당점 반 팁 바깥으로">팁+</button></div></div>
    <div class="sec ss" style="justify-content:center"><h4 id="pPwT">세기</h4><input type="range" id="pPw" min="1" max="10" step="1" aria-label="세기"><button class="shoot" id="pShoot">치기</button></div>
-  </div></div>`;
+  </div><span class="rz" id="pRz" role="button" aria-label="모서리를 끌어 크기 바꾸기">◢</span></div>`;
  const q=i=>ui.querySelector('#'+i);
  q('gShoot').onclick=shoot;q('gUndo').onclick=undo;q('gLock').onclick=toggleLock;q('gFs').onclick=toggleFs;
  q('gMenu').onclick=()=>openSheet(true);
@@ -222,14 +223,20 @@ function mount(){
  ui.querySelector('[id="gCk-"]').onclick=()=>tipStep(-0.5,0);ui.querySelector('[id="gCk+"]').onclick=()=>tipStep(0.5,0);
  ui.querySelector('[id="gTp-"]').onclick=()=>tipStep(0,-0.5);ui.querySelector('[id="gTp+"]').onclick=()=>tipStep(0,0.5);
  q('gPw').oninput=e=>{G.pw=+e.target.value;refresh();render();save()};
- q('pX').onclick=closePop;q('pSm').onclick=()=>popScale(-0.1);q('pLg').onclick=()=>popScale(0.1);
+ q('pX').onclick=closePop;q('pSm').onclick=()=>popScale(-0.15);q('pLg').onclick=()=>popScale(0.15);
  {const pop=q('gPop');let dg=null; // 조작판의 빈 곳(버튼·그림·막대 밖)을 누른 채 끌면 옮겨짐
-  pop.addEventListener('pointerdown',e=>{if(e.target.closest('button,canvas,input'))return;const c=toApp(e);dg={x:c.x-pop.offsetLeft,y:c.y-pop.offsetTop};pop.setPointerCapture(e.pointerId);e.preventDefault()});
+  pop.addEventListener('pointerdown',e=>{if(e.target.closest('button,canvas,input,.rz'))return;const c=toApp(e);dg={x:c.x-pop.offsetLeft,y:c.y-pop.offsetTop};pop.setPointerCapture(e.pointerId);e.preventDefault()});
   pop.addEventListener('pointermove',e=>{if(!dg)return;const c=toApp(e);popPlace(c.x-dg.x,c.y-dg.y)});
   const end=()=>{if(!dg)return;dg=null;G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save()};
   pop.addEventListener('pointerup',end);pop.addEventListener('pointercancel',end)}
  q('pShoot').onclick=()=>{if(!PM())closePop();shoot()};
  q('pOy').onclick=()=>{G.aim.ob=OTH();G.aim.fine=0;aimSet()};q('pOr').onclick=()=>{G.aim.ob='r';G.aim.fine=0;aimSet()};
+ {const z=q('pRz'),pop=q('gPop');let rs=null; // 오른쪽 아래 ◢를 끌면 크기 자유 조절
+  z.addEventListener('pointerdown',e=>{const c=toApp(e),x0=pop.offsetLeft,y0=pop.offsetTop;rs={x0,y0,d0:Math.max(30,Math.hypot(c.x-x0,c.y-y0)),s0:G.popSc||1,fit:popS/(G.popSc||1)};z.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation()});
+  z.addEventListener('pointermove',e=>{if(!rs)return;const c=toApp(e),d=Math.hypot(c.x-rs.x0,c.y-rs.y0);
+   G.popSc=Math.max(0.4,Math.min(3,rs.s0*d/rs.d0));popS=rs.fit*G.popSc;pop.style.transform=`scale(${popS})`});
+  const end=()=>{if(!rs)return;rs=null;G.popSc=Math.round(G.popSc*100)/100;popPlace(pop.offsetLeft,pop.offsetTop);G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save()};
+  z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end)}
  q('pUndo').onclick=undo;q('pMenu').onclick=()=>openSheet(true);
  new MutationObserver(()=>{q('pMsg').innerHTML=q('gMsg').innerHTML}).observe(q('gMsg'),{childList:true,subtree:true,characterData:true});q('pMsg').innerHTML=q('gMsg').innerHTML;
  q('gPill').onclick=()=>{G.popHide=false;showPanel(false);save()};
@@ -278,13 +285,14 @@ function openPop(k){
 function showPanel(nearBall){
  if(!ui)return;const pop=ui.querySelector('#gPop');pop.hidden=false;popOn=true;ui.querySelector('#gPill').hidden=true;
  const AW=ui.clientWidth,AH=ui.clientHeight,port=AW<AH,small=Math.min(AW,AH)<560;pop.classList.toggle('port',port);pop.classList.toggle('sm',small);
- const tw=Math.round(port?Math.min(220,(AW-60)*0.55):Math.max(150,Math.min(240,AH*0.42))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(170,(AW-60)*0.42):Math.max(110,Math.min(180,AH*0.33)));
+ const tw=Math.round(port?Math.min(220,(AW-64)/2):Math.max(150,Math.min(240,AH*0.42))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(190,(AW-64)/2):Math.max(110,Math.min(180,AH*0.33)));
  const a=ui.querySelector('#pTh'),b=ui.querySelector('#pTip'),dpr=window.devicePixelRatio||1;
  a.style.width=tw+'px';a.style.height=th+'px';a.width=tw*dpr;a.height=th*dpr;b.style.width=ts+'px';b.style.height=ts+'px';b.width=ts*dpr;b.height=ts*dpr;
- ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,205)+Math.max(ts,205)+24)+'px':''; // 세로 화면: 두께·당점 나란히, 세기·치기는 아랫줄
+ ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,185)+Math.max(ts,185)+24)+'px':''; // 세로 화면: 두께·당점 나란히, 세기·치기는 아랫줄
  refresh();render();
  // 누른 공 옆(공이 가려지지 않는 쪽)에 놓기
- pop.style.transform='';const fitS=PM()?Math.min(1,(AH*(AW>AH?0.62:0.48))/pop.offsetHeight,(AW-8)/pop.offsetWidth):1;const sc=fitS*(G.popSc||1);pop.style.transform=`scale(${sc})`;popS=sc;
+ pop.style.transform='';const fitS=PM()?Math.min(1,(AW-8)/pop.offsetWidth,(AH-8)/pop.offsetHeight):1; /* 처음엔 화면 폭에만 맞춤(12-21: 높이에 맞춰 줄이니 너무 작음) */
+ const sc=fitS*(G.popSc||1);pop.style.transform=`scale(${sc})`;popS=sc;
  const o=scr(G.balls[G.aim.ob]),w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,g=R*geo.k*1.8+8;
  const cand=[[o.x+g,o.y-h/2],[o.x-g-w,o.y-h/2],[o.x-w/2,o.y+g],[o.x-w/2,o.y-g-h],[(AW-w)/2,AH-h-4],[(AW-w)/2,4],[4,(AH-h)/2],[AW-w-4,(AH-h)/2]];
  const rb=R*geo.k+6,fit=([x,y])=>{const cx=Math.max(4,Math.min(AW-w-4,x)),cy=Math.max(4,Math.min(AH-h-4,y));
@@ -297,7 +305,7 @@ function showPanel(nearBall){
 }
 function popPlace(x,y){const pop=ui.querySelector('#gPop'),sc=popS,w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,AW=ui.clientWidth,AH=ui.clientHeight;
  pop.style.left=Math.max(0,Math.min(AW-Math.min(w,AW),x))+'px';pop.style.top=Math.max(0,Math.min(AH-Math.min(h,AH),y))+'px'}
-function popScale(d){const pop=ui.querySelector('#gPop'),fit=popS/(G.popSc||1);G.popSc=Math.round(Math.max(0.5,Math.min(1.6,(G.popSc||1)+d))*100)/100;popS=fit*G.popSc;
+function popScale(d){const pop=ui.querySelector('#gPop'),fit=popS/(G.popSc||1);G.popSc=Math.round(Math.max(0.4,Math.min(3,(G.popSc||1)+d))*100)/100;popS=fit*G.popSc;
  pop.style.transform=`scale(${popS})`;popPlace(pop.offsetLeft,pop.offsetTop);save()}
 function closePop(){popOn=false;if(ui){ui.querySelector('#gPop').hidden=true;if(PM()){G.popHide=true;const pl=ui.querySelector('#gPill');pl.hidden=false;pl.innerHTML='🎱 조작판 · '+(G.score+'/'+G.target);
   pl.style.left=Math.round((ui.clientWidth-pl.offsetWidth)/2)+'px';pl.style.top=(ui.clientHeight-pl.offsetHeight-6)+'px';save()}}render()}
