@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.20',APP_DATE='2026-12-21';
+const APP_VER='1.21',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -158,7 +158,7 @@ const css=`
 #gUI .pop .sc{font-weight:800;font-size:19px;white-space:nowrap;padding:0 2px}#gUI .pop .sc small{font-weight:600;font-size:14px;opacity:.9;margin-left:4px}
 #gUI .pop .pm2{font-size:15px;font-weight:600;opacity:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:15px}
 #gUI.pm #b_st,#gUI.pm #gMsg{display:none!important}
-#gUI .pop.port .pb{gap:4px}#gUI .pop.sm .k button{min-width:42px;padding:0 3px}
+#gUI .pop.port .pb{gap:4px}#gUI .pop.port .k{display:grid;grid-template-columns:repeat(2,auto)}#gUI .pop.sm .k button{min-width:42px;padding:0 3px}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
 #gUI .pop.sm button{min-width:42px;min-height:38px;font-size:18px}#gUI .pop.sm .big{font-size:18px;min-height:18px}#gUI .pop.sm h4{font-size:13px}#gUI .pop.sm{padding:5px;gap:3px}#gUI .pop.sm .sec{gap:3px}#gUI .pop.sm .pb{gap:6px}#gUI .pop.sm .ph button{min-height:34px;min-width:38px;font-size:16px}#gUI .pop.sm .sc{font-size:16px}#gUI .pop.sm .pm2{font-size:13px;min-height:0}#gUI .pop.sm .obs button{min-height:30px;min-width:34px}#gUI .pop.sm .dot{width:16px;height:16px}#gUI .pop.sm .shoot{min-width:76px;font-size:20px}#gUI .pop.sm .pm2.hint{display:none}
 @media (pointer:coarse){#gUI .pop #pSm,#gUI .pop #pLg{display:none}}
@@ -287,7 +287,7 @@ const curCut=()=>G.aim.th>=16?0:G.aim.dir*(1-G.aim.th/16); // cut<0 = 적구 왼
 function setCut(c){c=Math.max(-15/16,Math.min(15/16,c));const n=Math.max(1,Math.min(16,Math.round((1-Math.abs(c))*16)));
  G.aim.th=n;if(n<16)G.aim.dir=c<0?-1:1;G.aim.fine=0;G.free=null;trail=null;refresh();render()}
 function th16(d){if(G.free!=null)stepTh(0);const c=Math.round(curCut()*16)+d;setCut(c/16);save()} // 1/16씩
-function thAt(e){const S=e.currentTarget.offsetWidth,r=e.currentTarget.offsetHeight*0.36;setCut((e.offsetX-S/2)/r)} // 끈 위치 = 수구(점선) 중심
+function thAt(e){const S=e.currentTarget.offsetWidth,r=Math.min(e.currentTarget.offsetHeight*0.4,S/4.5);setCut((e.offsetX-S/2)/r)} // 끈 위치 = 수구(점선) 중심
 // 표 위 좌표(mm) → #colA 안 화면 좌표(px)
 function scr(b){const u=geo.rot?geo.sw-Y(b.y):X(b.x),v=geo.rot?X(b.x):Y(b.y);return{x:cv.offsetLeft+u,y:cv.offsetTop+v}}
 function openPop(k){
@@ -301,10 +301,13 @@ function setPopS(sc){if(!ui)return;const pop=ui.querySelector('#gPop');pop.style
 function showPanel(nearBall){
  if(!ui)return;const pop=ui.querySelector('#gPop');pop.hidden=false;popOn=true;ui.querySelector('#gPill').hidden=true;
  const AW=ui.clientWidth,AH=ui.clientHeight,port=AW<AH,small=Math.min(AW,AH)<560;pop.classList.toggle('port',port);pop.classList.toggle('sm',small);
- const tw=Math.round(port?Math.min(220,(AW-40)/2):Math.max(140,Math.min(240,AH*(small?0.36:0.42)))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(small?160:190,(AW-40)/2):Math.max(100,Math.min(180,AH*(small?0.28:0.33))));
+ // 두께 그림의 공 = 당점 그림의 공과 같은 크기(v1.21 사용자 요청). 당점 공 반지름 = 0.42×ts, 두께 그림은 폭 4.5r·높이 2.5r
+ let ts=Math.round(port?Math.min(small?160:190,(AW-40)/2):Math.max(100,Math.min(180,AH*(small?0.28:0.33))));
+ if(port&&ts*(1+4.5*0.42)+30>AW-12)ts=Math.round((AW-42)/(1+4.5*0.42)); // 세로 좁은 화면: 두 그림이 나란히 들어가도록 함께 조금 줄임
+ const rB=0.42*ts,tw=Math.round(4.5*rB),th=Math.round(2.5*rB);
  const a=ui.querySelector('#pTh'),b=ui.querySelector('#pTip'),dpr=window.devicePixelRatio||1;
  a.style.width=tw+'px';a.style.height=th+'px';a.width=tw*dpr;a.height=th*dpr;b.style.width=ts+'px';b.style.height=ts+'px';b.width=ts*dpr;b.height=ts*dpr;
- ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,185)+Math.max(ts,185)+24)+'px':''; // 세로 화면: 두께·당점 나란히, 세기·치기는 아랫줄
+ ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,100)+Math.max(ts,100)+24)+'px':''; // 세로 화면: 두께·당점 나란히, 세기·치기는 아랫줄
  refresh();render();
  // 누른 공 옆(공이 가려지지 않는 쪽)에 놓기
  pop.style.transform='';const fitS=PM()?Math.min(1,(AW-8)/pop.offsetWidth,(AH-8)/pop.offsetHeight):1; /* 처음엔 화면 폭에만 맞춤(12-21: 높이에 맞춰 줄이니 너무 작음) */
@@ -338,7 +341,7 @@ function panelSync(){if(!ui||!G)return;ui.classList.toggle('pm',PM());
  if(PM()){if(G.popHide){popOn=true;closePop()}else showPanel(false)}else if(popOn)closePop()}
 function drawPop(){
  if(!popOn||!ui)return;const q=i=>ui.querySelector('#'+i);
- const c=q('pTh'),g=c.getContext('2d'),W2=c.width,H2=c.height,r=H2*0.36,cx=W2/2,cy=H2*0.48;g.clearRect(0,0,W2,H2);
+ const c=q('pTh'),g=c.getContext('2d'),W2=c.width,H2=c.height,r=Math.min(H2*0.4,W2/4.5),cx=W2/2,cy=H2*0.46;g.clearRect(0,0,W2,H2);
  const cut=G.free!=null?(ghost(G.free)||{cut:0}).cut:curCut(),off=cut*r; // 두 공 중심 거리 = cut×지름 → 적구 cx−off, 수구 cx+off (얇을수록 조금만 겹침)
  g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let i=-4;i<=4;i++){const x=cx+i*r/4;g.beginPath();g.moveTo(x,cy+r+4);g.lineTo(x,cy+r+(i%2?8:14));g.stroke()}
  drawBall(g,cx-off,cy,r,COL[G.aim.ob],{shadow:false});drawBall(g,cx+off,cy,r,COL[CUE()],{alpha:.55,shadow:false});
