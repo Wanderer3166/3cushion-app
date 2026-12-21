@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.26',APP_DATE='2026-12-21';
+const APP_VER='1.27',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -191,14 +191,14 @@ const css=`
 /* v1.24: 두께·당점은 당구대 위 한 공 창으로, 기둥·아래 줄은 얇게 */
 #gUI.pm #sTh,#gUI.pm #pTip,#gUI.pm #pTipT,#gUI.pm .pop .pm2{display:none!important}
 #gUI .pop.col .ph{flex-direction:column;flex-wrap:nowrap;gap:6px}#gUI .pop.col .ph>span[style]{display:none}#gUI .pop.col .ph button{min-width:56px;padding:0 4px}
-#gUI .pop.col .sc{text-align:center;white-space:normal;font-size:21px;line-height:1.1}#gUI .pop.col .sc small{display:block;margin:0}
+#gUI .pop.col .sc{text-align:center;white-space:normal;font-size:21px;line-height:1.1}#gUI .pop.col .sc small{display:block;margin:0}#gUI .pop.col .sc .pl{display:block;white-space:nowrap;font-size:19px}#gUI .pop.col .sc small{white-space:normal;max-width:64px;font-size:13px;line-height:1.2;margin:2px auto 0}#gUI .pop.col .hd{max-width:72px}#gUI .pop.col .sc .sep{display:none}#gUI .pop.col .sc .tn{display:block}
 #gUI .pop.col .k{flex-direction:column-reverse;gap:6px}#gUI .pop.col .k button{min-width:56px;padding:0 4px}
 #gUI .pop.col .ss{flex-direction:column;gap:6px}#gUI .pop.col #pPwT{font-size:24px;font-weight:800;color:#ffd84d}
 #gUI .pop.col input[type=range]{writing-mode:vertical-lr;direction:rtl;width:40px;height:150px;min-height:0}
 #gUI .pop.col .shoot{min-width:56px;padding:0 6px;font-size:22px}
 #gUI .pop.row .hd{flex-direction:row;width:auto!important;align-items:center}#gUI .pop.row .hd .ph{flex-wrap:nowrap}#gUI .pop.row .hd .ph>span[style]{display:none}
 #gUI .pop.row .ss{flex-direction:row;align-items:center;gap:10px}#gUI .pop.row .pb{gap:16px}
-#gUI .bpop{padding:6px 8px 8px;gap:2px;align-items:center;z-index:2}#gUI .bpop .bt{font-size:17px;font-weight:800;color:#ffd84d;text-align:center;white-space:nowrap}
+#gUI .bpop{padding:6px 8px 8px;gap:2px;align-items:center;z-index:2}#gUI .bpop .bt{font-size:16px;font-weight:800;color:#ffd84d;text-align:center;white-space:normal;max-width:100%;line-height:1.3}#gUI .bpop .bt span{white-space:nowrap}
 #gUI .bpop .bm{font-size:12px;font-weight:600;text-align:center;max-width:100%;line-height:1.25}#gUI .bpop .bm:empty{display:none}
 #gUI .bpop .bg{align-self:stretch;height:30px;margin:-2px -4px 2px;border-radius:10px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:20px;letter-spacing:6px;color:rgba(255,255,255,.85);cursor:grab;touch-action:none;user-select:none}
 #gUI .bpop .bt span{opacity:.6}#gUI .bpop .bt span.on{opacity:1;text-decoration:underline;text-underline-offset:4px}
@@ -494,7 +494,7 @@ function tipSet(x,y){const t=Math.min(3,Math.round(Math.hypot(x,y)*2)/2);
 function refresh(){
  if(!ui||!G)return;const q=i=>ui.querySelector('#'+i);
  if(G.two){const m=meStats(),o=opStats(),t=CUE();
-  q('gSc').innerHTML=`<span class="pl${t==='w'?' on':''}"><i class="dot" style="background:#fff"></i>${m.score}/${m.target}</span> <span class="pl${t==='y'?' on':''}"><i class="dot" style="background:#f6c21b"></i>${o.score}/${o.target}</span><small>${PN(t)} 차례 · ${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`}
+  q('gSc').innerHTML=`<span class="pl${t==='w'?' on':''}"><i class="dot" style="background:#fff"></i>${m.score}/${m.target}</span> <span class="pl${t==='y'?' on':''}"><i class="dot" style="background:#f6c21b"></i>${o.score}/${o.target}</span><small><span class="tn">${PN(t)} 차례</span><span class="sep"> · </span>${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`}
  else q('gSc').innerHTML=`${G.score}/${G.target}<small>${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`;
  {const w=q('b_st').offsetWidth;if(stW&&w&&Math.abs(w-stW)>2){stW=w;requestAnimationFrame(()=>size())}else if(w)stW=w} // 점수 글자 폭이 바뀌면 막대 다시 배치
  q('gUndo').disabled=!stk().length||!!anim;q('gUndo').textContent=stk().length?`↶${stk().length}`:'↶';q('gUndo').setAttribute('aria-label',`되돌리기 (${stk().length}번 가능)`);
