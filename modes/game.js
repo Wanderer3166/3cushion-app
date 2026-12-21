@@ -282,9 +282,9 @@ function closePop(){popOn=false;if(ui)ui.querySelector('#gPop').hidden=true;rend
 function drawPop(){
  if(!popOn||!ui)return;const q=i=>ui.querySelector('#'+i);
  const c=q('pTh'),g=c.getContext('2d'),W2=c.width,H2=c.height,r=H2*0.36,cx=W2/2,cy=H2*0.48;g.clearRect(0,0,W2,H2);
- const cut=G.free!=null?(ghost(G.free)||{cut:0}).cut:curCut(),off=cut*r; // 수구 중심 = cx+off, 적구 중심 = cx
+ const cut=G.free!=null?(ghost(G.free)||{cut:0}).cut:curCut(),off=cut*r; // 두 공 중심 거리 = cut×지름 → 적구 cx−off, 수구 cx+off (얇을수록 조금만 겹침)
  g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let i=-4;i<=4;i++){const x=cx+i*r/4;g.beginPath();g.moveTo(x,cy+r+4);g.lineTo(x,cy+r+(i%2?8:14));g.stroke()}
- drawBall(g,cx,cy,r,COL[G.aim.ob],{shadow:false});drawBall(g,cx+off,cy,r,COL[CUE()],{alpha:.55,shadow:false});
+ drawBall(g,cx-off,cy,r,COL[G.aim.ob],{shadow:false});drawBall(g,cx+off,cy,r,COL[CUE()],{alpha:.55,shadow:false});
  g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2.5*(window.devicePixelRatio||1);g.setLineDash([6,5]);g.beginPath();g.arc(cx+off,cy,r,0,7);g.stroke();g.setLineDash([]);
  g.strokeStyle='#ffcf4a';g.beginPath();g.moveTo(cx+off,cy-r-6);g.lineTo(cx+off,cy+r+6);g.stroke();
  q('pThT').textContent=G.free!=null?'직접 겨냥':(G.aim.th===16?'정면':`${G.aim.dir<0?'왼쪽':'오른쪽'} ${thName(G.aim.th)}`)+(G.aim.fine?` ${G.aim.fine>0?'+':''}${G.aim.fine}°`:'');
