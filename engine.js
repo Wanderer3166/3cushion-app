@@ -24,16 +24,18 @@ function spinAt(vert,v0,dist){const s0=S0v(vert),dR=12*v0*v0/(49*MU)*Math.max(.0
 // ② 옆회전이 쿠션에서 먹는 정도: 느리면 더 먹고(길어짐) 빠르면 덜 먹음(짧아짐). 기준 속도 VREF에서 1배.
 const KR=0.12,VREF=3000,SPX=0.3;
 // ③ 쿠션 에너지 손실: 세게 박을수록 쿠션이 더 많이 먹음(12-21 사용자: 세기 7에 공이 너무 오래 돌아다님). 맞기 전 속도에 곱함.
-const CL=0.02,CLMIN=0.9;
+const CL=0.02,CLMIN=0.9,REV=0.3,SPMAX=1.8;
 const cushLoss=vn=>Math.max(CLMIN,1-CL*Math.abs(vn)/1000);
 // 쿠션 직후 값(물리): 반발 CE, 접선 CKT, 옆회전 CKS. 회전으로 휜 뒤 최종 방향이 예전 보정(E=KT=0.8, KS=0.2)과 같도록 고른 값
-const CE=1.0,FIN=5/7*CE-2/7*KR,CKT=(FIN-2/7*KR)*7/5,CKS=0.25*FIN*7/5; // FIN≈0.69: 휜 뒤 수직·접선 잔존율, CKT≈0.92, CKS≈0.24
+const CE=1.0,FIN=5/7*CE-2/7*KR,CKT=(FIN-2/7*KR)*7/5,CKS=0.5*FIN*7/5; // (v1.16 사용자: 왼쪽 3팁이면 첫 쿠션에서 훨씬 길게 → 옆회전 효과 2배) FIN≈0.69: 휜 뒤 수직·접선 잔존율, CKT≈0.92, CKS≈0.24
 const spinTake=v=>Math.min(1.35,Math.max(0.7,Math.pow(VREF/Math.max(v,300),SPX)));
 function cushionOut(vx,vy,nx,ny,s){
  {const L=cushLoss(vx*nx+vy*ny);vx*=L;vy*=L}
  const tx=ny,ty=-nx,vn=vx*nx+vy*ny,vt=vx*tx+vy*ty,v=Math.hypot(vx,vy);
  // 튀어나온 직후: 실제 반발(CE)로 수직 성분, 접선은 CKT + 옆회전
- const nn=-vn*CE,nt=vt*CKT+CKS*s*Math.abs(vn)*spinTake(v);
+ const sp0=CKS*s*Math.abs(vn)*spinTake(v),nn=-vn*CE;
+ // 역회전(회전이 진행 방향과 반대로 미는 쿠션)은 정회전보다 덜 먹음: REV배(v1.16, 사용자 선택). 회전으로 나가는 속도는 들어온 속도의 SPMAX배까지
+ let nt=vt*CKT+(sp0*vt<0?REV:1)*sp0;{const m=Math.sqrt(Math.max(0,(SPMAX*v)**2-nn*nn));if(Math.abs(nt)>m)nt=Math.sign(nt)*m}
  const x1=nx*nn+tx*nt,y1=ny*nn+ty*nt;
  const rx=KR*vx,ry=KR*vy; // 남은 구름 회전에 해당하는 속도(쿠션 쪽을 향함) → 미끄러지며 경로가 쿠션 쪽으로 휨
  const ux=x1-rx,uy=y1-ry,u=Math.hypot(ux,uy);
@@ -77,7 +79,7 @@ function fast(p,ang,v0,side,vert,obs,A,keep,diag){
     first=bi;act[bi]=0;
     const sf=spinAt(vert,v0,dist),h2=afterHit(vx,vy,nx,ny,sf);
     info={cut:h2.cut,ghost:[x,y],dir0:[dx,dy],cushBefore:cush,sf};
-    vx=h2.vx;vy=h2.vy;slide=Ts=h2.slide;ux=h2.ux;uy=h2.uy;s*=0.85;
+    vx=h2.vx;vy=h2.vy;slide=Ts=h2.slide;ux=h2.ux;uy=h2.uy; /* 공끼리 맞아도 옆회전은 거의 그대로(v1.16) */
    }else{
     if(cush>=3)return{ok:true,first,info,rails,vHit:Math.hypot(vx,vy),path,dist};
     return F('early');
@@ -124,7 +126,7 @@ function full(balls,cueId,ang,v0,side,vert,A){
    ev.push({f:frames.length,k:'b',v:p});
    if(i===0&&firstHit<0){
     firstHit=j;const vn=a.vx*nx+a.vy*ny,h2=afterHit(a.vx,a.vy,nx,ny,spinAt(vert,v0,dist));
-    a.vx=h2.vx;a.vy=h2.vy;slide=h2.slide;ux=h2.ux;uy=h2.uy;c.vx+=0.95*vn*nx;c.vy+=0.95*vn*ny;s*=0.85;
+    a.vx=h2.vx;a.vy=h2.vy;slide=h2.slide;ux=h2.ux;uy=h2.uy;c.vx+=0.95*vn*nx;c.vy+=0.95*vn*ny;
    }else{
     if(i===0&&!done){if(j!==firstHit){done=1;ok=cush>=3;cush2=cush}else kiss=true}
     if(i===0)slide=0;
