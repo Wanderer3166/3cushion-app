@@ -32,7 +32,7 @@ const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]
 function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
 function newGame(keep=true){
  const o=G;G=g0();
- if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap'].forEach(k=>G[k]=o[k]);
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos'].forEach(k=>G[k]=o[k]);
  if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
  G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
  trail=null;G.undo=[];st.game=G;save();
@@ -145,17 +145,18 @@ const css=`
 #gUI .msg{position:absolute;font-size:12px;background:rgba(0,0,0,.45);padding:2px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 #gUI .msg b{color:#ffd84d}
 /* 공 누르면 뜨는 큰 두께·당점 팝업 (12-21 지인 의견: 폰에서 두께·당점 고르기 어려움) */
-#gUI .pop{position:absolute;pointer-events:auto;background:rgba(16,18,22,.38);text-shadow:0 1px 3px #000,0 0 2px #000;border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:calc(100% - 8px)}
+#gUI .pop{position:absolute;pointer-events:auto;background:rgba(16,18,22,.14);text-shadow:0 1px 3px #000,0 0 3px #000,0 0 1px #000;transform-origin:0 0;border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;width:max-content;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:calc(100% - 8px)}
 #gUI .pop .sec{display:flex;flex-direction:column;align-items:center;gap:6px}
 #gUI .pop h4{margin:0;font-size:13px;font-weight:600;opacity:.85}
 #gUI .pop .big{font-size:20px;font-weight:800;color:#ffd84d;min-height:24px;text-align:center}
 #gUI .pop canvas{touch-action:none;cursor:pointer;border-radius:12px;background:transparent}
-#gUI .pop button{background:rgba(30,34,40,.55)}#gUI .pop .shoot{background:rgba(192,40,32,.85)}#gUI .pop input[type=range]{opacity:.95}
+#gUI .pop button{background:rgba(30,34,40,.35)}#gUI .pop .shoot{background:rgba(192,40,32,.75)}#gUI .pop input[type=range]{opacity:.95}
 #gUI .pop .k{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
 #gUI .pop.sm button{min-width:46px;min-height:42px;font-size:16px}#gUI .pop.sm .big{font-size:17px}#gUI .pop.sm h4{font-size:12px}
 #gUI .pop button{min-width:52px;min-height:48px;font-size:18px;border-radius:12px}
-#gUI .pop .x{position:absolute;top:4px;right:4px;min-width:40px;min-height:40px;font-size:16px;z-index:2}
+#gUI .pop .pb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch}
+#gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph button{min-height:38px;min-width:44px;font-size:15px}#gUI .pop .pg{flex:1;touch-action:none;cursor:grab;letter-spacing:1px}
 #gUI .pop .shoot{min-width:90px;font-size:20px}
 #gUI .pop input[type=range]{width:150px;min-height:40px;accent-color:#ffd84d}
 #gUI .sheet{position:absolute;inset:3%;pointer-events:auto;background:rgba(14,16,20,.95);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -197,13 +198,13 @@ function mount(){
  ui.innerHTML=Object.entries(BARS).map(([id,h])=>`<div class="bar" id="b_${id}" data-bar="${id}">${h}</div>`).join('')+
   `<div class="msg" id="gMsg" aria-live="polite">공을 누르면 두께·당점 창 · 빈 곳을 누르면 그 방향 겨냥</div><div class="toast" id="gToast" style="opacity:0"></div><div class="sheet" id="gSheet" hidden></div>`+
   `<div class="pop" id="gPop" hidden role="dialog" aria-label="두께·당점 정하기">
-   <button class="x" id="pX" aria-label="닫기">✕</button>
+   <div class="ph"><button class="pg" id="pGrip" aria-label="창 옮기기 — 끌기">⠿ 끌어서 옮기기</button><button id="pSm" aria-label="창 작게">작게</button><button id="pLg" aria-label="창 크게">크게</button><button id="pX" aria-label="닫기">✕</button></div><div class="pb" id="pBody">
    <div class="sec"><h4>두께 (점선 공 좌우로 끌기)</h4><canvas id="pTh" role="img" aria-label="두께 그림"></canvas><div class="big" id="pThT"></div>
     <div class="k"><button id="pL" aria-label="두께 1/16 왼쪽으로">◀</button><button id="pR" aria-label="두께 1/16 오른쪽으로">▶</button><button id="pFm" aria-label="겨냥 미세 −0.2도">−</button><button id="pFp" aria-label="겨냥 미세 +0.2도">+</button></div></div>
    <div class="sec"><h4>당점 (누르거나 끌기)</h4><canvas id="pTip" role="img" aria-label="당점 그림"></canvas><div class="big" id="pTipT"></div>
     <div class="k"><button id="pCk-" aria-label="당점 시계 반대 방향으로 반 시">↺</button><button id="pCk+" aria-label="당점 시계 방향으로 반 시">↻</button><button id="pTp-" aria-label="당점 반 팁 안쪽으로">팁−</button><button id="pTp+" aria-label="당점 반 팁 바깥으로">팁+</button></div></div>
    <div class="sec ss" style="justify-content:center"><h4 id="pPwT">세기</h4><input type="range" id="pPw" min="1" max="10" step="1" aria-label="세기"><button class="shoot" id="pShoot">치기</button></div>
-  </div>`;
+  </div></div>`;
  const q=i=>ui.querySelector('#'+i);
  q('gShoot').onclick=shoot;q('gUndo').onclick=undo;q('gLock').onclick=toggleLock;q('gFs').onclick=toggleFs;
  q('gMenu').onclick=()=>openSheet(true);
@@ -213,7 +214,12 @@ function mount(){
  ui.querySelector('[id="gCk-"]').onclick=()=>tipStep(-0.5,0);ui.querySelector('[id="gCk+"]').onclick=()=>tipStep(0.5,0);
  ui.querySelector('[id="gTp-"]').onclick=()=>tipStep(0,-0.5);ui.querySelector('[id="gTp+"]').onclick=()=>tipStep(0,0.5);
  q('gPw').oninput=e=>{G.pw=+e.target.value;refresh();render();save()};
- q('pX').onclick=closePop;q('pShoot').onclick=()=>{closePop();shoot()};
+ q('pX').onclick=closePop;q('pSm').onclick=()=>popScale(-0.1);q('pLg').onclick=()=>popScale(0.1);
+ {const g=q('pGrip'),pop=q('gPop');let dg=null;
+  g.addEventListener('pointerdown',e=>{const c=toApp(e);dg={x:c.x-pop.offsetLeft,y:c.y-pop.offsetTop};g.setPointerCapture(e.pointerId);e.preventDefault()});
+  g.addEventListener('pointermove',e=>{if(!dg)return;const c=toApp(e);popPlace(c.x-dg.x,c.y-dg.y)});
+  const end=()=>{if(!dg)return;dg=null;G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save()};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}q('pShoot').onclick=()=>{closePop();shoot()};
  q('pL').onclick=()=>th16(-1);q('pR').onclick=()=>th16(1);q('pFm').onclick=()=>fine(-0.2);q('pFp').onclick=()=>fine(0.2);
  ui.querySelector('[id="pCk-"]').onclick=()=>tipStep(-0.5,0);ui.querySelector('[id="pCk+"]').onclick=()=>tipStep(0.5,0);
  ui.querySelector('[id="pTp-"]').onclick=()=>tipStep(0,-0.5);ui.querySelector('[id="pTp+"]').onclick=()=>tipStep(0,0.5);
@@ -254,16 +260,24 @@ function openPop(k){
  const tw=Math.round(port?Math.min(220,(AW-60)*0.55):Math.max(150,Math.min(240,AH*0.42))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(170,(AW-60)*0.42):Math.max(110,Math.min(180,AH*0.33)));
  const a=ui.querySelector('#pTh'),b=ui.querySelector('#pTip'),dpr=window.devicePixelRatio||1;
  a.style.width=tw+'px';a.style.height=th+'px';a.width=tw*dpr;a.height=th*dpr;b.style.width=ts+'px';b.style.height=ts+'px';b.width=ts*dpr;b.height=ts*dpr;
+ ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,120)+Math.max(ts,120)+24)+'px':'';
  refresh();render();
  // 누른 공 옆(공이 가려지지 않는 쪽)에 놓기
- const o=scr(G.balls[G.aim.ob]),w=pop.offsetWidth,h=pop.offsetHeight,g=R*geo.k*1.8+8;
+ const sc=G.popSc||1;pop.style.transform=`scale(${sc})`;
+ const o=scr(G.balls[G.aim.ob]),w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,g=R*geo.k*1.8+8;
  const cand=[[o.x+g,o.y-h/2],[o.x-g-w,o.y-h/2],[o.x-w/2,o.y+g],[o.x-w/2,o.y-g-h],[(AW-w)/2,AH-h-4],[(AW-w)/2,4],[4,(AH-h)/2],[AW-w-4,(AH-h)/2]];
  const rb=R*geo.k+6,fit=([x,y])=>{const cx=Math.max(4,Math.min(AW-w-4,x)),cy=Math.max(4,Math.min(AH-h-4,y));
   const cover=o.x>cx-rb&&o.x<cx+w+rb&&o.y>cy-rb&&o.y<cy+h+rb; // 누른 공을 가리면 감점
   const dx=Math.max(cx-o.x,0,o.x-cx-w),dy=Math.max(cy-o.y,0,o.y-cy-h);return{x:cx,y:cy,m:(cover?1e6:0)+Math.hypot(dx,dy)}};
- const best=cand.map(fit).reduce((p,c)=>c.m<p.m?c:p);pop.style.left=best.x+'px';pop.style.top=best.y+'px';
+ const best=cand.map(fit).reduce((p,c)=>c.m<p.m?c:p);
+ const mine=G.popPos&&G.popPos[LK]; // 사용자가 옮겨 둔 자리가 있으면 그곳
+ if(mine)popPlace(mine.x,mine.y);else popPlace(best.x,best.y);
  save();
 }
+function popPlace(x,y){const pop=ui.querySelector('#gPop'),sc=G.popSc||1,w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,AW=ui.clientWidth,AH=ui.clientHeight;
+ pop.style.left=Math.max(0,Math.min(AW-Math.min(w,AW),x))+'px';pop.style.top=Math.max(0,Math.min(AH-Math.min(h,AH),y))+'px'}
+function popScale(d){G.popSc=Math.round(Math.max(0.55,Math.min(1.4,(G.popSc||1)+d))*100)/100;const pop=ui.querySelector('#gPop');
+ pop.style.transform=`scale(${G.popSc})`;popPlace(pop.offsetLeft,pop.offsetTop);save()}
 function closePop(){popOn=false;if(ui)ui.querySelector('#gPop').hidden=true;render()}
 function drawPop(){
  if(!popOn||!ui)return;const q=i=>ui.querySelector('#'+i);
@@ -417,7 +431,7 @@ function openSheet(focus){
   </div>
   <div class="g">
    <button id="sPrev" aria-pressed="${G.preview}">예상 경로 ${G.preview?'켜짐':'꺼짐'}</button>
-   <button id="sPos">막대 원래 자리로</button>
+   <button id="sPos">막대·창 원래 자리로</button>
  <button id="sPop" aria-pressed="${G.popTap!==false}">공 누르면 큰 두께·당점 창 ${G.popTap!==false?'켜짐':'꺼짐'}</button>
    <button id="sAfs" aria-pressed="${G.autoFs!==false}">처음 누를 때 전체 화면 ${G.autoFs!==false?'켜짐':'꺼짐'}</button>
    <button id="sHint">이 배치 해법 보기</button>
@@ -452,7 +466,7 @@ function openSheet(focus){
  q('sPrev').onclick=()=>{G.preview=!G.preview;q('sPrev').setAttribute('aria-pressed',G.preview);q('sPrev').textContent=`예상 경로 ${G.preview?'켜짐':'꺼짐'}`;render();save()};
  q('sPop').onclick=()=>{G.popTap=G.popTap===false;q('sPop').setAttribute('aria-pressed',G.popTap);q('sPop').textContent=`공 누르면 큰 두께·당점 창 ${G.popTap?'켜짐':'꺼짐'}`;save()};
  q('sAfs').onclick=()=>{G.autoFs=G.autoFs===false;q('sAfs').setAttribute('aria-pressed',G.autoFs);q('sAfs').textContent=`처음 누를 때 전체 화면 ${G.autoFs?'켜짐':'꺼짐'}`;save()};
- q('sPos').onclick=()=>{G.barPos={};sh.hidden=true;size();save()};
+ q('sPos').onclick=()=>{G.barPos={};G.popPos={};sh.hidden=true;size();save()};
  q('sHint').onclick=()=>{sh.hidden=true;hint()};
  q('sNew').onclick=()=>{sh.hidden=true;stop();newGame();refresh();render();place(true)};
  q('sFree').onclick=()=>{sh.hidden=true;setMode('free')};q('sSys').onclick=()=>{sh.hidden=true;setMode('sys')};
