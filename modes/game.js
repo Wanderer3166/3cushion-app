@@ -144,11 +144,12 @@ const css=`
 #gUI .msg{position:absolute;font-size:12px;background:rgba(0,0,0,.45);padding:2px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 #gUI .msg b{color:#ffd84d}
 /* 공 누르면 뜨는 큰 두께·당점 팝업 (12-21 지인 의견: 폰에서 두께·당점 고르기 어려움) */
-#gUI .pop{position:absolute;pointer-events:auto;background:rgba(16,18,22,.86);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:calc(100% - 8px)}
+#gUI .pop{position:absolute;pointer-events:auto;background:rgba(16,18,22,.38);text-shadow:0 1px 3px #000,0 0 2px #000;border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:calc(100% - 8px)}
 #gUI .pop .sec{display:flex;flex-direction:column;align-items:center;gap:6px}
 #gUI .pop h4{margin:0;font-size:13px;font-weight:600;opacity:.85}
 #gUI .pop .big{font-size:20px;font-weight:800;color:#ffd84d;min-height:24px;text-align:center}
-#gUI .pop canvas{touch-action:none;cursor:pointer;border-radius:12px;background:rgba(0,0,0,.25)}
+#gUI .pop canvas{touch-action:none;cursor:pointer;border-radius:12px;background:transparent}
+#gUI .pop button{background:rgba(30,34,40,.55)}#gUI .pop .shoot{background:rgba(192,40,32,.85)}#gUI .pop input[type=range]{opacity:.95}
 #gUI .pop .k{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
 #gUI .pop.sm button{min-width:46px;min-height:42px;font-size:16px}#gUI .pop.sm .big{font-size:17px}#gUI .pop.sm h4{font-size:12px}
