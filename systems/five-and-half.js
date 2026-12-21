@@ -5,6 +5,12 @@
 // 3쿠션수: 오른쪽 아래 코너 0, 아래 장쿠션을 따라 왼쪽으로 포인트마다 +10(40까지), 그 뒤 반 포인트마다 +10.
 (()=>{ // 함수 이름이 index.html 전역(solve 등)을 덮어쓰지 않도록 감쌈
 const SD=3,VN=0,VT=VLV.indexOf(VN),V0=SPEEDS[2];
+// 기준 당점(사용자 기준 12-21): 2시 반 3팁 → 물리 엔진 비교용
+const CK=2.5/12*2*Math.PI,SD2=3*Math.sin(CK),VN2=3*Math.cos(CK);
+// 일반 보정치(3C 69 CLUB): 수구수 50 기준, 50보다 1포인트(10) 클 때마다 3쿠션 +5(길어짐), 작을 때마다 −2.5(짧아짐).
+// 보정율: 수구가 1쿠션 진로의 앞쪽(쿠션 가까이)일수록 100%, 뒤로 갈수록 90·80·70%
+const corrRaw=C=>C>=50?0.5*(C-50):-0.25*(50-C);
+const corrRate=u=>u<0.25?1:u<0.5?0.9:u<0.75?0.8:0.7;
 const cuePos=c=>c<=50?{x:(50-c)/5*D,y:H}:{x:0,y:H-(c<=80?(c-50)/10:3+(c-80)/20)*D};
 const firstPos=f=>({x:W-(f<=50?f/10:5+(f-50)/20)*D,y:0});
 const thirdNum=x=>{const d=(W-x)/D;return d<=4?d*10:40+(d-4)*20};
@@ -21,18 +27,34 @@ function backHit(f,p){
  return q&&q.x>=-1&&q.y<=H+1?q:null;
 }
 // 정답: 수구수 − 1쿠션수 = 3쿠션 목표 가 되는 1쿠션수
+// 수구가 겨냥선(뒤 레일 q → 1쿠션 a) 위 어디쯤인지(0=뒤 레일, 1=1쿠션)
+const along=(q,a,p)=>Math.hypot(p.x-q.x,p.y-q.y)/Math.max(1,Math.hypot(a.x-q.x,a.y-q.y));
+// 실제 도착(보정 반영) = 수구수 − 1쿠션수 + 보정
+function arrive(p,f){const q=backHit(f,p);if(!q)return null;const c=cueNumAt(q),k=corrRaw(c)*corrRate(along(q,firstPos(f),p));return{C:c,q,k,n:c-f+k}}
 function solveF(p,T){
  let prev=null;
- for(let f=0;f<=90;f+=0.5){const q=backHit(f,p);if(!q){prev=null;continue}
-  const c=cueNumAt(q),g=c-f-T;
-  if(prev&&prev.g*g<=0){const fr=prev.g/(prev.g-g),F=prev.f+(f-prev.f)*fr;const q2=backHit(F,p);return{F,C:cueNumAt(q2),q:q2}}
+ for(let f=0;f<=90;f+=0.5){const r=arrive(p,f);if(!r){prev=null;continue}
+  const c=r.C,g=r.n-T;
+  if(prev&&prev.g*g<=0){const fr=prev.g/(prev.g-g),F=prev.f+(f-prev.f)*fr;const r2=arrive(p,F);return{F,C:r2.C,q:r2.q,k:r2.k}}
   prev={f,g};
  }
  return null;
 }
+// 3쿠션수 → 아래 장쿠션 x
+const thirdX=n=>W-(n<=40?n/10:4+(n-40)/20)*D;
+// 시스템(보정 포함) 경로: 1쿠션 접점 → 2쿠션(거울 반사로 이음) → 3쿠션 도착
 function shoot(p,f,A){
+ const a=firstPos(f),dx=a.x-p.x,dy=a.y-p.y,t1=(R-p.y)/dy,P1=[p.x+dx*t1,R],ar=arrive(p,f);
+ const phys=physShot(p,f,A);
+ if(!ar||!(t1>0)||P1[0]>W-R)return{path:[[p.x,p.y],P1],rails:[0],land:null,phys};
+ const n=Math.max(0,ar.n),P3=[Math.max(R,Math.min(W-R,thirdX(n))),H-R],xr=W-R,m=[2*xr-P3[0],P3[1]];
+ const y2=P1[1]+(m[1]-P1[1])*(xr-P1[0])/Math.max(1e-6,m[0]-P1[0]),P2=[xr,Math.max(R,Math.min(H-R,y2))];
+ return{path:[[p.x,p.y],P1,P2,P3],rails:[0,1,2],land:{x:P3[0],y:P3[1],n,k:ar.k,C:ar.C},phys};
+}
+// 같은 겨냥으로 물리 엔진(2시 반 3팁)이 보낸 도착값: 비교용
+function physShot(p,f,A){
  const a=firstPos(f),ang=Math.atan2(a.y-p.y,a.x-p.x);
- const r=fast(p,ang,V0,SD,VT,[],A,true,true);
+ const r=fast(p,ang,V0,SD2,3-VN2,[],A,true,true);
  const path=r.path,rails=r.rails||[];
  const hp=path.filter(([x,y])=>x<=R+1||x>=W-R-1||y<=R+1||y>=H-R-1); // 쿠션 접점만(쿠션 뒤 휘는 구간 점은 뺌)
  let land=null;if(rails[2]===2&&hp[2])land={x:hp[2][0],y:hp[2][1],n:thirdNum(hp[2][0])};
@@ -59,7 +81,7 @@ registerSystem({
    <div class="box"><h3><i>①</i>원리</h3>
     <div class="f">수구수 − 3쿠션수 = 1쿠션 겨냥수</div>
     <ul><li>경로: 1쿠션 장쿠션 → 2쿠션 단쿠션 → 3쿠션 장쿠션. 적구 없이 수구가 도는 기준 트랙이며, 실전에서는 주로 뒤돌리기·옆돌리기 계열과 빈쿠션에 응용합니다.</li>
-    <li>당점: 진행 방향 3팁(9시·3시), 중단. 세기: 중간, 일정하게</li>
+    <li>당점: 진행 방향 3팁(이 앱 기준 2시 반·9시 반 3팁). 세기: 중간, 일정하게</li>
     <li>수구수는 수구가 놓인 자리가 아니라, 겨냥선을 뒤로 연장해 닿는 쿠션의 숫자입니다.</li></ul></div>
    <div class="box"><h3><i>②</i>숫자 표시</h3>
     <div class="lg"><button id="fhLc" class="c-red">수구수</button><button id="fhLf" class="c-gold">1쿠션수</button><button id="fhLt" class="c-cyan">3쿠션수</button></div>
@@ -68,14 +90,14 @@ registerSystem({
    <div class="box"><h3><i>④</i>연습 기록</h3><div class="stat" id="fhStat"></div>
     <p style="font-size:13px;color:var(--mute);margin-top:6px">정답 기준: 계산한 1쿠션수가 시스템 값과 ±2 이내. 수구를 끌어 옮기면 같은 목표로 다시 계산합니다.</p></div>
    <div class="box"><h3><i>⑤</i>보정 메모</h3><ul>
-    <li><b>수구수 50보다 작을 때</b>: 공이 짧게 떨어집니다. 50에서 1포인트 멀어질 때마다 약 5×0.7만큼 1쿠션수를 줄이세요. 예: 40 − 20 = 20 → 1쿠션 16.5</li>
-    <li><b>수구수 50보다 클 때</b>: 공이 길게 빠집니다. 같은 비율로 1쿠션수를 늘립니다. 예: 60 − 20 = 40 → 1쿠션 43.5</li>
+    <li><b>이 화면의 정답·경로에 넣은 보정</b>(일반 보정치): 수구수 50 기준. 50보다 1포인트(10) 클 때마다 3쿠션이 5 길어지고, 작을 때마다 2.5 짧아집니다. 수구가 1쿠션 진로 앞쪽(쿠션 가까이)일수록 100%, 뒤로 갈수록 90·80·70%만 적용합니다.</li>
+    <li>예: 수구수 60, 목표 30 → 보정 5×0.8=4 → 시스템 목표 26 → 1쿠션 34.</li>
     <li><b>3쿠션 40 이후</b>: 3쿠션 숫자 간격이 반으로 줄어듭니다. 실제 도착은 30→약 29, 40→약 37, 50→약 44.</li>
     <li><b>얇은 두께로 회전이 풀릴 때</b>: 3쿠션이 약 5 길어집니다.</li>
     <li><b>테이블 상태</b>: 무거운 테이블은 짧게, 빠른 테이블은 길게 갑니다.</li>
-    <li><b>이 앱의 ‘치기’</b>: 간이 물리 엔진 결과입니다. 코너 50 출발에는 잘 맞지만, 수구수가 50에서 멀어지면 실제 테이블과 보정 방향이 다를 수 있으니 위 보정을 기준으로 삼으세요.</li>
+    <li><b>이 화면의 ‘치기’ 경로</b>: 위 보정을 넣은 시스템 경로입니다. 결과 칸의 ‘물리 엔진’ 값은 같은 겨냥을 실전 게임의 물리 엔진(Mathavan 쿠션 모델, 2시 반 3팁)으로 친 결과로, 참고용입니다. 엔진은 출발 위치에 따른 길어짐·짧아짐을 아직 다 담지 못합니다.</li>
     </ul>
-    <p style="font-size:13px;color:var(--mute);margin-top:6px">참고: <a href="https://m.cafe.daum.net/billiusclub/SzaS/1">3C 69 CLUB 파이브 앤 하프 개요</a>, <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수 정리</a></p></div>`;
+    <p style="font-size:13px;color:var(--mute);margin-top:6px">참고: <a href="https://m.cafe.daum.net/billiusclub/SzaS/1">3C 69 CLUB 파이브 앤 하프 개요</a>, <a href="https://m.cafe.daum.net/billiusclub/SzaS/5">트랙선 보정</a>, <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수 정리</a></p></div>`;
   const $=i=>document.getElementById(i);
   strip.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{d.F=Math.max(0,Math.min(90,(d.F??30)+ +b.dataset.df));d.shot=null;this.show()});
   $('fhShoot').onclick=()=>this.shoot();
@@ -107,16 +129,16 @@ registerSystem({
  show(){
   const d=this.d,api=this.api,$=i=>document.getElementById(i);
   api.setHead('파이브 앤 하프','돌리기 계열 · 수구수 − 3쿠션수 = 1쿠션수');
-  api.setTip(SD,VN);
+  $('tipT')&&api.setTip(SD2,VN2);$('tipT')&&($('tipT').textContent='2시 반 3팁');
   $('fhT').textContent=d.T;$('fhF').textContent=d.F;
   [['fhLc','c'],['fhLf','f'],['fhLt','t']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',d.show[k]));
   const s=d.shot,a=d.ans;
-  $('fhRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':s.land?`<b class="c-cyan">3쿠션 ${f1(r5(s.land.n))}</b>목표 ${d.T} · 차이 ${f1(s.land.n-d.T)}`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):`<b>경로 이탈</b>${s.rails.length}쿠션: ${s.rails.map(r=>RS[r]).join('→')}`;
+  $('fhRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':s.land?`<b class="c-cyan">3쿠션 ${f1(r5(s.land.n))}</b>목표 ${d.T} · 차이 ${f1(s.land.n-d.T)}<br><small>보정 ${s.land.k>=0?'+':''}${f1(s.land.k)} 포함${s.phys&&s.phys.land?` · 물리 엔진 ${f1(r5(s.phys.land.n))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):`<b>경로 이탈</b>${s.rails.length}쿠션: ${s.rails.map(r=>RS[r]).join('→')}`;
   const st=d.stats,rate=st.n?Math.round(st.ok/st.n*100):0;
   $('fhStat').innerHTML=`<div><b>${st.n}</b><span>푼 문제</span></div><div><b>${st.ok}</b><span>계산 정답</span></div><div><b>${rate}%</b><span>정답률</span></div><div><b>${st.last.length?st.last.map(v=>v?'●':'○').join(''):'–'}</b><span>최근</span></div>`;
   if(!a){$('fhCalc').innerHTML='<p>이 위치에서는 시스템 경로가 나오지 않습니다. 수구를 옮기거나 새 문제를 누르세요.</p>'}
   else if(!d.reveal){$('fhCalc').innerHTML=`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>수구를 지나는 겨냥선을 뒤로 연장해 수구수를 읽습니다.</li><li>수구수 − ${d.T} = 1쿠션수. 겨냥선이 같은 쿠션 숫자를 지나도록 맞추세요.</li></ol><p style="font-size:13px;color:var(--mute)">‘정답 보기’를 누르면 단계별 값이 나옵니다.</p>`}
-  else{$('fhCalc').innerHTML=`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>겨냥선 연장 → 수구수 <b class="c-red">${f1(a.C)}</b></li><li>${f1(a.C)} − ${d.T} = 1쿠션수 <b class="c-gold">${f1(a.F)}</b></li>${d.ansShot&&d.ansShot.land?`<li>이 앱 물리 엔진의 도착: 3쿠션 ${f1(r5(d.ansShot.land.n))}</li>`:''}</ol>`}
+  else{$('fhCalc').innerHTML=`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>겨냥선 연장 → 수구수 <b class="c-red">${f1(a.C)}</b></li><li>보정(수구수 ${f1(a.C)}${a.C>=50?': 50보다 크면 길어짐':': 50보다 작으면 짧아짐'}) ${a.k>=0?'+':''}${f1(a.k)} → 시스템 목표 ${f1(d.T-a.k)}</li><li>${f1(a.C)} − ${f1(d.T-a.k)} = 1쿠션수 <b class="c-gold">${f1(a.F)}</b></li>${d.ansShot&&d.ansShot.phys&&d.ansShot.phys.land?`<li>같은 겨냥을 물리 엔진(2시 반 3팁)으로 치면: 3쿠션 ${f1(r5(d.ansShot.phys.land.n))}</li>`:''}</ol>`}
   api.render();
  },
  drag:{

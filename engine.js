@@ -26,11 +26,11 @@ const MU=1960;
 //    pooltool(github.com/ekiefl/pooltool) 의 구현을 그대로 옮김.
 //  · 공끼리: 마찰 없는 순간 충돌(반발 0.95), 회전은 그대로 → 밀어치기·끌어치기 곡선은 남은 회전이 천에서 만들어 냄.
 // 값(3쿠션 공 210g, 지름 61.5mm, UMB 쿠션 높이 37mm): 천 미끄럼 마찰 0.2, 쿠션 마찰 0.25(사용자 실전 경로로 맞춘 유일한 값, pooltool 기본 0.15·Mathavan 실측 스누커 0.14), 쿠션 반발 0.85, 비틀림 마찰 → ωz 감속 10.9 rad/s²
-const PHY={M:0.21,h:0.037,ec:0.85,fc:0.25,us:0.2,eb:0.95,ASP:5*(10*2/5/9)*9.81/2,NSTEP:60};
+const PHY={M:0.21,h:0.037,ec:0.85,fc:0.25,us:0.2,eb:0.95,ASP:5*(10*2/5/9)*9.81/2,NSTEP:60,eta:1};
 // 엔진 좌표(y 아래로 +)를 물리 좌표(Y 위로 +, z 위로 +)로: Y=H−y. 회전 방향이 실제와 같게 하려고 바꿔서 계산한다.
 // 큐 타격: 당점 좌우 side 팁(오른쪽 +), 상하 vert 번호(VLV) → ω = 5·v·오프셋/(2R²)
 function strike(x,y,ang,v0,side,vert){
- const dx=Math.cos(ang),dy=-Math.sin(ang),a=side*TIPMM,b=(3-vert)*TIPMM,k=5*v0/(2*R*R);
+ const dx=Math.cos(ang),dy=-Math.sin(ang),a=side*TIPMM*PHY.eta,b=(3-vert)*TIPMM*PHY.eta,k=5*v0/(2*R*R);
  // r̂ = d×ẑ = (dy,−dx): 오른쪽. 윗당점 회전축 = −r̂
  return{x,y:H-y,vx:dx*v0,vy:dy*v0,wx:-dy*k*b,wy:dx*k*b,wz:k*a};
 }
