@@ -30,7 +30,7 @@ const PHY={M:0.21,h:0.037,ec:0.85,fc:0.25,us:0.2,eb:0.95,ASP:5*(10*2/5/9)*9.81/2
 // 엔진 좌표(y 아래로 +)를 물리 좌표(Y 위로 +, z 위로 +)로: Y=H−y. 회전 방향이 실제와 같게 하려고 바꿔서 계산한다.
 // 큐 타격: 당점 좌우 side 팁(오른쪽 +), 상하 vert 번호(VLV) → ω = 5·v·오프셋/(2R²)
 function strike(x,y,ang,v0,side,vert){
- const dx=Math.cos(ang),dy=-Math.sin(ang),a=side*TIPMM*PHY.eta,b=(3-vert)*TIPMM*PHY.eta,k=5*v0/(2*R*R);
+ const dx=Math.cos(ang),dy=-Math.sin(ang),a=side*TIPMM*PHY.eta*(PHY.es||1),b=(3-vert)*TIPMM*PHY.eta*(PHY.ev||1), /* es·ev: 샷 종류별 좌우·상하 회전 전달(v1.26) */k=5*v0/(2*R*R);
  // r̂ = d×ẑ = (dy,−dx): 오른쪽. 윗당점 회전축 = −r̂
  return{x,y:H-y,vx:dx*v0,vy:dy*v0,wx:-dy*k*b,wy:dx*k*b,wz:k*a};
 }
