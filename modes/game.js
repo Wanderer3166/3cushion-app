@@ -4,6 +4,8 @@
 // 화면: 당구대를 화면 가득 그리고, 조작판은 공이 없는 쪽에 반투명으로 띄운다(끌어서 옮기기 가능).
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
+// 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
+const APP_VER='1.13',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -461,7 +463,7 @@ function openSheet(focus){
  const slT=sl?`${sl.at} · ${sl.two?`2인 ${sl.two&&sl.turn==='y'&&sl.p&&sl.p.w?sl.p.w.score:sl.score}점`:`${sl.score}/${sl.target}점`} ${sl.inning}이닝`:'비어 있음';
  const byInn={};G.log.forEach(l=>{byInn[l.inning]=(byInn[l.inning]||0)+(l.ok?1:0)});
  sh.innerHTML=`
-  <div class="row"><h3 style="flex:1">실전 게임 메뉴</h3><button id="sClose">✕ 닫기</button></div>
+  <div class="row"><h3 style="flex:1">실전 게임 메뉴 <small style="font-weight:400;opacity:.8;font-size:13px">v${APP_VER} · ${APP_DATE}</small></h3><button id="sClose">✕ 닫기</button></div>
   <div class="stat"><div><b>${me.score?f3(me.score/me.inning):'–'}</b>${G.two?'내 ':''}에버리지</div><div><b>${me.high}</b>${G.two?'내 ':''}하이런</div>${G.two?`<div><b>${op.score?f3(op.score/op.inning):'–'}</b>상대 에버리지</div>`:`<div><b>${G.log.length}</b>친 횟수</div>`}</div>
   <p>${Object.keys(byInn).length?'이닝별 득점: '+Object.entries(byInn).map(([i,n])=>`${i}회 ${n}`).join(' · '):''}</p>
   <div class="g">
