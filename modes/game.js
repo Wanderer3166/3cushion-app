@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.14',APP_DATE='2026-12-21';
+const APP_VER='1.15',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -605,7 +605,7 @@ function down(p){if(anim||G.done)return false;const c=G.balls[CUE()];
   const k=OBS().find(k=>Math.hypot(p.x-G.balls[k].x,p.y-G.balls[k].y)<hitR);if(k){openPop(k);return false}
   if(Math.hypot(p.x-c.x,p.y-c.y)<hitR){openPop(null);return false}}
   if(Math.hypot(p.x-c.x,p.y-c.y)<R*2)return false;
- if(PM()&&popOn)closePop(); // 빈 곳을 누르면 조작판 접고 작은 치기 단추만(12-21 사용자 요청)
+ if(PM()&&popOn){closePop();return false} // 빈 곳을 누르면 겨냥은 그대로 두고 조작판만 접음(v1.15 사용자 요청). 접힌 뒤에 누르면 직접 겨냥
  G.free=Math.atan2(p.y-c.y,p.x-c.x);trail=null;refresh();render();return true}
 function move(p){if(G.free==null)return;const c=G.balls[CUE()];G.free=Math.atan2(p.y-c.y,p.x-c.x);refresh();render()}
 function up(){save()}
