@@ -32,7 +32,7 @@ const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]
 function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
 function newGame(keep=true){
  const o=G;G=g0();
- if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos'].forEach(k=>G[k]=o[k]);
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide'].forEach(k=>G[k]=o[k]);
  if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
  G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
  trail=null;G.undo=[];st.game=G;save();
@@ -151,15 +151,23 @@ const css=`
 #gUI .pop .big{font-size:20px;font-weight:800;color:#ffd84d;min-height:24px;text-align:center}
 #gUI .pop canvas{touch-action:none;cursor:pointer;border-radius:12px;background:transparent}
 #gUI .pop button{background:rgba(30,34,40,.35)}#gUI .pop .shoot{background:rgba(192,40,32,.75)}#gUI .pop input[type=range]{opacity:.95}
-#gUI .pop .k{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#gUI .pop .k{display:flex;gap:5px;justify-content:center}
+#gUI .pop .obs{display:flex;align-items:center;gap:6px}#gUI .pop .obs button{min-width:40px;min-height:36px}
+#gUI .pop .sc{font-weight:800;font-size:15px;white-space:nowrap;padding:0 2px}#gUI .pop .sc small{font-weight:400;font-size:11px;opacity:.9;margin-left:4px}
+#gUI .pop .pm2{font-size:12px;opacity:.95;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:15px}
+#gUI.pm #b_st,#gUI.pm #gMsg{display:none!important}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
 #gUI .pop.sm button{min-width:46px;min-height:42px;font-size:16px}#gUI .pop.sm .big{font-size:17px}#gUI .pop.sm h4{font-size:12px}
-#gUI .pop button{min-width:52px;min-height:48px;font-size:18px;border-radius:12px}
+#gUI .pop button{min-width:46px;min-height:44px;font-size:17px;border-radius:12px}
 #gUI .pop .pb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch}
-#gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph button{min-height:38px;min-width:44px;font-size:15px}#gUI .pop .pg{flex:1;touch-action:none;cursor:grab;letter-spacing:1px}
+#gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph{flex-wrap:wrap}#gUI .pop .ph button{min-height:36px;min-width:40px;font-size:14px;padding:0 6px}#gUI .pop .pg{font-size:18px;opacity:.7;padding:0 4px}
+#gUI .pop{touch-action:none;cursor:grab}#gUI .pop .dot{display:inline-block;width:20px;height:20px;border-radius:50%}
+#gUI .pop .ph button[aria-pressed=true]{background:rgba(255,216,77,.35);border-color:#ffd84d}
+#gUI .pill{position:absolute;pointer-events:auto;min-height:44px;padding:0 14px;font-size:15px;background:rgba(20,24,30,.6);border-radius:22px}
+#gUI.pm #b_aim,#gUI.pm #b_shot{display:none!important}
 #gUI .pop .shoot{min-width:90px;font-size:20px}
 #gUI .pop input[type=range]{width:150px;min-height:40px;accent-color:#ffd84d}
-#gUI .sheet{position:absolute;inset:3%;pointer-events:auto;background:rgba(14,16,20,.95);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#gUI .sheet{z-index:5;position:absolute;inset:3%;pointer-events:auto;background:rgba(14,16,20,.95);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
 #gUI .sheet[hidden]{display:none}
 #gUI .sheet h3{margin:0;font-size:16px}
 #gUI .sheet .row{display:flex;align-items:center;gap:6px}
@@ -196,10 +204,10 @@ function mount(){
  const old=$('gUI');if(old)old.remove();
  ui=document.createElement('div');ui.id='gUI';$('colA').appendChild(ui);
  ui.innerHTML=Object.entries(BARS).map(([id,h])=>`<div class="bar" id="b_${id}" data-bar="${id}">${h}</div>`).join('')+
-  `<div class="msg" id="gMsg" aria-live="polite">공을 누르면 두께·당점 창 · 빈 곳을 누르면 그 방향 겨냥</div><div class="toast" id="gToast" style="opacity:0"></div><div class="sheet" id="gSheet" hidden></div>`+
+  `<div class="msg" id="gMsg" aria-live="polite">공을 누르면 그 공 겨냥 · 빈 곳을 누르면 그 방향 겨냥</div><div class="toast" id="gToast" style="opacity:0"></div><button class="pill" id="gPill" hidden aria-label="조작판 열기">🎱 조작판</button><div class="sheet" id="gSheet" hidden></div>`+
   `<div class="pop" id="gPop" hidden role="dialog" aria-label="두께·당점 정하기">
-   <div class="ph"><button class="pg" id="pGrip" aria-label="창 옮기기 — 끌기">⠿ 끌어서 옮기기</button><button id="pSm" aria-label="창 작게">작게</button><button id="pLg" aria-label="창 크게">크게</button><button id="pX" aria-label="닫기">✕</button></div><div class="pb" id="pBody">
-   <div class="sec"><h4>두께 (점선 공 좌우로 끌기)</h4><canvas id="pTh" role="img" aria-label="두께 그림"></canvas><div class="big" id="pThT"></div>
+   <div class="ph"><span class="pg" aria-hidden="true">⠿</span><div class="sc" id="pSc"></div><span style="flex:1"></span><button id="pUndo" aria-label="되돌리기">↶</button><button id="pMenu" aria-label="메뉴">≡</button><button id="pSm" aria-label="조작판 작게">작게</button><button id="pLg" aria-label="조작판 크게">크게</button><button id="pX" aria-label="조작판 접기">✕</button></div><div class="pm2" id="pMsg" aria-live="polite"></div><div class="pb" id="pBody">
+   <div class="sec"><div class="obs"><button id="pOy" aria-label="노란공 먼저"><span class="dot" style="background:#f6c21b"></span></button><h4>두께 (점선 공 끌기)</h4><button id="pOr" aria-label="빨간공 먼저"><span class="dot" style="background:#d8261d"></span></button></div><canvas id="pTh" role="img" aria-label="두께 그림"></canvas><div class="big" id="pThT"></div>
     <div class="k"><button id="pL" aria-label="두께 1/16 왼쪽으로">◀</button><button id="pR" aria-label="두께 1/16 오른쪽으로">▶</button><button id="pFm" aria-label="겨냥 미세 −0.2도">−</button><button id="pFp" aria-label="겨냥 미세 +0.2도">+</button></div></div>
    <div class="sec"><h4>당점 (누르거나 끌기)</h4><canvas id="pTip" role="img" aria-label="당점 그림"></canvas><div class="big" id="pTipT"></div>
     <div class="k"><button id="pCk-" aria-label="당점 시계 반대 방향으로 반 시">↺</button><button id="pCk+" aria-label="당점 시계 방향으로 반 시">↻</button><button id="pTp-" aria-label="당점 반 팁 안쪽으로">팁−</button><button id="pTp+" aria-label="당점 반 팁 바깥으로">팁+</button></div></div>
@@ -215,11 +223,17 @@ function mount(){
  ui.querySelector('[id="gTp-"]').onclick=()=>tipStep(0,-0.5);ui.querySelector('[id="gTp+"]').onclick=()=>tipStep(0,0.5);
  q('gPw').oninput=e=>{G.pw=+e.target.value;refresh();render();save()};
  q('pX').onclick=closePop;q('pSm').onclick=()=>popScale(-0.1);q('pLg').onclick=()=>popScale(0.1);
- {const g=q('pGrip'),pop=q('gPop');let dg=null;
-  g.addEventListener('pointerdown',e=>{const c=toApp(e);dg={x:c.x-pop.offsetLeft,y:c.y-pop.offsetTop};g.setPointerCapture(e.pointerId);e.preventDefault()});
-  g.addEventListener('pointermove',e=>{if(!dg)return;const c=toApp(e);popPlace(c.x-dg.x,c.y-dg.y)});
+ {const pop=q('gPop');let dg=null; // 조작판의 빈 곳(버튼·그림·막대 밖)을 누른 채 끌면 옮겨짐
+  pop.addEventListener('pointerdown',e=>{if(e.target.closest('button,canvas,input'))return;const c=toApp(e);dg={x:c.x-pop.offsetLeft,y:c.y-pop.offsetTop};pop.setPointerCapture(e.pointerId);e.preventDefault()});
+  pop.addEventListener('pointermove',e=>{if(!dg)return;const c=toApp(e);popPlace(c.x-dg.x,c.y-dg.y)});
   const end=()=>{if(!dg)return;dg=null;G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save()};
-  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)}q('pShoot').onclick=()=>{closePop();shoot()};
+  pop.addEventListener('pointerup',end);pop.addEventListener('pointercancel',end)}
+ q('pShoot').onclick=()=>{if(!PM())closePop();shoot()};
+ q('pOy').onclick=()=>{G.aim.ob=OTH();G.aim.fine=0;aimSet()};q('pOr').onclick=()=>{G.aim.ob='r';G.aim.fine=0;aimSet()};
+ q('pUndo').onclick=undo;q('pMenu').onclick=()=>openSheet(true);
+ new MutationObserver(()=>{q('pMsg').innerHTML=q('gMsg').innerHTML}).observe(q('gMsg'),{childList:true,subtree:true,characterData:true});q('pMsg').innerHTML=q('gMsg').innerHTML;
+ q('gPill').onclick=()=>{G.popHide=false;showPanel(false);save()};
+ ui.classList.toggle('pm',PM());
  q('pL').onclick=()=>th16(-1);q('pR').onclick=()=>th16(1);q('pFm').onclick=()=>fine(-0.2);q('pFp').onclick=()=>fine(0.2);
  ui.querySelector('[id="pCk-"]').onclick=()=>tipStep(-0.5,0);ui.querySelector('[id="pCk+"]').onclick=()=>tipStep(0.5,0);
  ui.querySelector('[id="pTp-"]').onclick=()=>tipStep(0,-0.5);ui.querySelector('[id="pTp+"]').onclick=()=>tipStep(0,0.5);
@@ -244,8 +258,10 @@ function stepTh(d){
  i=Math.max(0,Math.min(seq.length-1,i+d));G.aim.dir=seq[i][0];G.aim.th=seq[i][1];G.aim.fine=0;
 }
 function fine(d){if(G.free!=null)G.free+=d*Math.PI/180;else G.aim.fine=Math.round((G.aim.fine+d)*10)/10;trail=null;refresh();render();save()}
-// ===== 큰 팝업 =====
-let popOn=false;
+// ===== 큰 팝업 / 조작판 =====
+let popOn=false,popS=1;
+const PM=()=>G&&!G.oldBars; // 조작판 방식(12-21 사용자 요청: 아래 막대 없애고 떠 있는 조작판 하나). 메뉴에서 예전 막대 방식으로 바꿀 수 있음
+
 const curCut=()=>G.aim.th>=16?0:G.aim.dir*(1-G.aim.th/16); // cut<0 = 적구 왼쪽
 function setCut(c){c=Math.max(-15/16,Math.min(15/16,c));const n=Math.max(1,Math.min(16,Math.round((1-Math.abs(c))*16)));
  G.aim.th=n;if(n<16)G.aim.dir=c<0?-1:1;G.aim.fine=0;G.free=null;trail=null;refresh();render()}
@@ -255,30 +271,39 @@ function thAt(e){const S=e.currentTarget.offsetWidth,r=e.currentTarget.offsetHei
 function scr(b){const u=geo.rot?geo.sw-Y(b.y):X(b.x),v=geo.rot?X(b.x):Y(b.y);return{x:cv.offsetLeft+u,y:cv.offsetTop+v}}
 function openPop(k){
  if(k&&k!==CUE()){G.aim.ob=k}if(G.free!=null)stepTh(0);G.free=null;G.aim.fine=0;trail=null;
- const pop=ui.querySelector('#gPop');pop.hidden=false;popOn=true;
+ if(PM()){if(G.popHide||!popOn){G.popHide=false;showPanel(false)}refresh();render();save();return}
+ showPanel(true);
+}
+// 조작판(또는 예전 방식의 팝업) 보이기. nearBall: 누른 공 옆에 놓기(예전 방식)
+function showPanel(nearBall){
+ if(!ui)return;const pop=ui.querySelector('#gPop');pop.hidden=false;popOn=true;ui.querySelector('#gPill').hidden=true;
  const AW=ui.clientWidth,AH=ui.clientHeight,port=AW<AH,small=Math.min(AW,AH)<560;pop.classList.toggle('port',port);pop.classList.toggle('sm',small);
  const tw=Math.round(port?Math.min(220,(AW-60)*0.55):Math.max(150,Math.min(240,AH*0.42))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(170,(AW-60)*0.42):Math.max(110,Math.min(180,AH*0.33)));
  const a=ui.querySelector('#pTh'),b=ui.querySelector('#pTip'),dpr=window.devicePixelRatio||1;
  a.style.width=tw+'px';a.style.height=th+'px';a.width=tw*dpr;a.height=th*dpr;b.style.width=ts+'px';b.style.height=ts+'px';b.width=ts*dpr;b.height=ts*dpr;
- ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,120)+Math.max(ts,120)+24)+'px':'';
+ ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,205)+Math.max(ts,205)+24)+'px':''; // 세로 화면: 두께·당점 나란히, 세기·치기는 아랫줄
  refresh();render();
  // 누른 공 옆(공이 가려지지 않는 쪽)에 놓기
- const sc=G.popSc||1;pop.style.transform=`scale(${sc})`;
+ pop.style.transform='';const fitS=PM()?Math.min(1,(AH*(AW>AH?0.62:0.48))/pop.offsetHeight,(AW-8)/pop.offsetWidth):1;const sc=fitS*(G.popSc||1);pop.style.transform=`scale(${sc})`;popS=sc;
  const o=scr(G.balls[G.aim.ob]),w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,g=R*geo.k*1.8+8;
  const cand=[[o.x+g,o.y-h/2],[o.x-g-w,o.y-h/2],[o.x-w/2,o.y+g],[o.x-w/2,o.y-g-h],[(AW-w)/2,AH-h-4],[(AW-w)/2,4],[4,(AH-h)/2],[AW-w-4,(AH-h)/2]];
  const rb=R*geo.k+6,fit=([x,y])=>{const cx=Math.max(4,Math.min(AW-w-4,x)),cy=Math.max(4,Math.min(AH-h-4,y));
   const cover=o.x>cx-rb&&o.x<cx+w+rb&&o.y>cy-rb&&o.y<cy+h+rb; // 누른 공을 가리면 감점
   const dx=Math.max(cx-o.x,0,o.x-cx-w),dy=Math.max(cy-o.y,0,o.y-cy-h);return{x:cx,y:cy,m:(cover?1e6:0)+Math.hypot(dx,dy)}};
- const best=cand.map(fit).reduce((p,c)=>c.m<p.m?c:p);
+ const best=nearBall?cand.map(fit).reduce((p,c)=>c.m<p.m?c:p):{x:(AW-w)/2,y:AH-h-2}; // 조작판 기본 자리 = 아래쪽 가운데
  const mine=G.popPos&&G.popPos[LK]; // 사용자가 옮겨 둔 자리가 있으면 그곳
  if(mine)popPlace(mine.x,mine.y);else popPlace(best.x,best.y);
  save();
 }
-function popPlace(x,y){const pop=ui.querySelector('#gPop'),sc=G.popSc||1,w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,AW=ui.clientWidth,AH=ui.clientHeight;
+function popPlace(x,y){const pop=ui.querySelector('#gPop'),sc=popS,w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,AW=ui.clientWidth,AH=ui.clientHeight;
  pop.style.left=Math.max(0,Math.min(AW-Math.min(w,AW),x))+'px';pop.style.top=Math.max(0,Math.min(AH-Math.min(h,AH),y))+'px'}
-function popScale(d){G.popSc=Math.round(Math.max(0.55,Math.min(1.4,(G.popSc||1)+d))*100)/100;const pop=ui.querySelector('#gPop');
- pop.style.transform=`scale(${G.popSc})`;popPlace(pop.offsetLeft,pop.offsetTop);save()}
-function closePop(){popOn=false;if(ui)ui.querySelector('#gPop').hidden=true;render()}
+function popScale(d){const pop=ui.querySelector('#gPop'),fit=popS/(G.popSc||1);G.popSc=Math.round(Math.max(0.5,Math.min(1.6,(G.popSc||1)+d))*100)/100;popS=fit*G.popSc;
+ pop.style.transform=`scale(${popS})`;popPlace(pop.offsetLeft,pop.offsetTop);save()}
+function closePop(){popOn=false;if(ui){ui.querySelector('#gPop').hidden=true;if(PM()){G.popHide=true;const pl=ui.querySelector('#gPill');pl.hidden=false;pl.innerHTML='🎱 조작판 · '+(G.score+'/'+G.target);
+  pl.style.left=Math.round((ui.clientWidth-pl.offsetWidth)/2)+'px';pl.style.top=(ui.clientHeight-pl.offsetHeight-6)+'px';save()}}render()}
+// 화면 크기·배치가 바뀌면 조작판을 다시 놓기
+function panelSync(){if(!ui||!G)return;ui.classList.toggle('pm',PM());
+ if(PM()){if(G.popHide){popOn=true;closePop()}else showPanel(false)}else if(popOn)closePop()}
 function drawPop(){
  if(!popOn||!ui)return;const q=i=>ui.querySelector('#'+i);
  const c=q('pTh'),g=c.getContext('2d'),W2=c.width,H2=c.height,r=H2*0.36,cx=W2/2,cy=H2*0.48;g.clearRect(0,0,W2,H2);
@@ -289,7 +314,9 @@ function drawPop(){
  g.strokeStyle='#ffcf4a';g.beginPath();g.moveTo(cx+off,cy-r-6);g.lineTo(cx+off,cy+r+6);g.stroke();
  q('pThT').textContent=G.free!=null?'직접 겨냥':(G.aim.th===16?'정면':`${G.aim.dir<0?'왼쪽':'오른쪽'} ${thName(G.aim.th)}`)+(G.aim.fine?` ${G.aim.fine>0?'+':''}${G.aim.fine}°`:'');
  drawTipBall(q('pTip'),COL[CUE()],G.sd,G.vn);q('pTipT').textContent=tipTxt();
- q('pPw').value=G.pw;q('pPwT').textContent=`세기 ${G.pw}`;q('pShoot').disabled=!!anim||G.done;
+ q('pPw').value=G.pw;q('pPwT').textContent=`세기 ${G.pw}`;q('pSc').innerHTML=ui.querySelector('#gSc').innerHTML.replace(/<small>/,'<small>');{const u=ui.querySelector('#gUndo'),pu=q('pUndo');pu.disabled=u.disabled;pu.textContent=u.textContent}
+ q('pShoot').disabled=!!anim;q('pShoot').textContent=G.done?'새 게임':'치기';
+ {const o=OTH();q('pOy').querySelector('.dot').style.background=o==='w'?'#fff':'#f6c21b';q('pOy').setAttribute('aria-pressed',G.free==null&&G.aim.ob===o);q('pOr').setAttribute('aria-pressed',G.free==null&&G.aim.ob==='r')}
 }
 function aimSet(){G.free=null;trail=null;refresh();render();save()}
 function tipAt(e){ // 누른 곳을 반 시·반 팁 단위로 맞춤
@@ -351,15 +378,17 @@ function flowRows(list,maxW){ // 가로 막대를 줄 바꿈하며 배치 → �
 function tableK(aw,ah){const fit=(lw,s2)=>{const f=Math.max(12,Math.min(lw,s2)*0.03);return Math.min((lw-2*f)/W,(s2-2*f)/H)};return Math.max(fit(aw,ah),fit(ah,aw))}
 function layout(AW,AH){
  if(!ui)return{l:0,t:0,r:0,b:0};MAXW=AW;ui.classList.toggle('cmp',Math.min(AW,AH)<480);
+ if(PM()){LK='pm'+(AW>AH?'L':'P');requestAnimationFrame(panelSync);return{l:0,t:0,r:0,b:0}} // 조작판 방식: 막대 없이 당구대를 가장 크게
  const bs=Object.fromEntries(['st','aim','shot'].map(id=>[id,ui.querySelector('#b_'+id)]));
- const H_={},V_={};for(const id in bs){V_[id]={id,...measure(bs[id],true)};H_[id]={id,...measure(bs[id],false)}}
+ const H_={},V_={};for(const id in bs){const z=PM()&&id!=='st';V_[id]={id,...(z?{w:0,h:0}:measure(bs[id],true))};H_[id]={id,...(z?{w:0,h:0}:measure(bs[id],false))}}
+ const LST=a=>a.filter(it=>it.w>0);
  const rowsH=rows=>rows.reduce((s,r)=>s+r.h+GAP,0)+GAP;
  const msg=ui.querySelector('#gMsg');Object.assign(msg.style,{left:'',top:'',bottom:'',transform:'',maxWidth:'',whiteSpace:''});
  msg.style.position='absolute';const mh=msg.offsetHeight||22,mw=()=>msg.offsetWidth;
  const putMsg=(x,y)=>{msg.style.left=Math.round(x)+'px';msg.style.top=Math.round(y)+'px'};
  const cand=[];
- {const rows=flowRows([H_.st,H_.aim,H_.shot],AW-2*GAP),hb=rowsH(rows)+mh+GAP;cand.push({key:'bottom',ins:{l:0,t:0,r:0,b:hb},k:tableK(AW,AH-hb)*1.04,place:()=>{putMsg((AW-mw())/2,AH-hb+GAP);let y=AH-hb+GAP+mh+GAP;rows.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y+(r.h-it.h)/2,false);x+=it.w+GAP});y+=r.h+GAP})}})}
- {const top=flowRows([H_.st],AW-2*GAP),bot=flowRows([H_.aim,H_.shot],AW-2*GAP),ht=rowsH(top),hb=rowsH(bot)+mh+GAP;
+ {const rows=flowRows(LST([H_.st,H_.aim,H_.shot]),AW-2*GAP),hb=rowsH(rows)+mh+GAP;cand.push({key:'bottom',ins:{l:0,t:0,r:0,b:hb},k:tableK(AW,AH-hb)*1.04,place:()=>{putMsg((AW-mw())/2,AH-hb+GAP);let y=AH-hb+GAP+mh+GAP;rows.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y+(r.h-it.h)/2,false);x+=it.w+GAP});y+=r.h+GAP})}})}
+ {const top=flowRows([H_.st],AW-2*GAP),bot=flowRows(LST([H_.aim,H_.shot]),AW-2*GAP),ht=rowsH(top),hb=rowsH(bot)+mh+GAP;
   cand.push({key:'topbot',ins:{l:0,t:ht,r:0,b:hb},k:tableK(AW,AH-ht-hb),place:()=>{putMsg((AW-mw())/2,AH-hb+GAP);let y=GAP;top.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y,false);x+=it.w+GAP});y+=r.h+GAP});
    y=AH-hb+GAP+mh+GAP;bot.forEach(r=>{let x=(AW-r.w)/2;r.items.forEach(it=>{put(it.id,x,y+(r.h-it.h)/2,false);x+=it.w+GAP});y+=r.h+GAP})}})}
  {const lh=V_.st.h+GAP+V_.aim.h,twoCol=lh+2*GAP>AH;const wl=(twoCol?V_.st.w+GAP+V_.aim.w:Math.max(V_.st.w,V_.aim.w))+2*GAP,wr=V_.shot.w+2*GAP;
@@ -370,7 +399,8 @@ function layout(AW,AH){
    Object.assign(msg.style,{maxWidth:(wl-2*GAP)+'px',whiteSpace:'normal'});const ab=ui.querySelector('#b_aim');putMsg(GAP,Math.min(AH-msg.offsetHeight-GAP,ab.offsetTop+ab.offsetHeight+GAP));
    put('shot',AW-wr+GAP,(AH-V_.shot.h)/2,true)}})}
  const best=cand.reduce((a,b)=>b.k>a.k?b:a);
- LK=best.key+(AW>AH?'L':'P');best.place();
+ LK=best.key+(AW>AH?'L':'P')+(PM()?'m':'');best.place();
+ requestAnimationFrame(panelSync);
  // 사용자가 옮겨 둔 자리 적용
  const mp=G.barPos[LK]||{};for(const id in mp){const b=bs[id];if(!b)continue;b.style.left=Math.max(0,Math.min(AW-b.offsetWidth,mp[id].x*AW))+'px';b.style.top=Math.max(0,Math.min(AH-b.offsetHeight,mp[id].y*AH))+'px'}
  return best.ins;
@@ -432,7 +462,8 @@ function openSheet(focus){
   <div class="g">
    <button id="sPrev" aria-pressed="${G.preview}">예상 경로 ${G.preview?'켜짐':'꺼짐'}</button>
    <button id="sPos">막대·창 원래 자리로</button>
- <button id="sPop" aria-pressed="${G.popTap!==false}">공 누르면 큰 두께·당점 창 ${G.popTap!==false?'켜짐':'꺼짐'}</button>
+ ${PM()?`<button id="sFs">전체 화면</button><button id="sLock" aria-pressed="${!!G.lock}">화면 회전 고정 ${G.lock?'켜짐':'꺼짐'}</button>`:''}
+   <button id="sOld" aria-pressed="${!!G.oldBars}">예전 막대 방식 ${G.oldBars?'켜짐':'꺼짐'}</button>
    <button id="sAfs" aria-pressed="${G.autoFs!==false}">처음 누를 때 전체 화면 ${G.autoFs!==false?'켜짐':'꺼짐'}</button>
    <button id="sHint">이 배치 해법 보기</button>
    <button id="sNew">새 게임 (초구)</button>
@@ -464,7 +495,8 @@ function openSheet(focus){
  q('sSpd').onchange=e=>{st.A=+e.target.value;$('spd').value=e.target.value;render();save()};
  q('sTip').onchange=e=>{st.tipmm=+e.target.value;setTipMM(st.tipmm);$('tipmm').value=e.target.value;refresh();render();save()};
  q('sPrev').onclick=()=>{G.preview=!G.preview;q('sPrev').setAttribute('aria-pressed',G.preview);q('sPrev').textContent=`예상 경로 ${G.preview?'켜짐':'꺼짐'}`;render();save()};
- q('sPop').onclick=()=>{G.popTap=G.popTap===false;q('sPop').setAttribute('aria-pressed',G.popTap);q('sPop').textContent=`공 누르면 큰 두께·당점 창 ${G.popTap?'켜짐':'꺼짐'}`;save()};
+ if(PM()){q('sFs').onclick=()=>{sh.hidden=true;toggleFs()};q('sLock').onclick=()=>{sh.hidden=true;toggleLock()}}
+ q('sOld').onclick=()=>{G.oldBars=!G.oldBars;sh.hidden=true;popOn=false;ui.querySelector('#gPop').hidden=true;ui.querySelector('#gPill').hidden=true;ui.classList.toggle('pm',PM());size();save()};
  q('sAfs').onclick=()=>{G.autoFs=G.autoFs===false;q('sAfs').setAttribute('aria-pressed',G.autoFs);q('sAfs').textContent=`처음 누를 때 전체 화면 ${G.autoFs?'켜짐':'꺼짐'}`;save()};
  q('sPos').onclick=()=>{G.barPos={};G.popPos={};sh.hidden=true;size();save()};
  q('sHint').onclick=()=>{sh.hidden=true;hint()};
@@ -475,7 +507,7 @@ function openSheet(focus){
 
 // ===== 치기 =====
 function shoot(){
- if(anim)return;if(popOn)closePop();
+ if(anim)return;if(popOn&&!PM())closePop();
  if(G.done){stop();newGame();refresh();render();place(true);return}
  ac(); // 첫 터치에서 소리 켜기(모바일 정책)
  const ang=curAng(),v0=pwV(G.pw),r=full(G.balls,CUE(),ang,v0,G.sd,vt(),st.A);
@@ -543,8 +575,8 @@ const k=geo.k,bs=anim?Object.fromEntries(anim.ids.map((id,i)=>[id,{x:anim.f[i][0
 }
 // 당구대 누르기 → 그 방향으로 직접 겨냥 (끌면 따라감)
 function down(p){if(anim||G.done)return false;const c=G.balls[CUE()];
- if(popOn){closePop();return false} // 팝업 밖 당구대를 누르면 닫기
- if(G.popTap!==false){const hitR=Math.max(R*2.2,22/geo.k); // 손가락 크기만큼 넉넉히
+ if(popOn&&!PM()){closePop();return false} // 예전 방식: 팝업 밖 당구대를 누르면 닫기
+ if(PM()||G.popTap!==false){const hitR=Math.max(R*2.2,22/geo.k); // 손가락 크기만큼 넉넉히
   const k=OBS().find(k=>Math.hypot(p.x-G.balls[k].x,p.y-G.balls[k].y)<hitR);if(k){openPop(k);return false}
   if(Math.hypot(p.x-c.x,p.y-c.y)<hitR){openPop(null);return false}}
  if(Math.hypot(p.x-c.x,p.y-c.y)<R*2)return false;G.free=Math.atan2(p.y-c.y,p.x-c.x);trail=null;refresh();render();return true}
