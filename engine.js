@@ -4,9 +4,16 @@ const W=2844,H=1422,R=30.75,D=W/8;
 // 쿠션 반발(E)·접선 보존(KT)·회전 반사(KS)·쿠션 1회당 회전 잔존(KDEC): 파이브 앤 하프 코너 50 기준 경로에 맞춰 보정
 const E=0.8,KT=0.8,KS=0.2,KDEC=0.8;
 const SPEEDS=[2400,3300,4300,5500],SPN=['약하게','중약','중간','강하게'];
-// 당점: 큐 끝이 닿는 위치 기준. 큐팁 지름 12mm, 1팁 간격 TIPMM(기본 7mm, 화면에서 6~9mm 조절)
-const TIPD=12;let TIPMM=7;
-function setTipMM(v){TIPMM=v}
+// 당점: 큐 끝이 닿는 위치 기준. 큐팁 지름 12mm.
+// v1.29(사용자 승인 "전부 물리로"): 3팁 = 미스큐 한계 0.5R(≈15.4mm) → 1팁 = 0.5R/3 ≈ 5.1mm. 이보다 바깥은 큐가 미끄러져 실제로 칠 수 없음.
+//  근거: Alciatore TP A.30(최대 당점 0.5R = 미스큐 한계). 예전 1팁 6~9mm 설정은 물리 한계를 넘어 무시함.
+const TIPD=12,MAXOFF=0.5*30.75;let TIPMM=MAXOFF/3;
+function setTipMM(v){} // 예전 설정 호환용(무시)
+// 큐-공 충돌(Alciatore TP A.30): 같은 큐 속도에서 당점이 바깥일수록 공이 느림. mb 공 0.21kg, ms 큐 0.51kg(18oz), e 팁 반발 0.73(중간 경도 팁 실측 0.71~0.75)
+// 스쿼트(TP A.31): 옆 당점이면 수구가 반대쪽으로 비껴 출발. sq = 공 질량 / 큐 끝 유효 질량(일반 큐 약 20, 저스쿼트 약 40). 0이면 끔.
+const CUE={mb:0.21,ms:0.51,e:0.73,sq:20};
+function cueEff(x){const mr=CUE.mb/CUE.ms,e=CUE.e,k=2.5*x*x,A=1+mr+k,eta=(mr*(1+e)**2+(1-e*mr)**2)/(1+mr)**2;return(1+Math.sqrt(Math.max(0,1-A*(1-eta)/mr)))/A}
+function squirtA(br){if(!CUE.sq||!br)return 0;const c=1-br*br;return Math.sign(br)*Math.atan(2.5*Math.abs(br)*Math.sqrt(c)/(1+CUE.sq+2.5*c))}
 // 좌우 −3~+3팁, 상하 +3(상단)~−3(하단)팁
 const VLV=[3,2,1,0,-1,-2,-3];
 const vName=n=>n===0?'중단':(n>0?'상단 ':'하단 ')+Math.abs(n)+'팁';
@@ -29,8 +36,11 @@ const MU=1960;
 const PHY={M:0.21,h:0.037,ec:0.85,fc:0.25,us:0.2,eb:0.95,ASP:5*(10*2/5/9)*9.81/2,NSTEP:60,eta:1};
 // 엔진 좌표(y 아래로 +)를 물리 좌표(Y 위로 +, z 위로 +)로: Y=H−y. 회전 방향이 실제와 같게 하려고 바꿔서 계산한다.
 // 큐 타격: 당점 좌우 side 팁(오른쪽 +), 상하 vert 번호(VLV) → ω = 5·v·오프셋/(2R²)
+// v0 = 정중앙을 칠 때의 공 속도(세기 눈금). 실제 공 속도는 당점 거리에 따라 cueEff 비율로 줄어듦(같은 큐 속도).
 function strike(x,y,ang,v0,side,vert){
- const dx=Math.cos(ang),dy=-Math.sin(ang),a=side*TIPMM*PHY.eta*(PHY.es||1),b=(3-vert)*TIPMM*PHY.eta*(PHY.ev||1), /* es·ev: 샷 종류별 좌우·상하 회전 전달(v1.26) */k=5*v0/(2*R*R);
+ let a=side*TIPMM*PHY.eta,b=(3-vert)*TIPMM*PHY.eta;const off=Math.hypot(a,b);if(off>MAXOFF){a*=MAXOFF/off;b*=MAXOFF/off} // 미스큐 한계 안으로
+ const v=v0*cueEff(Math.hypot(a,b)/R)/cueEff(0),sq=squirtA(a/R),an=ang-sq; // 오른쪽 당점(a>0) → 수구는 왼쪽으로 비껴 감
+ const dx=Math.cos(an),dy=-Math.sin(an),k=5*v/(2*R*R);v0=v;
  // r̂ = d×ẑ = (dy,−dx): 오른쪽. 윗당점 회전축 = −r̂
  return{x,y:H-y,vx:dx*v0,vy:dy*v0,wx:-dy*k*b,wy:dx*k*b,wz:k*a};
 }
@@ -104,9 +114,20 @@ function cushionHit(b,rail){
  return Math.abs(vy); // 쿠션에 들어간 속도(소리용)
 }
 // 공끼리(마찰 없음): a가 c를 n 방향으로 맞힘
+// 공끼리 충돌(v1.29): 반발 eb + 접점 마찰. 마찰계수 μ = 0.00995 + 0.108·e^(−1.088·v_rel[m/s]) (Alciatore 실측 맞춤식, pooltool 기본값)
+// 접점 미끄럼을 줄이는 쪽으로 마찰 충격량(최대 μ·J, 미끄럼이 멈추면 거기까지) → 스로(적구 방향 틀어짐)와 회전 전달. pooltool frictional_inelastic 과 같은 방식
 function ballHit(a,c,nx,ny){
  const p=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;if(p<=0)return 0;const q=(1+PHY.eb)/2*p;
- a.vx-=nx*q;a.vy-=ny*q;c.vx+=nx*q;c.vy+=ny*q;return p;
+ a.vx-=nx*q;a.vy-=ny*q;c.vx+=nx*q;c.vy+=ny*q;
+ const aw=[a.wx||0,a.wy||0,a.wz||0],cw=[c.wx||0,c.wy||0,c.wz||0];
+ // 접점 속도: v + ω×r (a는 r=+R·n, c는 r=−R·n)
+ const ux=a.vx+(-aw[2]*ny*R)-(c.vx+(cw[2]*ny*R)),uy=a.vy+(aw[2]*nx*R)-(c.vy+(-cw[2]*nx*R)),uz=(aw[0]*ny-aw[1]*nx)*R-(-(cw[0]*ny-cw[1]*nx)*R);
+ const un=ux*nx+uy*ny,tx=ux-un*nx,ty=uy-un*ny,us=Math.hypot(tx,ty,uz);
+ if(us>1e-6&&PHY.mub!==0){const mu=PHY.mub??(0.00995+0.108*Math.exp(-1.088*us/1000)),P=Math.min(mu*q,us/7),fx=-tx/us*P,fy=-ty/us*P,fz=-uz/us*P;
+  a.vx+=fx;a.vy+=fy;c.vx-=fx;c.vy-=fy; // 위아래 성분은 천이 받음
+  const k=5/(2*R),tq=(r,f)=>[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ta=tq([nx,ny,0],[fx,fy,fz]),tc=tq([-nx,-ny,0],[-fx,-fy,-fz]);
+  a.wx=aw[0]+k*ta[0];a.wy=aw[1]+k*ta[1];a.wz=aw[2]+k*ta[2];c.wx=cw[0]+k*tc[0];c.wy=cw[1]+k*tc[1];c.wz=cw[2]+k*tc[2]}
+ return p;
 }
 // 이 단계 안에서 쿠션에 닿는 시각
 function railTime(b,ph,T){

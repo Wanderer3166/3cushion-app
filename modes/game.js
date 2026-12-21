@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.28',APP_DATE='2026-12-21';
+const APP_VER='1.29',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -14,12 +14,16 @@ const pwV=p=>Math.round(1600*Math.pow(6,(p-1)/9)); // v1.17 새 물리(쿠션에
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3);
 const g0=()=>({balls:null,target:20,side:1,score:0,inning:1,run:0,high:0,log:[],done:false,
  aim:{ob:'r',th:8,dir:-1,fine:0},sd:2,vn:1,pw:5,preview:false,hist:[],vol:70,mini:false,pos:null});
-// 샷 종류(v1.26 사용자 요청). 큐가 공에 닿는 순간의 회전 전달(es 좌우, ev 상하)과 속도(v)만 바꾸고, 그 뒤 경로는 물리 엔진이 계산.
-// 숫자는 시작값(실측 아님) — 써 보며 맞출 것.
-const SHOTS={n:{nm:'일반',es:1,ev:1,v:1},lf:{nm:'롱 팔로우',es:1.15,ev:1.15,v:1.1},sf:{nm:'숏 팔로우',es:0.75,ev:0.75,v:0.9},
- sp:{nm:'스핀샷',es:1.15,ev:1,v:0.8,rec:'좌우 3팁(3시·9시)'},pu:{nm:'밀어치기',es:1,ev:1.2,v:1.15,rec:'상단 2~3팁(12시)'}};
-const SHOT=()=>SHOTS[G&&G.shot]||SHOTS.n;
-function withShot(sh,fn){const e0=PHY.es,v0=PHY.ev;PHY.es=sh.es;PHY.ev=sh.ev;try{return fn()}finally{PHY.es=e0;PHY.ev=v0}}
+// 샷 종류(v1.29, 사용자 승인 "전부 물리로"): 공은 맞는 순간의 당점과 큐 속도만 안다(접촉 약 0.001초, 팔로우 스루는 영향 없음).
+// 그래서 샷 = 「상단 당점 높이 + 세기」 묶음. 고르면 그 값으로 바꾸고(옆 당점 방향은 유지), 그 뒤 경로는 물리 엔진이 계산.
+// 묶음 값은 일반적인 스트로크 습관을 옮긴 시작값 — 사용자가 정하면 바꿀 것.
+const SHOTS={n:{nm:'일반'},pu:{nm:'밀어치기',vn:3,pw:4,why:'최대 상단·부드럽게 → 일찍 앞으로 꺾임'},lf:{nm:'롱 팔로우',vn:2,pw:7,why:'상단·강하게 → 늦게 꺾이며 길게'},
+ sf:{nm:'숏 팔로우',vn:1,pw:4,why:'약한 상단·부드럽게'},sp:{nm:'스핀샷',vn:0,sd:3,pw:5,why:'옆 최대·중단'}};
+const shotSig=()=>[G.sd,G.vn,G.pw].map(x=>Math.round(x*100)).join(',');
+const SHOT=()=>{const k=G&&G.shot,s=SHOTS[k];return s&&G.shotSig===shotSig()?s:SHOTS.n};
+function applyShot(k){const s=SHOTS[k];if(!s||k==='n'){G.shot=undefined;return}
+ const sg=G.sd<0?-1:1,vn=s.vn,sd=s.sd!=null?sg*s.sd:sg*Math.min(Math.abs(G.sd||0),Math.sqrt(Math.max(0,9-vn*vn)));
+ G.sd=sd;G.vn=vn;clockFromTip();tipFromClock();G.pw=s.pw;G.shot=k;G.shotSig=shotSig()}
 const CW=124; // 고정 조작판 기둥 안쪽 폭(배율 1 기준, v1.23)
 let popPinch=false,lastPt=null,stW=0,mounted=false,G=null,anim=null,trail=null,ui=null,toastT=0;
 const UNDO_MAX=10; // 되돌리기: 최근 10샷까지(사용자 요청: 두세 번 이상)
@@ -41,7 +45,7 @@ const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]
 function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
 function newGame(keep=true){
  const o=G;G=g0();
- if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','shot'].forEach(k=>G[k]=o[k]);
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
  if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
  G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
  trail=null;G.undo=[];st.game=G;save();
@@ -207,7 +211,7 @@ const css=`
 #gUI .pop .shb{min-height:40px;font-size:16px;font-weight:700;padding:0 8px;line-height:1.1;background:rgba(255,255,255,.1)}#gUI .pop .shb.on{background:rgba(95,216,238,.3);border-color:#5fd8ee;color:#bff3fb}
 #gUI .pop.col .shb{min-width:56px;max-width:66px;white-space:normal;font-size:15px}
 #gUI .shsel{position:absolute;z-index:6;pointer-events:auto;display:flex;flex-direction:column;gap:4px;padding:6px;background:rgba(14,16,20,.94);border:1px solid rgba(255,255,255,.25);border-radius:12px}
-#gUI .shsel[hidden]{display:none}#gUI .shsel button{min-height:44px;min-width:120px;font-size:18px;font-weight:700}#gUI .shsel button[aria-checked=true]{background:rgba(95,216,238,.35);border-color:#5fd8ee}
+#gUI .shsel[hidden]{display:none}#gUI .shsel button{min-height:44px;min-width:120px;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 10px;line-height:1.2}#gUI .shsel button small{font-size:12px;font-weight:500;opacity:.85}#gUI .shsel button[aria-checked=true]{background:rgba(95,216,238,.35);border-color:#5fd8ee}
 #gUI .bpop .bh{font-size:13px;font-weight:700;color:#9fe8f5;text-align:center}#gUI .bpop .bh:empty{display:none}
 #gUI .bpop .rz.bz{width:22px;height:22px;font-size:13px;padding:2px;opacity:.7;transform:none!important}
 /* v1.28 사용자 요청: 공 창 글자·단추 작게, 안내 글은 왼쪽 기둥, 기둥 간격 넓게, 세기 막대 길게, 크기 손잡이 작게 */
@@ -253,7 +257,7 @@ function mount(){
  G=st.game&&st.game.balls?st.game:null;if(!G)newGame(false);
  else if(!mounted&&G.resume===false)newGame(true); // '이어하기' 끔: 앱을 열 때마다 새 게임
  mounted=true;
- if(G.vol==null)G.vol=70;G.barPos=G.barPos||{};
+ if(G.vol==null)G.vol=70;if(G.cueSq!=null)CUE.sq=G.cueSq;G.barPos=G.barPos||{};
  if(!$('gCss')){const s=document.createElement('style');s.id='gCss';s.textContent=css;document.head.appendChild(s)}
  const old=$('gUI');if(old)old.remove();
  ui=document.createElement('div');ui.id='gUI';$('colA').appendChild(ui);
@@ -318,13 +322,13 @@ function mount(){
    const AW=ui.clientWidth,AH=ui.clientHeight;el.style.left=Math.min(el.offsetLeft,AW-el.offsetWidth)+'px';el.style.top=Math.min(el.offsetTop,AH-el.offsetHeight)+'px'});
   const zend=()=>{if(!rs)return;rs=null;G.bpSc=Math.round(G.bpSc*100)/100;if(G.ballPos&&G.ballPos[LK])G.ballPos[LK]={x:el.offsetLeft,y:el.offsetTop};save()};z.addEventListener('pointerup',zend);z.addEventListener('pointercancel',zend)}
  {const sel=q('gShotSel'),btn=q('pShot');
-  sel.innerHTML=Object.entries(SHOTS).map(([k,v])=>`<button data-k="${k}" role="menuitemradio">${v.nm}</button>`).join('');
+  sel.innerHTML=Object.entries(SHOTS).map(([k,v])=>`<button data-k="${k}" role="menuitemradio">${v.nm}${v.why?`<small>${v.why}</small>`:''}</button>`).join('');
   btn.onclick=e=>{e.stopPropagation();if(!sel.hidden){sel.hidden=true;return}sel.hidden=false;
-   sel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===(G.shot||'n')));
+   {const cur=Object.keys(SHOTS).find(k=>SHOTS[k]===SHOT());sel.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===cur))}
    const r=btn.getBoundingClientRect(),u=ui.getBoundingClientRect(),sw=sel.offsetWidth,sh=sel.offsetHeight,AW=ui.clientWidth,AH=ui.clientHeight;
    let x=r.left-u.left+r.width/2-sw/2,y=r.top-u.top-sh-6;if(y<2)y=r.bottom-u.top+6;if(r.left-u.left>AW*0.6){x=r.left-u.left-sw-6;y=r.top-u.top+r.height/2-sh/2}
    sel.style.left=Math.round(Math.max(2,Math.min(AW-sw-2,x)))+'px';sel.style.top=Math.round(Math.max(2,Math.min(AH-sh-2,y)))+'px'};
-  sel.onclick=e=>{const b=e.target.closest('button');if(!b)return;G.shot=b.dataset.k==='n'?undefined:b.dataset.k;sel.hidden=true;trail=null;refresh();render();save()};
+  sel.onclick=e=>{const b=e.target.closest('button');if(!b)return;applyShot(b.dataset.k);sel.hidden=true;trail=null;refresh();render();save()};
   document.addEventListener('pointerdown',e=>{if(!sel.hidden&&!e.target.closest('#gShotSel,#pShot'))sel.hidden=true},true)}
  q('pUndo').onclick=undo;q('pMenu').onclick=()=>openSheet(true);
  new MutationObserver(()=>{const m=q('pMsg');m.innerHTML=q('gMsg').innerHTML;m.classList.toggle('hint',/^공을 누르면/.test(m.textContent));drawBP();if(dock&&dock.mode==='side'&&PM()&&!G.popHide){const p1=q('gPop');p1.style.top=Math.round(Math.max(0,(ui.clientHeight-p1.offsetHeight*popS)/2))+'px'}}).observe(q('gMsg'),{childList:true,subtree:true,characterData:true});q('pMsg').innerHTML=q('gMsg').innerHTML;q('pMsg').classList.toggle('hint',/^공을 누르면/.test(q('pMsg').textContent));
@@ -464,7 +468,7 @@ function drawBP(){const el=ui&&ui.querySelector('#gBall');if(!el||el.hidden)retu
  g.beginPath();g.moveTo(x-r,cy);g.lineTo(x+r,cy);g.moveTo(x,cy-r);g.lineTo(x,cy+r);g.stroke();
  g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2*d;g.setLineDash([5*d,4*d]);g.beginPath();g.arc(x,cy,r,0,7);g.stroke();g.setLineDash([]);
  if(G.sd!=null){const tr=Math.max(4*d,r*(TIPD/2)/R);g.fillStyle='rgba(216,38,29,.92)';g.beginPath();g.arc(x+G.sd*u,cy-G.vn*u,tr,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2*d;g.stroke()}
- {const tp=G.bpTab==='tip';{const sh=SHOT(),h=ui.querySelector('#pBallH');h.textContent=sh===SHOTS.n?'':`${sh.nm}${sh.rec?` · 추천 당점 ${sh.rec}`:''}`}ui.querySelector('#pBallT').innerHTML=`<span class="${tp?'':'on'}">${thTxt()}</span> · <span class="${tp?'on':''}">${tipTxt()}</span>`;ui.querySelector('#bTh').setAttribute('aria-pressed',!tp);ui.querySelector('#bTp').setAttribute('aria-pressed',tp)}
+ {const tp=G.bpTab==='tip';{const sh=SHOT(),h=ui.querySelector('#pBallH');h.textContent=sh===SHOTS.n?'':sh.nm}ui.querySelector('#pBallT').innerHTML=`<span class="${tp?'':'on'}">${thTxt()}</span> · <span class="${tp?'on':''}">${tipTxt()}</span>`;ui.querySelector('#bTh').setAttribute('aria-pressed',!tp);ui.querySelector('#bTp').setAttribute('aria-pressed',tp)}
  
  if(!anim){const k=['w','y','r'].map(i=>Math.round(G.balls[i].x)+','+Math.round(G.balls[i].y)).join(';')+LK+geo.sw;if(k!==bpKey){bpKey=k;placeBP()}}}
 // 자리: 사용자가 옮긴 곳, 아니면 당구대 안쪽 구석 중 세 공에서 가장 먼 곳
@@ -638,7 +642,7 @@ function openSheet(focus){
    ${G.two?`<label>상대 핸디<select id="sOpT">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===op.target?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
    <label>초구 흰공 위치<select id="sSide"><option value="1"${G.side>0?' selected':''}>오른쪽</option><option value="-1"${G.side<0?' selected':''}>왼쪽</option></select></label>
    <label>테이블 상태<select id="sSpd"><option value="170">무거움</option><option value="130">보통</option><option value="95">빠름</option></select></label>
-   <label>1팁 간격(mm)<select id="sTip">${[6,6.5,7,7.5,8,8.5,9].map(n=>`<option${n===TIPMM?' selected':''}>${n}</option>`).join('')}</select></label>
+   <label>큐 종류(스쿼트)<select id="sCue">${[[20,'일반 큐'],[40,'저스쿼트 큐'],[0,'스쿼트 없음']].map(([v,n])=>`<option value="${v}"${v===CUE.sq?' selected':''}>${n}</option>`).join('')}</select></label><span style="font-size:12px;opacity:.75">1팁 = ${TIPMM.toFixed(1)}mm (3팁 = 미스큐 한계 0.5R)</span>
   </div>
   <div class="g">
    <button id="sPrev" aria-pressed="${G.preview}">예상 경로 ${G.preview?'켜짐':'꺼짐'}</button>
@@ -674,7 +678,7 @@ function openSheet(focus){
   ui.querySelector('#gMsg').textContent=`저장한 판을 불러왔습니다 (${G.slot.at})`;refresh();render();place(true);save()};
  q('sSide').onchange=e=>{G.side=+e.target.value;save()};
  q('sSpd').onchange=e=>{st.A=+e.target.value;$('spd').value=e.target.value;render();save()};
- q('sTip').onchange=e=>{st.tipmm=+e.target.value;setTipMM(st.tipmm);$('tipmm').value=e.target.value;refresh();render();save()};
+ q('sCue').onchange=e=>{G.cueSq=+e.target.value;CUE.sq=G.cueSq;trail=null;refresh();render();save()};
  q('sPrev').onclick=()=>{G.preview=!G.preview;q('sPrev').setAttribute('aria-pressed',G.preview);q('sPrev').textContent=`예상 경로 ${G.preview?'켜짐':'꺼짐'}`;render();save()};
  if(PM()){q('sFs').onclick=()=>{sh.hidden=true;toggleFs()};q('sLock').onclick=()=>{sh.hidden=true;toggleLock()}}
  q('sOld').onclick=()=>{G.oldBars=!G.oldBars;sh.hidden=true;popOn=false;ui.querySelector('#gPop').hidden=true;ui.querySelector('#gPop2').hidden=true;ui.querySelector('#gBall').hidden=true;ui.querySelector('#gPill').hidden=true;ui.classList.toggle('pm',PM());size();save()};
@@ -691,7 +695,7 @@ function shoot(){
  if(anim)return;if(popOn&&!PM())closePop();
  if(G.done){stop();newGame();refresh();render();place(true);return}
  ac(); // 첫 터치에서 소리 켜기(모바일 정책)
- const ang=curAng(),sh=SHOT(),v0=Math.round(pwV(G.pw)*sh.v),r=withShot(sh,()=>full(G.balls,CUE(),ang,v0,G.sd,vt(),st.A));
+ const ang=curAng(),v0=pwV(G.pw),r=full(G.balls,CUE(),ang,v0,G.sd,vt(),st.A);
  stk().push({balls:JSON.parse(JSON.stringify(G.balls)),score:G.score,inning:G.inning,run:G.run,high:G.high,target:G.target,log:G.log.length,hist:G.hist.length,done:G.done,aim:{...G.aim},free:G.free,sd:G.sd,vn:G.vn,pw:G.pw,turn:G.turn,p:G.p?JSON.parse(JSON.stringify(G.p)):null});if(G.undo.length>UNDO_MAX)G.undo.shift();
  const fr=r.frames,ids=r.ids,tr={w:[],y:[],r:[],cue:CUE()},evs=r.ev||[];trail=tr;
  snd('q',(G.pw-1)/9);
@@ -745,10 +749,8 @@ const k=geo.k,bs=anim?Object.fromEntries(anim.ids.map((id,i)=>[id,{x:anim.f[i][0
   ctx.strokeStyle=c;ctx.lineWidth=id===trail.cue?2:1.6;ctx.lineJoin='round';ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke()})}
  if(!anim&&!G.done&&!trail){
   const a=curAng(),c=G.balls[CUE()],gh=ghost(a);
-  if(G.preview){const sh=SHOT(),ob=OBS().map(id=>({id,...G.balls[id]})),pv=s=>withShot(s,()=>fast(c,a,Math.round(pwV(G.pw)*s.v),G.sd,vt(),ob.map(o=>({...o})),st.A,true,true));
-   const line=(f,col,w,dash)=>{if(!f||!f.path)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.beginPath();f.path.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke();ctx.setLineDash([])};
-   if(sh===SHOTS.n)line(pv(sh),'rgba(95,216,238,.75)',1.4,[6,4]);
-   else{line(pv(SHOTS.n),'rgba(255,255,255,.32)',1.2,[4,5]);line(pv(sh),'rgba(95,216,238,.95)',2,[])}}
+  if(G.preview){const f=fast(c,a,pwV(G.pw),G.sd,vt(),OBS().map(id=>({id,...G.balls[id]})),st.A,true,true);
+   if(f&&f.path){ctx.strokeStyle='rgba(95,216,238,.75)';ctx.lineWidth=1.4;ctx.setLineDash([6,4]);ctx.beginPath();f.path.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke();ctx.setLineDash([])}}
   const dx=Math.cos(a),dy=Math.sin(a);let L=gh?gh.u:1e9;
   if(!gh){if(dx>1e-9)L=Math.min(L,(W-R-c.x)/dx);if(dx<-1e-9)L=Math.min(L,(R-c.x)/dx);if(dy>1e-9)L=Math.min(L,(H-R-c.y)/dy);if(dy<-1e-9)L=Math.min(L,(R-c.y)/dy)}
   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X(c.x),Y(c.y));ctx.lineTo(X(c.x+dx*L),Y(c.y+dy*L));ctx.stroke();
