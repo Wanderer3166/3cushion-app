@@ -5,12 +5,12 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.16',APP_DATE='2026-12-21';
+const APP_VER='1.17',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
 // 테이블 보통에서 대각선 샷 기준 쿠션 수: 세기 1≈1~2, 5≈3~4, 7≈5, 10≈7
-const pwV=p=>Math.round(1000*Math.pow(7,(p-1)/9));
+const pwV=p=>Math.round(1600*Math.pow(6,(p-1)/9)); // v1.17 새 물리(쿠션에서 실제만큼 힘을 잃음)에 맞춰 1.6~9.6 m/s: 대각선 기준 세기5≈4쿠션, 7≈5, 10≈7(이전 체감 유지)
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3);
 const g0=()=>({balls:null,target:20,side:1,score:0,inning:1,run:0,high:0,log:[],done:false,
  aim:{ob:'r',th:8,dir:-1,fine:0},sd:2,vn:1,pw:5,preview:false,hist:[],vol:70,mini:false,pos:null});
