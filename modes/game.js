@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.19',APP_DATE='2026-12-21';
+const APP_VER='1.20',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -14,7 +14,7 @@ const pwV=p=>Math.round(1600*Math.pow(6,(p-1)/9)); // v1.17 새 물리(쿠션에
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3);
 const g0=()=>({balls:null,target:20,side:1,score:0,inning:1,run:0,high:0,log:[],done:false,
  aim:{ob:'r',th:8,dir:-1,fine:0},sd:2,vn:1,pw:5,preview:false,hist:[],vol:70,mini:false,pos:null});
-let stW=0,mounted=false,G=null,anim=null,trail=null,ui=null,toastT=0;
+let popPinch=false,lastPt=null,stW=0,mounted=false,G=null,anim=null,trail=null,ui=null,toastT=0;
 const UNDO_MAX=10; // 되돌리기: 최근 10샷까지(사용자 요청: 두세 번 이상)
 const stk=()=>G.undo||(G.undo=[]);
 // 번갈아 치기(2인): 내 공 = 흰공, 상대 공 = 노란공. 차례인 사람의 점수는 G.score 등에, 기다리는 사람 것은 G.p[공]에 둔다.
@@ -160,13 +160,14 @@ const css=`
 #gUI.pm #b_st,#gUI.pm #gMsg{display:none!important}
 #gUI .pop.port .pb{gap:4px}#gUI .pop.sm .k button{min-width:42px;padding:0 3px}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
-#gUI .pop.sm button{min-width:44px;min-height:44px;font-size:19px}#gUI .pop.sm .big{font-size:21px}#gUI .pop.sm h4{font-size:14px}
+#gUI .pop.sm button{min-width:42px;min-height:38px;font-size:18px}#gUI .pop.sm .big{font-size:18px;min-height:18px}#gUI .pop.sm h4{font-size:13px}#gUI .pop.sm{padding:5px;gap:3px}#gUI .pop.sm .sec{gap:3px}#gUI .pop.sm .pb{gap:6px}#gUI .pop.sm .ph button{min-height:34px;min-width:38px;font-size:16px}#gUI .pop.sm .sc{font-size:16px}#gUI .pop.sm .pm2{font-size:13px;min-height:0}#gUI .pop.sm .obs button{min-height:30px;min-width:34px}#gUI .pop.sm .dot{width:16px;height:16px}#gUI .pop.sm .shoot{min-width:76px;font-size:20px}#gUI .pop.sm .pm2.hint{display:none}
+@media (pointer:coarse){#gUI .pop #pSm,#gUI .pop #pLg{display:none}}
 #gUI .pop button{min-width:46px;min-height:44px;font-size:17px;border-radius:12px}
 #gUI .pop .pb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch}
 #gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph{flex-wrap:wrap}#gUI .pop .ph button{min-height:40px;min-width:44px;font-size:17px;font-weight:700;padding:0 7px}#gUI .pop .pg{font-size:18px;opacity:.7;padding:0 4px}
 #gUI .pop{touch-action:none;cursor:grab}#gUI .pop .dot{display:inline-block;width:20px;height:20px;border-radius:50%}
 #gUI .pop .ph button[aria-pressed=true]{background:rgba(255,216,77,.35);border-color:#ffd84d}
-#gUI .pop .rz{position:absolute;right:0;bottom:0;width:40px;height:40px;display:flex;align-items:flex-end;justify-content:flex-end;padding:3px;font-size:22px;line-height:1;color:#ffd84d;opacity:.85;touch-action:none;cursor:nwse-resize;border-bottom-right-radius:16px}
+#gUI .pop .rz{position:absolute;right:-6px;bottom:-6px;width:58px;height:58px;transform-origin:100% 100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px;font-size:30px;line-height:1;color:#ffd84d;opacity:.85;touch-action:none;cursor:nwse-resize;border-bottom-right-radius:16px}
 #gUI .mini{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:4px;padding:2px;background:rgba(12,16,22,.42);border:1px solid rgba(255,255,255,.16);border-radius:12px;white-space:nowrap}
 #gUI .mini button{min-height:26px;min-width:0;padding:0 6px;font-size:12px;font-weight:500;line-height:1.1;background:transparent;border:0;color:rgba(255,255,255,.88);box-shadow:none}
 #gUI .mini .mu{font-size:14px;font-weight:700;padding:0 7px;background:rgba(255,255,255,.12);border-radius:10px}#gUI .mini .mu:disabled{opacity:.35}#gUI .mini .shoot{min-height:26px;padding:0 10px;font-size:13px;font-weight:700;background:rgba(232,180,60,.85);color:#1a1206;border-radius:10px}
@@ -233,7 +234,7 @@ function mount(){
  q('pX').onclick=closePop;q('pSm').onclick=()=>popScale(-0.15);q('pLg').onclick=()=>popScale(0.15);
  {const pop=q('gPop');let dg=null; // 조작판의 빈 곳(버튼·그림·막대 밖)을 누른 채 끌면 옮겨짐
   pop.addEventListener('pointerdown',e=>{if(e.target.closest('button,canvas,input,.rz'))return;const c=toApp(e);dg={x:c.x-pop.offsetLeft,y:c.y-pop.offsetTop};pop.setPointerCapture(e.pointerId);e.preventDefault()});
-  pop.addEventListener('pointermove',e=>{if(!dg)return;const c=toApp(e);popPlace(c.x-dg.x,c.y-dg.y)});
+  pop.addEventListener('pointermove',e=>{if(!dg||popPinch)return;const c=toApp(e);popPlace(c.x-dg.x,c.y-dg.y)});
   const end=()=>{if(!dg)return;dg=null;G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save()};
   pop.addEventListener('pointerup',end);pop.addEventListener('pointercancel',end)}
  q('pShoot').onclick=()=>{if(!PM())closePop();shoot()};
@@ -241,11 +242,17 @@ function mount(){
  {const z=q('pRz'),pop=q('gPop');let rs=null; // 오른쪽 아래 ◢를 끌면 크기 자유 조절
   z.addEventListener('pointerdown',e=>{const c=toApp(e),x0=pop.offsetLeft,y0=pop.offsetTop;rs={x0,y0,d0:Math.max(30,Math.hypot(c.x-x0,c.y-y0)),s0:G.popSc||1,fit:popS/(G.popSc||1)};z.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation()});
   z.addEventListener('pointermove',e=>{if(!rs)return;const c=toApp(e),d=Math.hypot(c.x-rs.x0,c.y-rs.y0);
-   G.popSc=Math.max(0.4,Math.min(3,rs.s0*d/rs.d0));popS=rs.fit*G.popSc;pop.style.transform=`scale(${popS})`});
+   G.popSc=Math.max(0.4,Math.min(3,rs.s0*d/rs.d0));popS=rs.fit*G.popSc;setPopS(popS)});
   const end=()=>{if(!rs)return;rs=null;G.popSc=Math.round(G.popSc*100)/100;popPlace(pop.offsetLeft,pop.offsetTop);G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save()};
   z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end)}
+ {const pop=q('gPop'),pts=new Map();let pz=null; // 두 손가락 벌리기/오므리기 = 확대/축소(12-21 사용자 요청)
+  const dist=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+  pop.addEventListener('pointerdown',e=>{pts.set(e.pointerId,toApp(e));if(pts.size===2){pz={d0:Math.max(20,dist()),s0:G.popSc||1,fit:popS/(G.popSc||1)};popPinch=true}},true);
+  pop.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,toApp(e));if(pz&&pts.size===2){G.popSc=Math.max(0.4,Math.min(3,pz.s0*dist()/pz.d0));popS=pz.fit*G.popSc;setPopS(popS);e.stopPropagation();e.preventDefault()}},true);
+  const up=e=>{pts.delete(e.pointerId);if(pz&&pts.size<2){pz=null;G.popSc=Math.round(G.popSc*100)/100;popPlace(pop.offsetLeft,pop.offsetTop);G.popPos=G.popPos||{};G.popPos[LK]={x:pop.offsetLeft,y:pop.offsetTop};save();setTimeout(()=>popPinch=false,300)}};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(k=>pop.addEventListener(k,up,true))}
  q('pUndo').onclick=undo;q('pMenu').onclick=()=>openSheet(true);
- new MutationObserver(()=>{q('pMsg').innerHTML=q('gMsg').innerHTML}).observe(q('gMsg'),{childList:true,subtree:true,characterData:true});q('pMsg').innerHTML=q('gMsg').innerHTML;
+ new MutationObserver(()=>{const m=q('pMsg');m.innerHTML=q('gMsg').innerHTML;m.classList.toggle('hint',/^공을 누르면/.test(m.textContent))}).observe(q('gMsg'),{childList:true,subtree:true,characterData:true});q('pMsg').innerHTML=q('gMsg').innerHTML;q('pMsg').classList.toggle('hint',/^공을 누르면/.test(q('pMsg').textContent));
  q('mOpen').onclick=()=>{G.popHide=false;showPanel(false);save()};q('mShoot').onclick=()=>shoot();q('mUndo').onclick=()=>{undo();if(PM()&&G.popHide)pillPlace()};
  ui.classList.toggle('pm',PM());
  q('pL').onclick=()=>th16(-1);q('pR').onclick=()=>th16(1);q('pFm').onclick=()=>fine(-0.2);q('pFp').onclick=()=>fine(0.2);
@@ -289,17 +296,19 @@ function openPop(k){
  showPanel(true);
 }
 // 조작판(또는 예전 방식의 팝업) 보이기. nearBall: 누른 공 옆에 놓기(예전 방식)
+// 조작판 배율 적용: 크기 손잡이(◢)는 화면에서 늘 같은 크기(손가락 크기)로 보이게 거꾸로 배율
+function setPopS(sc){if(!ui)return;const pop=ui.querySelector('#gPop');pop.style.transform=`scale(${sc})`;ui.querySelector('#pRz').style.transform=`scale(${1/Math.max(0.2,sc)})`}
 function showPanel(nearBall){
  if(!ui)return;const pop=ui.querySelector('#gPop');pop.hidden=false;popOn=true;ui.querySelector('#gPill').hidden=true;
  const AW=ui.clientWidth,AH=ui.clientHeight,port=AW<AH,small=Math.min(AW,AH)<560;pop.classList.toggle('port',port);pop.classList.toggle('sm',small);
- const tw=Math.round(port?Math.min(220,(AW-64)/2):Math.max(150,Math.min(240,AH*0.42))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(190,(AW-64)/2):Math.max(110,Math.min(180,AH*0.33)));
+ const tw=Math.round(port?Math.min(220,(AW-40)/2):Math.max(140,Math.min(240,AH*(small?0.36:0.42)))),th=Math.round(tw*0.55),ts=Math.round(port?Math.min(small?160:190,(AW-40)/2):Math.max(100,Math.min(180,AH*(small?0.28:0.33))));
  const a=ui.querySelector('#pTh'),b=ui.querySelector('#pTip'),dpr=window.devicePixelRatio||1;
  a.style.width=tw+'px';a.style.height=th+'px';a.width=tw*dpr;a.height=th*dpr;b.style.width=ts+'px';b.style.height=ts+'px';b.width=ts*dpr;b.height=ts*dpr;
  ui.querySelector('#pBody').style.maxWidth=port?(Math.max(tw,185)+Math.max(ts,185)+24)+'px':''; // 세로 화면: 두께·당점 나란히, 세기·치기는 아랫줄
  refresh();render();
  // 누른 공 옆(공이 가려지지 않는 쪽)에 놓기
  pop.style.transform='';const fitS=PM()?Math.min(1,(AW-8)/pop.offsetWidth,(AH-8)/pop.offsetHeight):1; /* 처음엔 화면 폭에만 맞춤(12-21: 높이에 맞춰 줄이니 너무 작음) */
- const sc=fitS*(G.popSc||1);pop.style.transform=`scale(${sc})`;popS=sc;
+ const sc=fitS*(G.popSc||1);setPopS(sc);popS=sc;
  const o=scr(G.balls[G.aim.ob]),w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,g=R*geo.k*1.8+8;
  const cand=[[o.x+g,o.y-h/2],[o.x-g-w,o.y-h/2],[o.x-w/2,o.y+g],[o.x-w/2,o.y-g-h],[(AW-w)/2,AH-h-4],[(AW-w)/2,4],[4,(AH-h)/2],[AW-w-4,(AH-h)/2]];
  const rb=R*geo.k+6,fit=([x,y])=>{const cx=Math.max(4,Math.min(AW-w-4,x)),cy=Math.max(4,Math.min(AH-h-4,y));
@@ -313,7 +322,7 @@ function showPanel(nearBall){
 function popPlace(x,y){const pop=ui.querySelector('#gPop'),sc=popS,w=pop.offsetWidth*sc,h=pop.offsetHeight*sc,AW=ui.clientWidth,AH=ui.clientHeight;
  pop.style.left=Math.max(0,Math.min(AW-Math.min(w,AW),x))+'px';pop.style.top=Math.max(0,Math.min(AH-Math.min(h,AH),y))+'px'}
 function popScale(d){const pop=ui.querySelector('#gPop'),fit=popS/(G.popSc||1);G.popSc=Math.round(Math.max(0.4,Math.min(3,(G.popSc||1)+d))*100)/100;popS=fit*G.popSc;
- pop.style.transform=`scale(${popS})`;popPlace(pop.offsetLeft,pop.offsetTop);save()}
+ setPopS(popS);popPlace(pop.offsetLeft,pop.offsetTop);save()}
 function closePop(){popOn=false;if(ui){ui.querySelector('#gPop').hidden=true;if(PM()){G.popHide=true;const pl=ui.querySelector('#gPill');pl.hidden=false;refresh();
   pillPlace();save()}}render()}
 // 접힌 작은 막대: 당구대 오른쪽 아래. 아래 여백이 있으면 당구대 밖, 없으면 아래 나무 테두리 오른쪽 끝에 붙임(12-21 사용자 요청)
@@ -321,6 +330,9 @@ function pillPlace(){const pl=ui&&ui.querySelector('#gPill');if(!pl||pl.hidden)r
  const R=cv.offsetLeft+geo.sw,B=cv.offsetTop+geo.sh,below=AH-B;
  const x=Math.max(2,Math.min(AW-w-2,R-w-(below>=h+4?2:geo.fr*0.5))),y=below>=h+4?B+2:Math.max(2,B-h-Math.max(1,(geo.fr-h)/2));
  pl.style.left=Math.round(x)+'px';pl.style.top=Math.round(y)+'px'}
+// 조작판 가장자리 36px 안을 누른 것은 조작판을 노린 것으로 보고 닫지 않음(12-21: 크기 손잡이 근처를 잘못 눌러 닫히는 일)
+function nearPop(){if(!lastPt||!ui)return false;const pop=ui.querySelector('#gPop'),m=36,w=pop.offsetWidth*popS,h=pop.offsetHeight*popS,x=pop.offsetLeft,y=pop.offsetTop;
+ return lastPt.x>x-m&&lastPt.x<x+w+m&&lastPt.y>y-m&&lastPt.y<y+h+m}
 // 화면 크기·배치가 바뀌면 조작판을 다시 놓기
 function panelSync(){if(!ui||!G)return;ui.classList.toggle('pm',PM());
  if(PM()){if(G.popHide){popOn=true;closePop()}else showPanel(false)}else if(popOn)closePop()}
@@ -381,6 +393,7 @@ async function toggleFs(){try{if(document.fullscreenElement)await document.exitF
 document.addEventListener('fullscreenchange',()=>refresh());
 // 첫 터치 때 전체 화면(브라우저 주소창·메뉴 숨김). 메뉴에서 끌 수 있음. 거절되면 이번 실행에선 다시 시도 안 함.
 let fsTried=false;
+document.addEventListener('pointerdown',e=>{if(ui&&st.mode==='game'){try{lastPt=toApp(e)}catch(_){}}},true);
 document.addEventListener('pointerdown',e=>{
  if(fsTried||st.mode!=='game'||!G||G.autoFs===false||document.fullscreenElement||!document.documentElement.requestFullscreen)return;
  if(e.target.closest&&e.target.closest('#gFs,#gSheet'))return;fsTried=true;
@@ -605,7 +618,7 @@ function down(p){if(anim||G.done)return false;const c=G.balls[CUE()];
   const k=OBS().find(k=>Math.hypot(p.x-G.balls[k].x,p.y-G.balls[k].y)<hitR);if(k){openPop(k);return false}
   if(Math.hypot(p.x-c.x,p.y-c.y)<hitR){openPop(null);return false}}
   if(Math.hypot(p.x-c.x,p.y-c.y)<R*2)return false;
- if(PM()&&popOn){closePop();return false} // 빈 곳을 누르면 겨냥은 그대로 두고 조작판만 접음(v1.15 사용자 요청). 접힌 뒤에 누르면 직접 겨냥
+ if(PM()&&popOn){if(popPinch||nearPop())return false;closePop();return false} // 빈 곳을 누르면 겨냥은 그대로 두고 조작판만 접음(v1.15 사용자 요청). 접힌 뒤에 누르면 직접 겨냥
  G.free=Math.atan2(p.y-c.y,p.x-c.x);trail=null;refresh();render();return true}
 function move(p){if(G.free==null)return;const c=G.balls[CUE()];G.free=Math.atan2(p.y-c.y,p.x-c.x);refresh();render()}
 function up(){save()}
