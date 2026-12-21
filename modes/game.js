@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.21',APP_DATE='2026-12-21';
+const APP_VER='1.22',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -149,22 +149,22 @@ const css=`
 /* 공 누르면 뜨는 큰 두께·당점 팝업 (12-21 지인 의견: 폰에서 두께·당점 고르기 어려움) */
 #gUI .pop{position:absolute;pointer-events:auto;background:rgba(16,18,22,.14);text-shadow:0 1px 3px #000,0 0 3px #000,0 0 1px #000;transform-origin:0 0;border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;width:max-content;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:calc(100% - 8px)}
 #gUI .pop .sec{display:flex;flex-direction:column;align-items:center;gap:6px}
-#gUI .pop h4{margin:0;font-size:15px;font-weight:700;opacity:.95}
-#gUI .pop .big{font-size:23px;font-weight:800;color:#ffd84d;min-height:24px;text-align:center}
+#gUI .pop h4{margin:0;font-size:17px;font-weight:700;opacity:.95}
+#gUI .pop .big{font-size:25px;font-weight:800;color:#ffd84d;min-height:24px;text-align:center}
 #gUI .pop canvas{touch-action:none;cursor:pointer;border-radius:12px;background:transparent}
 #gUI .pop button{background:rgba(30,34,40,.35)}#gUI .pop .shoot{background:rgba(192,40,32,.75)}#gUI .pop input[type=range]{opacity:.95}
 #gUI .pop .k{display:flex;gap:5px;justify-content:center}
 #gUI .pop .obs{display:flex;align-items:center;gap:6px}#gUI .pop .obs button{min-width:40px;min-height:36px}
-#gUI .pop .sc{font-weight:800;font-size:19px;white-space:nowrap;padding:0 2px}#gUI .pop .sc small{font-weight:600;font-size:14px;opacity:.9;margin-left:4px}
+#gUI .pop .sc{font-weight:800;font-size:22px;white-space:nowrap;padding:0 2px}#gUI .pop .sc small{font-weight:600;font-size:14px;opacity:.9;margin-left:4px}
 #gUI .pop .pm2{font-size:15px;font-weight:600;opacity:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:15px}
 #gUI.pm #b_st,#gUI.pm #gMsg{display:none!important}
-#gUI .pop.port .pb{gap:4px}#gUI .pop.port .k{display:grid;grid-template-columns:repeat(2,auto)}#gUI .pop.sm .k button{min-width:42px;padding:0 3px}
+#gUI .pop.port .pb{gap:4px}#gUI .pop.port .k{display:grid;grid-template-columns:repeat(2,auto)}#gUI .pop.sm .k button{min-width:48px;padding:0 4px}
 #gUI .pop.port .ss{flex-direction:row;flex-basis:100%;justify-content:center}
-#gUI .pop.sm button{min-width:42px;min-height:38px;font-size:18px}#gUI .pop.sm .big{font-size:18px;min-height:18px}#gUI .pop.sm h4{font-size:13px}#gUI .pop.sm{padding:5px;gap:3px}#gUI .pop.sm .sec{gap:3px}#gUI .pop.sm .pb{gap:6px}#gUI .pop.sm .ph button{min-height:34px;min-width:38px;font-size:16px}#gUI .pop.sm .sc{font-size:16px}#gUI .pop.sm .pm2{font-size:13px;min-height:0}#gUI .pop.sm .obs button{min-height:30px;min-width:34px}#gUI .pop.sm .dot{width:16px;height:16px}#gUI .pop.sm .shoot{min-width:76px;font-size:20px}#gUI .pop.sm .pm2.hint{display:none}
+#gUI .pop.sm button{min-width:48px;min-height:46px;font-size:21px}#gUI .pop.sm .big{font-size:21px;min-height:21px}#gUI .pop.sm h4{font-size:15px}#gUI .pop.sm{padding:5px;gap:3px}#gUI .pop.sm .sec{gap:3px}#gUI .pop.sm .pb{gap:6px}#gUI .pop.sm .ph button{min-height:46px;min-width:50px;font-size:23px}#gUI .pop.sm .sc{font-size:20px}#gUI .pop.sm .pm2{font-size:15px;min-height:0}#gUI .pop.sm .obs button{min-height:40px;min-width:46px}#gUI .pop.sm .dot{width:20px;height:20px}#gUI .pop.sm .shoot{min-width:92px;font-size:24px}#gUI .pop.sm .pm2.hint{display:none}
 @media (pointer:coarse){#gUI .pop #pSm,#gUI .pop #pLg{display:none}}
-#gUI .pop button{min-width:46px;min-height:44px;font-size:17px;border-radius:12px}
+#gUI .pop button{min-width:50px;min-height:48px;font-size:20px;border-radius:12px}
 #gUI .pop .pb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:stretch}
-#gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph{flex-wrap:wrap}#gUI .pop .ph button{min-height:40px;min-width:44px;font-size:17px;font-weight:700;padding:0 7px}#gUI .pop .pg{font-size:18px;opacity:.7;padding:0 4px}
+#gUI .pop .ph{display:flex;gap:6px;align-items:center}#gUI .pop .ph{flex-wrap:wrap}#gUI .pop .ph button{min-height:48px;min-width:52px;font-size:24px;font-weight:800;padding:0 8px}#gUI .pop .pg{font-size:18px;opacity:.7;padding:0 4px}
 #gUI .pop{touch-action:none;cursor:grab}#gUI .pop .dot{display:inline-block;width:20px;height:20px;border-radius:50%}
 #gUI .pop .ph button[aria-pressed=true]{background:rgba(255,216,77,.35);border-color:#ffd84d}
 #gUI .pop .rz{position:absolute;right:-6px;bottom:-6px;width:58px;height:58px;transform-origin:100% 100%;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px;font-size:30px;line-height:1;color:#ffd84d;opacity:.85;touch-action:none;cursor:nwse-resize;border-bottom-right-radius:16px}
@@ -172,9 +172,9 @@ const css=`
 #gUI .mini button{min-height:26px;min-width:0;padding:0 6px;font-size:12px;font-weight:500;line-height:1.1;background:transparent;border:0;color:rgba(255,255,255,.88);box-shadow:none}
 #gUI .mini .mu{font-size:14px;font-weight:700;padding:0 7px;background:rgba(255,255,255,.12);border-radius:10px}#gUI .mini .mu:disabled{opacity:.35}#gUI .mini .shoot{min-height:26px;padding:0 10px;font-size:13px;font-weight:700;background:rgba(232,180,60,.85);color:#1a1206;border-radius:10px}
 #gUI.pm #b_aim,#gUI.pm #b_shot{display:none!important}
-#gUI .pop .shoot{min-width:96px;font-size:23px;font-weight:800}
-#gUI .pop .k button{font-size:20px;font-weight:700}#gUI .pop input[type=range]+button{margin-left:4px}
-#gUI .pop .ss h4{font-size:17px}
+#gUI .pop .shoot{min-width:104px;font-size:26px;font-weight:800}
+#gUI .pop .k button{font-size:23px;font-weight:800}#gUI .pop input[type=range]+button{margin-left:4px}
+#gUI .pop .ss h4{font-size:19px}
 #gUI .pop input[type=range]{width:150px;min-height:40px;accent-color:#ffd84d}
 #gUI .sheet{z-index:5;position:absolute;inset:3%;pointer-events:auto;background:rgba(14,16,20,.95);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
 #gUI .sheet[hidden]{display:none}
