@@ -22,15 +22,22 @@ function spinAt(vert,v0,dist){const s0=S0v(vert),dR=12*v0*v0/(49*MU)*Math.max(.0
 // ① 굴러 들어온 공은 쿠션에 맞고 튀어나온 뒤에도 앞으로 구르던 회전(KR만큼 남음)이 남아, 처음엔 쿠션에서 더 수직으로 튀어나갔다가
 //    천 마찰로 휘어 보정된 방향(E·KT·KS로 맞춘 '느린 공' 방향)으로 바뀐다. 휘는 거리는 속도²에 비례 → 세게 칠수록 각이 짧아짐.
 // ② 옆회전이 쿠션에서 먹는 정도: 느리면 더 먹고(길어짐) 빠르면 덜 먹음(짧아짐). 기준 속도 VREF에서 1배.
-const KR=0.4,VREF=3000,SPX=0.3;
+const KR=0.12,VREF=3000,SPX=0.3;
+// ③ 쿠션 에너지 손실: 세게 박을수록 쿠션이 더 많이 먹음(12-21 사용자: 세기 7에 공이 너무 오래 돌아다님). 맞기 전 속도에 곱함.
+const CL=0.02,CLMIN=0.9;
+const cushLoss=vn=>Math.max(CLMIN,1-CL*Math.abs(vn)/1000);
+// 쿠션 직후 값(물리): 반발 CE, 접선 CKT, 옆회전 CKS. 회전으로 휜 뒤 최종 방향이 예전 보정(E=KT=0.8, KS=0.2)과 같도록 고른 값
+const CE=1.0,FIN=5/7*CE-2/7*KR,CKT=(FIN-2/7*KR)*7/5,CKS=0.25*FIN*7/5; // FIN≈0.69: 휜 뒤 수직·접선 잔존율, CKT≈0.92, CKS≈0.24
 const spinTake=v=>Math.min(1.35,Math.max(0.7,Math.pow(VREF/Math.max(v,300),SPX)));
 function cushionOut(vx,vy,nx,ny,s){
+ {const L=cushLoss(vx*nx+vy*ny);vx*=L;vy*=L}
  const tx=ny,ty=-nx,vn=vx*nx+vy*ny,vt=vx*tx+vy*ty,v=Math.hypot(vx,vy);
- const nn=-vn*E,nt=vt*KT+KS*s*Math.abs(vn)*spinTake(v);
- const fx=nx*nn+tx*nt,fy=ny*nn+ty*nt; // 마찰이 끝난 뒤 최종 속도(보정값)
- const rx=KR*vx,ry=KR*vy; // 남은 구름 회전에 해당하는 속도
- const x1=(fx-2/7*rx)*7/5,y1=(fy-2/7*ry)*7/5; // 튀어나온 직후 속도
+ // 튀어나온 직후: 실제 반발(CE)로 수직 성분, 접선은 CKT + 옆회전
+ const nn=-vn*CE,nt=vt*CKT+CKS*s*Math.abs(vn)*spinTake(v);
+ const x1=nx*nn+tx*nt,y1=ny*nn+ty*nt;
+ const rx=KR*vx,ry=KR*vy; // 남은 구름 회전에 해당하는 속도(쿠션 쪽을 향함) → 미끄러지며 경로가 쿠션 쪽으로 휨
  const ux=x1-rx,uy=y1-ry,u=Math.hypot(ux,uy);
+ // 다 휜 뒤 = 5/7·직후 + 2/7·회전 → 수직·접선 모두 약 0.54배(=FIN), 방향은 예전 보정값(E=KT=0.8)과 같음
  return{vx:x1,vy:y1,slide:u>1?2*u/(7*MU):0,ux:u>1?ux/u:0,uy:u>1?uy/u:0};
 }
 function afterHit(vx,vy,nx,ny,sf){
@@ -107,7 +114,7 @@ function full(balls,cueId,ang,v0,side,vert,A){
    const[nx,ny]=NRM[rail],tx=ny,ty=-nx,vn=b.vx*nx+b.vy*ny,vt=b.vx*tx+b.vy*ty;
    ev.push({f:frames.length,k:'c',v:Math.abs(vn)});
    if(i===0){const c2=cushionOut(b.vx,b.vy,nx,ny,s);b.vx=c2.vx;b.vy=c2.vy;slide=c2.slide;ux=c2.ux;uy=c2.uy;s*=KDEC;if(!done)cush++}
-   else{const nn=-vn*E,nt=vt*KT;b.vx=nx*nn+tx*nt;b.vy=ny*nn+ty*nt}
+   else{const L=cushLoss(vn),nn=-vn*FIN*L,nt=vt*FIN*L;b.vx=nx*nn+tx*nt;b.vy=ny*nn+ty*nt} // 적구: 휜 뒤 최종값만
   });
   for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
    const a=B[i],c=B[j],ex=c.x-a.x,ey=c.y-a.y,d=Math.hypot(ex,ey);

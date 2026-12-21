@@ -6,8 +6,9 @@
 (()=>{
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
-// 세기 1~10 → 초속(mm/s). 1=1.2m/s(아주 약하게) … 10=6m/s(강타). 테이블 보통에서 무회전 직선 기준 1≈1.5, 5≈3.7, 10≈7 테이블 길이
-const pwV=p=>Math.round(1200*Math.pow(5,(p-1)/9));
+// 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
+// 테이블 보통에서 대각선 샷 기준 쿠션 수: 세기 1≈1~2, 5≈3~4, 7≈5, 10≈7
+const pwV=p=>Math.round(1000*Math.pow(7,(p-1)/9));
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3);
 const g0=()=>({balls:null,target:20,side:1,score:0,inning:1,run:0,high:0,log:[],done:false,
  aim:{ob:'r',th:8,dir:-1,fine:0},sd:2,vn:1,pw:5,preview:false,hist:[],vol:70,mini:false,pos:null});
