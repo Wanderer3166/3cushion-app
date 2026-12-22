@@ -34,7 +34,7 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 #home .hb button:hover,#home .hb button:focus-visible{border-color:#ffd84d;background:rgba(40,40,20,.8)}
 .fl{position:absolute;touch-action:none;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
 .fl.fs{min-height:34px;min-width:34px;padding:0 8px;font-size:16px;background:rgba(20,24,32,.7);border-color:rgba(255,255,255,.4)}
-body.game .fl,body.game .sndp{display:none!important}
+body.game #fSolve{display:none!important}body.game .fl,body.game .sndp{z-index:40}
 .sndp{position:absolute;z-index:7;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(20,24,32,.94);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;min-width:200px}.sndp[hidden]{display:none}.sndp select{background:#2a2f36;border-radius:6px;padding:4px}
 .strip,.sv{display:flex;flex-direction:column;gap:10px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -138,7 +138,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 <body>
 <div id="home" hidden><canvas id="homeTbl" aria-hidden="true"></canvas><div class="hm"><h1>3쿠션 해법 연습</h1><p>무엇을 할까요?</p><div class="hb"><button data-m="free"><b>자유 해법</b><span>공을 놓고 해법 찾기</span></button><button data-m="game"><b>실전 게임</b><span id="homeG">혼자 또는 둘이 치기</span></button><button data-m="sys"><b>시스템 연습</b><span>만드는 중 · 파이브 앤 하프 등</span></button></div></div></div>
 <div class="app">
-<div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fSnd" aria-label="소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>소리 크기 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
+<div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fHome" aria-label="처음 화면 (세 가지 고르기)">🏠</button><button class="fl fs" id="fSnd" aria-label="공 소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>공·쿠션 소리 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
 
 <div class="strip">
  <div class="sv" id="freeS">
@@ -243,7 +243,7 @@ function drawBase(nums){
 }
 function render(fp){
  if(!geo.w)return;
- if(st.mode==='game'){GAME.draw();return}
+ if(st.mode==='game'){GAME.draw();if(!GAME.busy)placeFl();return}
  if(st.mode==='sys'){drawBase(false);const s=curSys();if(s){/* v1.41: 시스템이 그린 공 자리를 기억해 떠 있는 단추가 피하게 */const rec=[],dB=window.drawBall;window.drawBall=function(g,x,y,...a){if(g===ctx)rec.push({x,y});return dB.call(this,g,x,y,...a)};try{s.draw(ctx,{X,Y,text,k:geo.k,fr:geo.fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB}sysBalls=rec;if(!sysAnim)placeFl()}return}
  drawBase(true);if(!fp&&!busy)placeFl();
  const k=geo.k,s=sols[sel];
@@ -265,9 +265,9 @@ function animatePath(path,done){
  for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);L+=l}
  const at=d=>{for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const t=seg[i]?Math.min(1,d/seg[i]):1,a=path[i],b=path[i+1];return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t}}d-=seg[i]}return{x:path[0][0],y:path[0][1]}};
  if(matchMedia('(prefers-reduced-motion:reduce)').matches||L<1){done&&done();render();return}
- const dur=Math.min(3200,900+L*0.35);let t0=null;sysAnim={pos:at(0)};
+ const dur=Math.min(3200,900+L*0.35);let t0=null,vi=0;sysAnim={pos:at(0)};const cum=[];{let a=0;for(const l of seg){a+=l;cum.push(a)}}GAME.snd('q',0.5);
  const go=t=>{if(!sysAnim)return;if(t0===null)t0=t;const u=Math.min(1,(t-t0)/dur),e=1-(1-u)**2;
-  sysAnim.pos=at(e*L);render();if(u<1)sysAnim.raf=requestAnimationFrame(go);else{sysAnim=null;done&&done();render()}};
+  sysAnim.pos=at(e*L);for(;vi<cum.length-1&&cum[vi]<=e*L;vi++)GAME.snd('c',600+2800*(1-u));render();if(u<1)sysAnim.raf=requestAnimationFrame(go);else{sysAnim=null;done&&done();render()}};
  sysAnim.raf=requestAnimationFrame(go);
 }
 function stopSysAnim(){if(sysAnim&&sysAnim.raf)cancelAnimationFrame(sysAnim.raf);sysAnim=null}
@@ -473,9 +473,9 @@ function show(){
 }
 $('pick').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pick(+b.dataset.i,false)});
 $('play').onclick=()=>{if(sel>=0)pick(sel)};
-function pick(i,play=true){sel=i;stopAnim();show();if(!play)return;const fr=sols[i].full.frames;let n=0,last=0;
+function pick(i,play=true){sel=i;stopAnim();show();if(!play)return;const fr=sols[i].full.frames,evs=sols[i].full.ev||[];let n=0,last=0,ei=0;GAME.snd('q',(sols[i].sp+1)/4); /* v1.43: 연습 화면도 공·쿠션 소리 */
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const go=t=>{if(t-last>=16){last=t;n++}if(n>=fr.length){lastFrame=null;render();anim=null;return}lastFrame=fr[n];render(fr[n]);anim=requestAnimationFrame(go)};
+ const go=t=>{if(t-last>=16){last=t;n++}for(;ei<evs.length&&evs[ei].f<=n;ei++)GAME.snd(evs[ei].k,evs[ei].v);if(n>=fr.length){lastFrame=null;render();anim=null;return}lastFrame=fr[n];render(fr[n]);anim=requestAnimationFrame(go)};
  anim=requestAnimationFrame(go);
 }
 function stopAnim(){if(anim)cancelAnimationFrame(anim);anim=null;lastFrame=null}
@@ -497,13 +497,15 @@ function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;const g=st.g
 $('home').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;$('home').hidden=true;setMode(b.dataset.m)});
 // v1.38: 당구대 오른쪽 아래 떠 있는 '해법 찾기', 오른쪽 위 소리 단추(실전 게임과 같은 설정을 씀)
 // v1.40: 두 단추는 끌어서 옮길 수 있고(자리 기억, 당구대 안 비율), 공이 단추 밑에 오면 공에서 가장 먼 빈 구석으로 잠깐 비켜남
-let sysBalls=[];function ballsScr(){if(st.mode==='game'||!geo.k)return[];if(st.mode==='sys')return sysBalls.map(b=>geo.rot?{x:geo.sw-b.y,y:b.x}:{x:b.x,y:b.y});const ids=st.mode==='free'?['w','y','r']:[];return ids.map(id=>{const b=st.balls[id];if(!b)return null;const px=X(b.x),py=Y(b.y);return geo.rot?{x:geo.sw-py,y:px}:{x:px,y:py}}).filter(Boolean)}
-function flSpot(el,key,defx,defy){const c=cv,L=c.offsetLeft,T=c.offsetTop,sw=geo.sw,sh=geo.sh,fr=geo.fr,w=el.offsetWidth,h=el.offsetHeight,pos=st.flPos&&st.flPos[key];
+let sysBalls=[];function ballsScr(){if(!geo.k)return[];if(st.mode==='game'){const g=st.game&&st.game.balls;return g?['w','y','r'].map(id=>g[id]).filter(Boolean).map(b=>{const px=X(b.x),py=Y(b.y);return geo.rot?{x:geo.sw-py,y:px}:{x:px,y:py}}):[]}if(st.mode==='sys')return sysBalls.map(b=>geo.rot?{x:geo.sw-b.y,y:b.x}:{x:b.x,y:b.y});const ids=st.mode==='free'?['w','y','r']:[];return ids.map(id=>{const b=st.balls[id];if(!b)return null;const px=X(b.x),py=Y(b.y);return geo.rot?{x:geo.sw-py,y:px}:{x:px,y:py}}).filter(Boolean)}
+function flSpot(el,key,defx,defy,av){const c=cv,L=c.offsetLeft,T=c.offsetTop,sw=geo.sw,sh=geo.sh,fr=geo.fr,w=el.offsetWidth,h=el.offsetHeight,pos=st.flPos&&st.flPos[key];
  const inX=v=>Math.max(L+fr*0.5,Math.min(L+sw-fr*0.5-w,v)),inY=v=>Math.max(T+fr*0.5,Math.min(T+sh-fr*0.5-h,v));
  let x=inX(pos?L+pos.fx*sw:defx),y=inY(pos?T+pos.fy*sh:defy);
- const bs=ballsScr().map(b=>({x:b.x+L,y:b.y+T})),rb=R*geo.k+6,hit=(x,y)=>bs.some(b=>b.x>x-rb&&b.x<x+w+rb&&b.y>y-rb&&b.y<y+h+rb);
- if(hit(x,y)){const cs=[[L+fr+4,T+fr+4],[L+sw-fr-4-w,T+fr+4],[L+fr+4,T+sh-fr-4-h],[L+sw-fr-4-w,T+sh-fr-4-h],[L+(sw-w)/2,T+fr+4],[L+(sw-w)/2,T+sh-fr-4-h],[L+fr+4,T+(sh-h)/2],[L+sw-fr-4-w,T+(sh-h)/2],[L+fr+4,T+sh*0.3],[L+sw-fr-4-w,T+sh*0.3],[L+fr+4,T+sh*0.7-h],[L+sw-fr-4-w,T+sh*0.7-h]].map(([a,b])=>[inX(a),inY(b)]).filter(([a,b])=>!hit(a,b)&&!(key==='solve'?ovl(a,b,w,h,$('fSnd')):ovl(a,b,w,h,$('fSolve'))));
-  const gap=([a,b])=>Math.min(...bs.map(o=>Math.hypot(o.x-(a+w/2),o.y-(b+h/2))));if(cs.length)[x,y]=cs.reduce((p,q)=>gap(q)>gap(p)?q:p);else[x,y]=FL.spot(x,y,w,h,bs,rb,{L:L+fr+4,T:T+fr+4,R:L+sw-fr-4,B:T+sh-fr-4},[key==='solve'?$('fSnd'):$('fSolve')])}
+ /* v1.43: 공 + 다른 떠 있는 것(앞서 놓인 단추, 실전 게임의 두께·당점 창)을 피함 */
+ const A=$('colA').getBoundingClientRect(),ob=(av||[]).filter(o=>o&&!o.hidden&&o.offsetParent).map(o=>{const r=o.getBoundingClientRect();return{l:r.left-A.left-4,t:r.top-A.top-4,r:r.right-A.left+4,b:r.bottom-A.top+4}});
+ const bs=ballsScr().map(b=>({x:b.x+L,y:b.y+T})),rb=R*geo.k+6,hit=(x,y)=>bs.some(b=>b.x>x-rb&&b.x<x+w+rb&&b.y>y-rb&&b.y<y+h+rb)||ob.some(o=>x<o.r&&x+w>o.l&&y<o.b&&y+h>o.t);
+ if(hit(x,y)){const cs=[[L+fr+4,T+fr+4],[L+sw-fr-4-w,T+fr+4],[L+fr+4,T+sh-fr-4-h],[L+sw-fr-4-w,T+sh-fr-4-h],[L+(sw-w)/2,T+fr+4],[L+(sw-w)/2,T+sh-fr-4-h],[L+fr+4,T+(sh-h)/2],[L+sw-fr-4-w,T+(sh-h)/2],[L+fr+4,T+sh*0.3],[L+sw-fr-4-w,T+sh*0.3],[L+fr+4,T+sh*0.7-h],[L+sw-fr-4-w,T+sh*0.7-h],[L+fr+48,T+fr+4],[L+sw-fr-48-w,T+fr+4],[L+fr+4,T+fr+48],[L+fr+4,T+sh-fr-48-h]].map(([a,b])=>[inX(a),inY(b)]).filter(([a,b])=>!hit(a,b));
+  const gap=([a,b])=>bs.length?Math.min(...bs.map(o=>Math.hypot(o.x-(a+w/2),o.y-(b+h/2)))):-Math.hypot(a-x,b-y);if(cs.length)[x,y]=cs.reduce((p,q)=>gap(q)>gap(p)?q:p)}
  el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px'}
 /* v1.41 세 모드 공용: 떠 있는 창·단추가 공을 가리면 공에서 가장 먼 빈 자리로 (box = 당구대 안쪽 {L,T,R,B}, bs = 공 화면 좌표, avoid = 겹치면 안 되는 다른 창) */
 window.FL={hit(x,y,w,h,bs,rb){return bs.some(b=>b.x>x-rb&&b.x<x+w+rb&&b.y>y-rb&&b.y<y+h+rb)},
@@ -514,7 +516,7 @@ window.FL={hit(x,y,w,h,bs,rb){return bs.some(b=>b.x>x-rb&&b.x<x+w+rb&&b.y>y-rb&&
   return cs.reduce((p,q)=>gap(q)>gap(p)+1?q:p)}};
 const ovl=(x,y,w,h,o)=>{if(!o||o.hidden)return false;const a=o.offsetLeft,b=o.offsetTop;return x<a+o.offsetWidth&&x+w>a&&y<b+o.offsetHeight&&y+h>b};
 function placeFl(){const c=cv,b=$('fSolve'),s=$('fSnd'),pp=$('sndPop');requestAnimationFrame(()=>{if(!geo.k)return;const L=c.offsetLeft,T=c.offsetTop,sw=geo.sw,sh=geo.sh,fr=geo.fr;
- const sp=st.mode==='sys'&&$('sysS').querySelector('.sbtn.pri');b.hidden=st.mode!=='free'&&!sp;if(st.mode==='free')setSolveLabel();else if(sp)b.textContent=sp.textContent;flSpot(s,'snd',L+sw-fr-6-s.offsetWidth,T+fr+6);if(!b.hidden)flSpot(b,'solve',L+sw-fr-8-b.offsetWidth,T+sh-fr-8-b.offsetHeight);
+ const sp=st.mode==='sys'&&$('sysS').querySelector('.sbtn.pri');b.hidden=st.mode!=='free'&&!sp;if(st.mode==='free')setSolveLabel();else if(sp)b.textContent=sp.textContent;const gp=[document.getElementById('gBall'),document.getElementById('bMini')],hm=$('fHome');flSpot(hm,'home',L+fr+6,T+fr+6,gp);flSpot(s,'snd',L+sw-fr-6-s.offsetWidth,T+fr+6,[hm,...gp]);if(!b.hidden)flSpot(b,'solve',L+sw-fr-8-b.offsetWidth,T+sh-fr-8-b.offsetHeight,[hm,s,...gp]);
  const AW=c.parentNode.clientWidth;pp.style.right='';pp.style.left=Math.round(Math.max(4,Math.min(AW-pp.offsetWidth-4,s.offsetLeft+s.offsetWidth-pp.offsetWidth)))+'px';pp.style.top=Math.round(s.offsetTop+s.offsetHeight+6)+'px'})}
 // 끌기: 6px 넘게 움직이면 옮기기, 아니면 누르기
 function flDrag(el,key,click){let d=null;el.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop,m:false};el.setPointerCapture(e.pointerId);e.stopPropagation()});
@@ -522,6 +524,7 @@ function flDrag(el,key,click){let d=null;el.addEventListener('pointerdown',e=>{d
  el.addEventListener('pointerup',e=>{if(!d)return;const m=d.m;d=null;if(!m){click(e);return}const c=cv;st.flPos=st.flPos||{};const cl=v=>Math.max(0,Math.min(1,v));st.flPos[key]={fx:cl((el.offsetLeft-c.offsetLeft)/geo.sw),fy:cl((el.offsetTop-c.offsetTop)/geo.sh)};save();placeFl()});
  el.addEventListener('pointercancel',()=>{d=null});el.addEventListener('click',e=>e.preventDefault())}
 flDrag($('fSolve'),'solve',()=>{const sp=st.mode==='sys'&&$('sysS').querySelector('.sbtn.pri');(sp||$('solve')).click()});
+flDrag($('fHome'),'home',()=>{if(busy||GAME.busy)return;$('sndPop').hidden=true;showHome()});
 flDrag($('fSnd'),'snd',e=>{const p=$('sndPop'),g=st.game||{};p.hidden=!p.hidden;$('fVol').value=g.vol!=null?g.vol:70;$('fVolT').textContent=$('fVol').value;$('fBgm').value=g.bgm||0;placeFl()});
 $('fVol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;$('fVolT').textContent=e.target.value;if(st.game.bgm)GAME.bgm();save()};$('fVol').onchange=()=>GAME.snd('b',2600);
 $('fBgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()};

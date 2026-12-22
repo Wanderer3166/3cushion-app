@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.42',APP_DATE='2026-12-21';
+const APP_VER='1.43',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -265,7 +265,7 @@ const css=`
 const BARS={
  st:`<button class="grip" aria-label="상태 막대 옮기기">⠿</button><div class="sc" id="gSc"></div>
   <button id="gFs" aria-label="전체 화면">⛶</button><button id="gLock" aria-label="화면 회전 고정">🔓</button>
-  <button id="gUndo" aria-label="되돌리기">↶</button><button id="gMenu" aria-label="메뉴 (소리 크기·핸디·새 게임)">≡</button>`,
+  <button id="gUndo" aria-label="되돌리기">↶</button><button id="gMenu" aria-label="메뉴 (공·쿠션 소리·핸디·새 게임)">≡</button>`,
  aim:`<button class="grip" aria-label="겨냥 막대 옮기기">⠿</button><div class="box2">
   <button id="gOy" aria-label="노란공 먼저"><span class="dot" style="background:#f6c21b"></span></button><button id="gOr" aria-label="빨간공 먼저"><span class="dot" style="background:#d8261d"></span></button>
   <canvas class="thc" id="gThc" width="120" height="76" role="img" aria-label="두께 그림"></canvas>
@@ -676,7 +676,7 @@ function openSheet(focus){
   <div class="stat"><div><b>${me.score?f3(me.score/me.inning):'–'}</b>${G.two?'내 ':''}에버리지</div><div><b>${me.high}</b>${G.two?'내 ':''}하이런</div>${G.two?`<div><b>${op.score?f3(op.score/op.inning):'–'}</b>상대 에버리지</div>`:`<div><b>${G.log.length}</b>친 횟수</div>`}</div>
   <p>${Object.keys(byInn).length?'이닝별 득점: '+Object.entries(byInn).map(([i,n])=>`${i}회 ${n}`).join(' · '):''}</p>
   <div class="g">
-   <label>소리 크기 <span id="sVolT">${G.vol}</span><input type="range" id="sVol" min="0" max="100" step="5" value="${G.vol}" style="width:100%;accent-color:#ffd84d;min-height:36px"></label><label>배경 음악<select id="sBgm">${[[0,'끔'],[1,'조용히'],[2,'보통']].map(([v,n])=>`<option value="${v}"${v===(G.bgm||0)?' selected':''}>${n}</option>`).join('')}</select></label>
+   <label>공·쿠션 소리 <span id="sVolT">${G.vol}</span><input type="range" id="sVol" min="0" max="100" step="5" value="${G.vol}" style="width:100%;accent-color:#ffd84d;min-height:36px"></label><label>배경 음악<select id="sBgm">${[[0,'끔'],[1,'조용히'],[2,'보통']].map(([v,n])=>`<option value="${v}"${v===(G.bgm||0)?' selected':''}>${n}</option>`).join('')}</select></label>
    <label>${G.two?'내 핸디':'핸디(목표 점수)'}<select id="sTarget">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===me.target?' selected':''}>${n}</option>`).join('')}</select></label>
    ${G.two?`<label>상대 핸디<select id="sOpT">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===op.target?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
    <label>초구 흰공 위치<select id="sSide"><option value="1"${G.side>0?' selected':''}>오른쪽</option><option value="-1"${G.side<0?' selected':''}>왼쪽</option></select></label>
@@ -700,7 +700,7 @@ function openSheet(focus){
    <button id="sLoad"${sl?'':' disabled'}>저장한 판 불러오기</button>
   </div>
   <p>저장 칸: ${slT}${G.two?'<br>번갈아 치기: 흰공 = 나, 노란공 = 상대. 실패하면 차례가 넘어가고, 각자 핸디에 먼저 닿는 쪽이 이깁니다.':''}</p>
-  <div class="g"><button id="sFree">자유 해법 화면으로</button><button id="sSys">시스템 연습 화면으로</button></div>
+  <div class="g"><button id="sFree">🏠 처음 화면 (세 가지 고르기)</button></div>
   <p>지난 게임<br>${hs}</p>
   <p>조작 막대는 왼쪽 ⠿ 손잡이를 끌어 옮길 수 있습니다(화면 방향별로 기억). ${G.two?'실패하면 공이 멈춘 자리에서 상대가 자기 공으로 칩니다.':'혼자 치는 연습이라 실패해도 공이 멈춘 자리에서 다음 이닝을 칩니다.'} 득점은 두 번째 적구를 맞히기 전에 수구가 쿠션 3번 이상. 간이 물리 모델이라 실제 테이블과 차이가 있습니다.</p>`;
  const q=i=>sh.querySelector('#'+i);q('sSpd').value=String(st.A);
@@ -725,7 +725,7 @@ function openSheet(focus){
  q('sPos').onclick=()=>{G.barPos={};G.popPos={};G.ballPos={};sh.hidden=true;size();save()};
  q('sHint').onclick=()=>{sh.hidden=true;hint()};
  q('sNew').onclick=()=>{sh.hidden=true;stop();newGame();refresh();render();place(true)};
- q('sFree').onclick=()=>{sh.hidden=true;setMode('free')};q('sSys').onclick=()=>{sh.hidden=true;setMode('sys')};
+ q('sFree').onclick=()=>{sh.hidden=true;showHome()};
  if(focus)q('sClose').focus();
 }
 
