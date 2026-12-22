@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.40',APP_DATE='2026-12-21';
+const APP_VER='1.41',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -509,8 +509,10 @@ function drawBP(){const el=ui&&ui.querySelector('#gBall');if(!el||el.hidden)retu
  ui.querySelector('#bTpL').disabled=ui.querySelector('#bTpR').disabled=!G.tip;
  if(!anim){const k=['w','y','r'].map(i=>Math.round(G.balls[i].x)+','+Math.round(G.balls[i].y)).join(';')+LK+geo.sw;if(k!==bpKey){bpKey=k;placeBP()}}}
 // 자리: 사용자가 옮긴 곳, 아니면 당구대 안쪽 구석 중 세 공에서 가장 먼 곳
+/* v1.41: 공이 창 밑에 오면 공에서 먼 빈 자리로 잠깐 비켜남(치는 중에는 안 움직임, 저장한 자리는 그대로) */
+function avoidB(x,y,w,h){if(!window.FL||!geo.k)return[x,y];const bs=['w','y','r'].map(i=>scr(G.balls[i])),L=cv.offsetLeft+geo.fr+3,T=cv.offsetTop+geo.fr+3;return FL.spot(x,y,w,h,bs,R*geo.k+4,{L,T,R:cv.offsetLeft+geo.sw-geo.fr-3,B:cv.offsetTop+geo.sh-geo.fr-3},[ui.querySelector('#bMini')])}
 function placeBP(){const el=ui.querySelector('#gBall'),w=el.offsetWidth,h=el.offsetHeight,AW=ui.clientWidth,AH=ui.clientHeight,mine=G.ballPos&&G.ballPos[LK];let x,y;
- if(mine){x=mine.x;y=mine.y}else{const L=cv.offsetLeft+geo.fr+3,T=cv.offsetTop+geo.fr+3,Rr=cv.offsetLeft+geo.sw-geo.fr-3-w,B=cv.offsetTop+geo.sh-geo.fr-3-h,mx=(L+Rr)/2,my=(T+B)/2;
+ if(mine){[x,y]=avoidB(mine.x,mine.y,w,h)}else{const L=cv.offsetLeft+geo.fr+3,T=cv.offsetTop+geo.fr+3,Rr=cv.offsetLeft+geo.sw-geo.fr-3-w,B=cv.offsetTop+geo.sh-geo.fr-3-h,mx=(L+Rr)/2,my=(T+B)/2;
   const bs=['w','y','r'].map(i=>scr(G.balls[i])),gap=([px,py])=>Math.min(...bs.map(b=>Math.hypot(Math.max(px-b.x,0,b.x-px-w),Math.max(py-b.y,0,b.y-py-h))));
   [x,y]=[[L,T],[Rr,T],[L,B],[Rr,B],[mx,T],[mx,B],[L,my],[Rr,my]].reduce((a,b)=>gap(b)>gap(a)+1?b:a)}
  el.style.left=Math.round(Math.max(0,Math.min(AW-w,x)))+'px';el.style.top=Math.round(Math.max(0,Math.min(AH-h,y)))+'px'}
@@ -527,7 +529,7 @@ function drawPop(){
  g.strokeStyle='#ffcf4a';g.beginPath();g.moveTo(cx+off,cy-r-6);g.lineTo(cx+off,cy+r+6);g.stroke();
  q('pThT').textContent=G.free!=null?'직접 겨냥':(G.aim.th===16?'정면':`${G.aim.dir<0?'왼쪽':'오른쪽'} ${thName(G.aim.th)}`)+(G.aim.fine?` ${G.aim.fine>0?'+':''}${G.aim.fine}°`:'');
  drawTipBall(q('pTip'),COL[CUE()],G.sd,G.vn);q('pTipT').textContent=tipTxt();
- q('pBO').hidden=!G.bpHide;{const m=ui.querySelector('#bMini');m.hidden=!G.bpHide||!!G.oldBars;if(!m.hidden){const mp=G.miniPos||{x:cv.offsetLeft+geo.fr+6,y:cv.offsetTop+geo.fr+6};m.style.left=Math.round(Math.max(0,Math.min(ui.clientWidth-m.offsetWidth,mp.x)))+'px';m.style.top=Math.round(Math.max(0,Math.min(ui.clientHeight-m.offsetHeight,mp.y)))+'px'}}q('pPw').value=G.pw;q('pPwT').textContent=PM()&&dock&&dock.mode==='side'?`${G.pw}`:`세기 ${G.pw}`;drawBP();q('pSc').innerHTML=ui.querySelector('#gSc').innerHTML.replace(/<small>/,'<small>');{const u=ui.querySelector('#gUndo'),pu=q('pUndo');pu.disabled=u.disabled;pu.textContent=u.textContent}
+ q('pBO').hidden=!G.bpHide;{const m=ui.querySelector('#bMini');m.hidden=!G.bpHide||!!G.oldBars;if(!m.hidden&&!anim){const mp=G.miniPos||{x:cv.offsetLeft+geo.fr+6,y:cv.offsetTop+geo.fr+6};let mx=Math.round(Math.max(0,Math.min(ui.clientWidth-m.offsetWidth,mp.x))),my=Math.round(Math.max(0,Math.min(ui.clientHeight-m.offsetHeight,mp.y)));[mx,my]=avoidB(mx,my,m.offsetWidth,m.offsetHeight);m.style.left=mx+'px';m.style.top=my+'px'}}q('pPw').value=G.pw;q('pPwT').textContent=PM()&&dock&&dock.mode==='side'?`${G.pw}`:`세기 ${G.pw}`;drawBP();q('pSc').innerHTML=ui.querySelector('#gSc').innerHTML.replace(/<small>/,'<small>');{const u=ui.querySelector('#gUndo'),pu=q('pUndo');pu.disabled=u.disabled;pu.textContent=u.textContent}
  q('pShoot').disabled=!!anim;q('pShoot').textContent=G.done?'새 게임':'치기';{const sh=SHOT(),b=q('pShot');b.textContent=sh.nm;b.classList.toggle('on',sh!==SHOTS.n)}
  {const o=OTH();q('pOy').querySelector('.dot').style.background=o==='w'?'#fff':'#f6c21b';q('pOy').setAttribute('aria-pressed',G.free==null&&G.aim.ob===o);q('pOr').setAttribute('aria-pressed',G.free==null&&G.aim.ob==='r')}
 }
