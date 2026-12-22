@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.33',APP_DATE='2026-12-21';
+const APP_VER='1.34',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -45,7 +45,7 @@ const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]
 function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
 function newGame(keep=true){
  const o=G;G=g0();
- if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','bpHide','miniPos','padB','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','bpHide','miniPos','padB','bgm','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
  if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
  G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
  trail=null;G.undo=[];st.game=G;save();
@@ -73,33 +73,54 @@ function tipStep(dc,dt){if(G.clk==null)clockFromTip();if(dc){if(!G.tip)G.tip=1;G
 function tipTxt(){if(G.clk==null)clockFromTip();const t=G.tip,h=G.clk;if(!t)return'정중앙';return`${Math.floor(h)||12}시${h%1?' 반':''} ${t}팁`}
 function thFromCut(cut){const n=Math.max(1,Math.min(16,Math.round((1-Math.abs(cut))*16)));return n===16?'정면':`${cut<0?'왼쪽':'오른쪽'} ${thName(n)}`}
 
-// ===== 소리 (Web Audio로 합성: 공끼리 묵직한 '딱', 쿠션 '퉁', 큐 '톡') — 사용자 요청으로 낮고 무거운 음
-let AC=null,NB=null;const lastSnd={};
+// ===== 소리 (Web Audio 합성). v1.34(사용자: 공 소리가 둔탁함 → 실제 당구장 소리에 가깝게)
+// 페놀 수지 공끼리 부딪는 소리는 아주 짧고(약 10~30ms) 밝은 '딱': 공의 고유 진동이 수 kHz(지름 61.5mm 공 첫 모드 ≈ 5~9kHz).
+// 그래서 높은 대역의 짧은 잡음 + 감쇠하는 고음 몇 개 + 낮은 몸통 소리를 조금, 세게 칠수록 더 밝게. 당구장 울림은 짧은 잔향으로.
+let AC=null,NB=null,BUS=null,MUS=null;const lastSnd={};
 function ac(){
  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
-  NB=AC.createBuffer(1,Math.floor(AC.sampleRate*0.3),AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- if(AC.state==='suspended')AC.resume();return AC;
+  NB=AC.createBuffer(1,Math.floor(AC.sampleRate*0.3),AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  // 잔향(넓은 실내): 0.9초 지수 감쇠 잡음, 높은 소리는 더 빨리 사라지게
+  const L=Math.floor(AC.sampleRate*0.9),ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const e=Math.exp(-i/(AC.sampleRate*0.18));lp+=(Math.random()*2-1-lp)*(0.5-0.4*i/L);x[i]=lp*e}}
+  const cv2=AC.createConvolver();cv2.buffer=ir;const wet=AC.createGain();wet.gain.value=0.22;BUS=AC.createGain();BUS.connect(AC.destination);BUS.connect(cv2).connect(wet).connect(AC.destination);
+  document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()})}
+ if(AC.state==='suspended'&&!document.hidden)AC.resume();return AC;
 }
-function burst(a,t,amp,type,freq,q,dec){
+function env(a,t,amp,dec,atk=0.0006){const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,amp),t+atk);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);return g}
+function burst(a,t,amp,type,freq,q,dec,to){
  const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
- const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,amp),t+0.001);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
- s.connect(f).connect(g).connect(a.destination);s.start(t,Math.random()*0.2);s.stop(t+dec+0.02);
+ s.connect(f).connect(env(a,t,amp,dec)).connect(to||BUS);s.start(t,Math.random()*0.2);s.stop(t+dec+0.02);
 }
-function tone(a,t,amp,freq,dec,wave='sine'){
- const o=a.createOscillator();o.type=wave;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*0.82,t+dec);
- const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,amp),t+0.001);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
- o.connect(g).connect(a.destination);o.start(t);o.stop(t+dec+0.02);
+function tone(a,t,amp,freq,dec,wave='sine',drop=0.82,to){
+ const o=a.createOscillator();o.type=wave;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*drop,t+dec);
+ o.connect(env(a,t,amp,dec)).connect(to||BUS);o.start(t);o.stop(t+dec+0.02);
 }
 function snd(k,v){
  const vol=(G&&G.vol!=null?G.vol:70)/100;if(vol<=0)return;const a=ac();if(!a)return;const t=a.currentTime;
- if(lastSnd[k]&&t-lastSnd[k]<0.012)return;lastSnd[k]=t;
- if(k==='b'){const amp=Math.max(0.04,Math.min(1,v/3200))**0.7*vol;   // 공끼리: 높고 짧은 '딱'
-  burst(a,t,amp*0.7,'bandpass',1150+Math.random()*250,1.1,0.06);tone(a,t,amp*0.55,720+Math.random()*80,0.07,'triangle');tone(a,t,amp*0.5,190,0.08)}
- else if(k==='c'){const amp=Math.max(0.03,Math.min(1,v/3000))**0.8*vol*0.55; // 쿠션: 낮고 둔한 '퉁'
-  burst(a,t,amp,'lowpass',320,0.7,0.12);tone(a,t,amp*0.8,95,0.16)}
- else if(k==='q'){const amp=(0.25+v*0.6)*vol*0.7;                      // 큐: 가죽 팁 '톡'
-  burst(a,t,amp,'bandpass',900,1,0.04);tone(a,t,amp*0.45,420,0.05,'triangle')}
+ if(lastSnd[k]&&t-lastSnd[k]<0.012)return;lastSnd[k]=t;const rnd=x=>x*(0.94+Math.random()*0.12);
+ if(k==='b'){const s=Math.max(0.04,Math.min(1,v/3200)),amp=s**0.6*vol;          // 공끼리: 밝고 짧은 '딱'
+  burst(a,t,amp*0.9,'highpass',rnd(2600+2200*s),0.7,0.012+0.01*s);               // 딱 하는 순간
+  burst(a,t,amp*0.55,'bandpass',rnd(4200),2.5,0.03);
+  tone(a,t,amp*0.32,rnd(5300),0.035,'sine',0.98);tone(a,t,amp*0.22,rnd(7600),0.025,'sine',0.98);tone(a,t,amp*0.14,rnd(3100),0.045,'sine',0.97);
+  tone(a,t,amp*0.18,rnd(1250),0.018,'triangle',0.9)}                               // 몸통 조금
+ else if(k==='c'){const s=Math.max(0.03,Math.min(1,v/3000)),amp=s**0.75*vol*0.6;  // 쿠션: 고무에 먹히는 '퉁' + 레일 나무 울림 조금
+  burst(a,t,amp,'lowpass',380+300*s,0.8,0.09);tone(a,t,amp*0.7,rnd(120),0.12,'sine',0.8);burst(a,t,amp*0.25,'bandpass',rnd(1600),3,0.035)}
+ else if(k==='q'){const amp=(0.25+v*0.6)*vol*0.7;                                  // 큐 가죽 팁이 공을 칠 때 '톡'
+  burst(a,t,amp*0.8,'bandpass',rnd(2200),1.6,0.018);tone(a,t,amp*0.3,rnd(3400),0.02,'sine',0.97);burst(a,t,amp*0.35,'lowpass',500,0.7,0.04)}
 }
+// ===== 배경 음악(v1.34 사용자 요청, 은은하게): 합성 피아노·패드로 느린 코드 진행을 계속 만들어 냄. 메뉴에서 끔/조용히/보통
+const BGM={on:false,t:0,i:0,tm:0};
+const CH=[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62],[50,53,57,60],[55,59,62,67]]; // Am7 Fmaj7 G7 Em7 Dm7 G
+const mf=n=>440*2**((n-69)/12);
+function bgmOn(){const lv=G&&G.bgm||0;if(!lv){bgmOff();return}const a=ac();if(!a)return;
+ if(!MUS){MUS=a.createGain();const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;MUS.connect(lp).connect(BUS)}
+ MUS.gain.setTargetAtTime([0,0.05,0.1][lv]*((G.vol!=null?G.vol:70)/70),a.currentTime,0.5);
+ if(BGM.on)return;BGM.on=true;BGM.t=a.currentTime+0.2;BGM.i=0;const step=()=>{if(!BGM.on)return;const a2=AC;while(BGM.t<a2.currentTime+1.5){bgmBar(a2,BGM.t,BGM.i++);BGM.t+=4.8}BGM.tm=setTimeout(step,700)};step()}
+function bgmOff(){BGM.on=false;clearTimeout(BGM.tm);if(MUS&&AC)MUS.gain.setTargetAtTime(0,AC.currentTime,0.3)}
+function bgmBar(a,t,i){const c=CH[i%CH.length];
+ c.forEach((n,j)=>{const o=a.createOscillator();o.type=j?'sine':'triangle';o.frequency.value=mf(n-12);const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.18,t+1.4);g.gain.linearRampToValueAtTime(0.0001,t+5.4);o.connect(g).connect(MUS);o.start(t);o.stop(t+5.5)}); // 패드
+ const sc=[0,2,3,5,7,9,10].map(x=>x+69),pat=[0,1.2,2.4,3.0,3.6];pat.forEach((dt,j)=>{if(Math.random()<0.35)return;const n=c[(j+i)%4]+12+(Math.random()<0.3?12:0);const tt=t+dt+Math.random()*0.05;
+  [1,2,3].forEach((h,k)=>{const o=a.createOscillator();o.type='sine';o.frequency.value=mf(n)*h;const g=a.createGain();g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime([0.22,0.06,0.025][k],tt+0.008);g.gain.exponentialRampToValueAtTime(0.0001,tt+1.8/h);o.connect(g).connect(MUS);o.start(tt);o.stop(tt+1.9)})})} // 피아노 비슷한 소리
 
 // ===== 조작 막대 (당구대 밖 여백에 나눠 배치, 손잡이로 끌어 옮기기) =====
 // 막대 3개: 상태(점수·전체화면·회전고정·되돌리기·메뉴) / 겨냥(먼저 맞힐 공·두께·미세) / 치기(당점·세기·치기)
@@ -258,7 +279,7 @@ const BARS={
   <div class="sr"><div class="pw"><input type="range" id="gPw" min="1" max="10" step="1" aria-label="세기"><span class="val" id="gPwT"></span></div>
   <button class="shoot" id="gShoot">치기</button></div>`
 };
-function mount(){
+function mount(){document.addEventListener('pointerdown',()=>{if(G&&G.bgm)bgmOn()},{once:true,capture:true});
  G=st.game&&st.game.balls?st.game:null;if(!G)newGame(false);
  else if(!mounted&&G.resume===false)newGame(true); // '이어하기' 끔: 앱을 열 때마다 새 게임
  mounted=true;
@@ -357,7 +378,7 @@ function mount(){
   const end=()=>{if(dg){dg=null;save()}};g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)});
  refresh();applyLock();
 }
-function unmount(){stop();popOn=false;const o=$('gUI');if(o)o.remove();ui=null;applyLock()}
+function unmount(){bgmOff();stop();popOn=false;const o=$('gUI');if(o)o.remove();ui=null;applyLock()}
 // 두께 띠: 왼쪽 1/16 … 정면 … 오른쪽 1/16
 function stepTh(d){
  const seq=[...TH.slice().reverse().map(n=>[-1,n]),...TH.slice(1).map(n=>[1,n])];
@@ -654,7 +675,7 @@ function openSheet(focus){
   <div class="stat"><div><b>${me.score?f3(me.score/me.inning):'–'}</b>${G.two?'내 ':''}에버리지</div><div><b>${me.high}</b>${G.two?'내 ':''}하이런</div>${G.two?`<div><b>${op.score?f3(op.score/op.inning):'–'}</b>상대 에버리지</div>`:`<div><b>${G.log.length}</b>친 횟수</div>`}</div>
   <p>${Object.keys(byInn).length?'이닝별 득점: '+Object.entries(byInn).map(([i,n])=>`${i}회 ${n}`).join(' · '):''}</p>
   <div class="g">
-   <label>소리 크기 <span id="sVolT">${G.vol}</span><input type="range" id="sVol" min="0" max="100" step="5" value="${G.vol}" style="width:100%;accent-color:#ffd84d;min-height:36px"></label>
+   <label>소리 크기 <span id="sVolT">${G.vol}</span><input type="range" id="sVol" min="0" max="100" step="5" value="${G.vol}" style="width:100%;accent-color:#ffd84d;min-height:36px"></label><label>배경 음악<select id="sBgm">${[[0,'끔'],[1,'조용히'],[2,'보통']].map(([v,n])=>`<option value="${v}"${v===(G.bgm||0)?' selected':''}>${n}</option>`).join('')}</select></label>
    <label>${G.two?'내 핸디':'핸디(목표 점수)'}<select id="sTarget">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===me.target?' selected':''}>${n}</option>`).join('')}</select></label>
    ${G.two?`<label>상대 핸디<select id="sOpT">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===op.target?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
    <label>초구 흰공 위치<select id="sSide"><option value="1"${G.side>0?' selected':''}>오른쪽</option><option value="-1"${G.side<0?' selected':''}>왼쪽</option></select></label>
@@ -683,7 +704,7 @@ function openSheet(focus){
   <p>조작 막대는 왼쪽 ⠿ 손잡이를 끌어 옮길 수 있습니다(화면 방향별로 기억). ${G.two?'실패하면 공이 멈춘 자리에서 상대가 자기 공으로 칩니다.':'혼자 치는 연습이라 실패해도 공이 멈춘 자리에서 다음 이닝을 칩니다.'} 득점은 두 번째 적구를 맞히기 전에 수구가 쿠션 3번 이상. 간이 물리 모델이라 실제 테이블과 차이가 있습니다.</p>`;
  const q=i=>sh.querySelector('#'+i);q('sSpd').value=String(st.A);
  q('sClose').onclick=()=>{sh.hidden=true};
- q('sVol').oninput=e=>{G.vol=+e.target.value;q('sVolT').textContent=G.vol;save()};
+ q('sVol').oninput=e=>{G.vol=+e.target.value;q('sVolT').textContent=G.vol;if(G.bgm)bgmOn();save()};q('sBgm').onchange=e=>{G.bgm=+e.target.value;bgmOn();save()};
  q('sVol').onchange=()=>snd('b',2600);
  q('sTarget').onchange=e=>{const n=+e.target.value;if(G.two&&CUE()==='y')G.p.w.target=n;else G.target=n;refresh();save()};
  if(G.two)q('sOpT').onchange=e=>{const n=+e.target.value;G.opT=n;if(CUE()==='y')G.target=n;else G.p.y.target=n;refresh();save()};
