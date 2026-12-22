@@ -46,6 +46,7 @@ body.game #fSolve{display:none!important}body.game .fl,body.game .sndp{z-index:4
 #thkSub{text-align:center;font-size:13px;color:var(--mute)}
 #pick{display:flex;flex-direction:column;gap:6px}
 #pick button,.sbtn{word-break:keep-all;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:600;font-size:13px;padding:2px 4px;line-height:1.15}
+#pick .sk{color:#b8860b}#pick button[aria-pressed=true] .sk{color:#ffe08a}
 #pick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .sbtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .sbtn:disabled{opacity:.45;cursor:default}
@@ -315,11 +316,14 @@ function finish(runs,c,obs,A){
   tries++;const fs=full(st.balls,st.cue,k.ang,SPEEDS[k.sp],k.sd,k.vt,A);
   if(!fs.ok)continue;if(bk)banks++;seen.add(k.key);k.full=fs;out.push(k);
  }
+ /* v1.45: 실전 게임과 같은 샷 종류(끌어치기·밀어치기·롱 팔로우·스핀샷) 해법도 찾아 둠 — 같은 경로라도 샷이 다르면 따로 */
+ for(const want of SPK){if(out.some(k=>shotKind(k)===want))continue;let t=0;
+  for(const k of cand){if(t>=12)break;if(k.full||shotKind(k)!==want)continue;t++;const fs=full(st.balls,st.cue,k.ang,SPEEDS[k.sp],k.sd,k.vt,A);if(!fs.ok)continue;k.full=fs;out.push(k);break}}
  /* v1.42 난이도: 사람이 낼 만한 오차(추정)를 두께·당점·세기에 주고 실제 엔진(full)으로 MCN번 쳐서 득점 비율 = 성공률. 높은 순으로 5개 */
  let i=0;const seed=Math.round(c.x*7+c.y*13+obs[0].x*3+obs[1].y*5);
  const step=()=>{const t=performance.now();while(i<out.length&&performance.now()-t<40){out[i].pr=succRate(out[i],A,seed+i);i++}
   $('msg').textContent=`난이도 계산 중… ${i}/${out.length}`;if(i<out.length){setTimeout(step,0);return}
-  out.sort((a,b)=>b.pr-a.pr||b.sc-a.sc);{const g=out.filter(k=>k.pr>=4);if(g.length){out.length=0;out.push(...g)}}out.length=Math.min(5,out.length);out.forEach(k=>k.pts=points(k,c,obs,A));done2(out)};
+  out.sort((a,b)=>b.pr-a.pr||b.sc-a.sc);{const g=out.filter(k=>k.pr>=4);if(g.length){out.length=0;out.push(...g)}}{/* 쉬운 순 5개 + 밀려난 특수 샷은 종류마다 가장 쉬운 것 하나씩 덧붙임 */const top=out.slice(0,5);for(const want of SPK){if(top.some(k=>shotKind(k)===want))continue;const b=out.find(k=>shotKind(k)===want);if(b)top.push(b)}out.length=0;out.push(...top.sort((a,b)=>b.pr-a.pr||b.sc-a.sc))}out.forEach(k=>k.pts=points(k,c,obs,A));done2(out)};
  if(out.length)setTimeout(step,0);else done2(out);
 }
 const MCN=48,ERR={ang:0.35,tip:0.35,spd:0.06}; /* 오차 크기(표준편차)는 추정값: 겨냥 0.35°, 당점 0.35팁, 세기 6% */
@@ -328,6 +332,9 @@ function succRate(k,A,seed){let a=seed>>>0||1;const rnd=()=>{a=(a+0x6D2B79F5)>>>
  for(let n=0;n<MCN;n++){let sd=k.sd+gs()*ERR.tip,vn=VLV[k.vt]+gs()*ERR.tip;const m=Math.hypot(sd,vn);if(m>3){sd*=3/m;vn*=3/m}
   const fs=full(st.balls,st.cue,k.ang+gs()*ERR.ang*Math.PI/180,SPEEDS[k.sp]*(1+gs()*ERR.spd),sd,3-vn,A);if(fs&&fs.ok)ok++}
  return Math.round(ok/MCN*100)}
+/* 샷 종류: 실전 게임 SHOTS와 같은 기준(당점 높이+세기). 세기 4단계 ≈ 실전 게임 세기 3·4.6·6·7.2 */
+const SPK=['끌어치기','밀어치기','롱 팔로우','스핀샷'],PWEQ=['3','4.5','6','7'];
+function shotKind(k){const v=VLV[k.vt],a=Math.abs(k.sd);if(v<=-1)return'끌어치기';if(v>=3&&k.sp<=1)return'밀어치기';if(v>=2&&k.sp>=2)return'롱 팔로우';if(v===1&&k.sp<=1)return'숏 팔로우';if(a>=3&&v===0)return'스핀샷';return'일반'}
 const prLv=p=>p>=40?'쉬움':p>=15?'보통':'어려움';
 function done2(out){
  sols=out;busy=false;
@@ -372,7 +379,7 @@ function thickName(cut){
  return{8:'정면',7:'7/8',6:'3/4',5:'5/8',4:'1/2',3:'3/8',2:'1/4',1:'1/8'}[e];
 }
 function stroke(k){
- const n=VLV[k.vt],base=n>0?'밀어치기 — 팔로우스루를 길게':n===0?'중단 기본 스트로크 — 간결하게':'끌어치기 — 큐를 곧게 끝까지';
+ const n=VLV[k.vt],base=n>0?'상단 — 팔로우스루를 길게':n===0?'중단 — 간결하게':'하단 — 큐를 곧게 끝까지 밀어 넣기';
  return base+(k.sp>=3?', 빠르게':k.sp===0?', 부드럽게 굴리듯':'');
 }
 function drawThick(k){
@@ -450,7 +457,7 @@ function readSystem(k){
 function show(){
  if(st.mode!=='free')return;
  const k=sols[sel];
- $('pick').innerHTML=sols.length?sols.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${i+1}. ${s.name}<br><small style="font-weight:700">${s.pr!=null?s.pr+'%':''}</small></button>`).join(''):'<div style="font-size:13px;color:var(--mute);text-align:center">해법 없음</div>';
+ $('pick').innerHTML=sols.length?sols.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${i+1}. ${s.name}<br><small style="font-weight:700">${shotKind(s)!=='일반'?`<span class="sk">${shotKind(s)}</span> `:''}${s.pr!=null?s.pr+'%':''}</small></button>`).join(''):'<div style="font-size:13px;color:var(--mute);text-align:center">해법 없음</div>';
  [...$('bars').children].forEach((b,i)=>b.className=k&&i<=k.sp?'on':'');
  $('pwTxt').textContent=k?`${k.sp+1}/4`:'–';$('pwSub').textContent=k?SPN[k.sp]:'';
  drawThick(k);drawTip(k);
@@ -464,6 +471,7 @@ function show(){
   ['겨냥',k.f.info.cushBefore?`쿠션 먼저 → ${o1}에 ${thickName(k.f.info.cut)} 두께로 맞음`:`${o1} ${k.f.info.cut>0?'왼쪽':'오른쪽'} ${thickName(k.f.info.cut)} 두께`],
   ['당점',clockTip(k.sd,VLV[k.vt])],
   ...(()=>{const y=readSystem(k);return y?[["시스템",`<span>${y.txt}<br><small style="color:var(--mute)">${y.chk}</small></span>`]]:[['시스템','<span style="color:var(--mute)">이 경로에 맞는 등록 시스템 없음</span>']]})(),
+  ['샷 종류',`<span><b>${shotKind(k)}</b> · 세기 ${SPN[k.sp]} <small style="color:var(--mute)">(실전 게임 세기 약 ${PWEQ[k.sp]})</small></span>`],
   ['스트로크',stroke(k)],
   ['쿠션',`<span class="chips" style="color:inherit">${k.f.rails.map(r=>`<em>${RS[r]}</em>`).join('')}</span>`],
   ['성공률',k.pr!=null?`<span><b>${k.pr}% · ${prLv(k.pr)}</b><br><small style="color:var(--mute)">클수록 쉬움. 겨냥 ±${ERR.ang}°·당점 ±${ERR.tip}팁·세기 ±${ERR.spd*100}% 오차(추정)를 주고 ${MCN}번 쳐서 득점한 비율</small></span>`:`±${ew.toFixed(1)}° · ${el}`]
