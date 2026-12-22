@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.29',APP_DATE='2026-12-21';
+const APP_VER='1.30',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -642,7 +642,7 @@ function openSheet(focus){
    ${G.two?`<label>상대 핸디<select id="sOpT">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===op.target?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
    <label>초구 흰공 위치<select id="sSide"><option value="1"${G.side>0?' selected':''}>오른쪽</option><option value="-1"${G.side<0?' selected':''}>왼쪽</option></select></label>
    <label>테이블 상태<select id="sSpd"><option value="170">무거움</option><option value="130">보통</option><option value="95">빠름</option></select></label>
-   <label>큐 종류(스쿼트)<select id="sCue">${[[20,'일반 큐'],[40,'저스쿼트 큐'],[0,'스쿼트 없음']].map(([v,n])=>`<option value="${v}"${v===CUE.sq?' selected':''}>${n}</option>`).join('')}</select></label><span style="font-size:12px;opacity:.75">1팁 = ${TIPMM.toFixed(1)}mm (3팁 = 미스큐 한계 0.5R)</span>
+   <label>큐 종류(스쿼트)<select id="sCue">${[[0,'겨냥 자동 보정'],[20,'보정 없음 · 일반 큐'],[40,'보정 없음 · 저스쿼트 큐']].map(([v,n])=>`<option value="${v}"${v===CUE.sq?' selected':''}>${n}</option>`).join('')}</select></label><span style="font-size:12px;opacity:.75">1팁 = ${TIPMM.toFixed(1)}mm (3팁 = 미스큐 한계 0.5R)</span>
   </div>
   <div class="g">
    <button id="sPrev" aria-pressed="${G.preview}">예상 경로 ${G.preview?'켜짐':'꺼짐'}</button>

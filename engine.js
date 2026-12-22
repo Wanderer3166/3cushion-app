@@ -11,7 +11,7 @@ const TIPD=12,MAXOFF=0.5*30.75;let TIPMM=MAXOFF/3;
 function setTipMM(v){} // 예전 설정 호환용(무시)
 // 큐-공 충돌(Alciatore TP A.30): 같은 큐 속도에서 당점이 바깥일수록 공이 느림. mb 공 0.21kg, ms 큐 0.51kg(18oz), e 팁 반발 0.73(중간 경도 팁 실측 0.71~0.75)
 // 스쿼트(TP A.31): 옆 당점이면 수구가 반대쪽으로 비껴 출발. sq = 공 질량 / 큐 끝 유효 질량(일반 큐 약 20, 저스쿼트 약 40). 0이면 끔.
-const CUE={mb:0.21,ms:0.51,e:0.73,sq:20};
+const CUE={mb:0.21,ms:0.51,e:0.73,sq:0}; // sq 0 = 겨냥 자동 보정(공이 겨냥선대로 출발). 20 일반 큐·40 저스쿼트 = 겨냥선이 큐 방향, 공은 스쿼트만큼 비껴감
 function cueEff(x){const mr=CUE.mb/CUE.ms,e=CUE.e,k=2.5*x*x,A=1+mr+k,eta=(mr*(1+e)**2+(1-e*mr)**2)/(1+mr)**2;return(1+Math.sqrt(Math.max(0,1-A*(1-eta)/mr)))/A}
 function squirtA(br){if(!CUE.sq||!br)return 0;const c=1-br*br;return Math.sign(br)*Math.atan(2.5*Math.abs(br)*Math.sqrt(c)/(1+CUE.sq+2.5*c))}
 // 좌우 −3~+3팁, 상하 +3(상단)~−3(하단)팁
