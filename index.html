@@ -99,38 +99,35 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 .stat{display:flex;gap:12px;justify-content:space-around;text-align:center}
 .stat b{display:block;font-size:22px}
 .stat span{font-size:13px;color:var(--mute)}
-@media (orientation:landscape) and (min-width:700px){
- html,body{height:100%;overflow:hidden}
+/* v1.39: 넓은 배치는 JS가 실제 보이는 크기로 판단(body.wide) */
+ html.wide,html.wide body{height:100%;overflow:hidden}
  /* v1.38 사용자 요청: 펼친 화면에서 당구대를 가로로 크게, 메뉴는 오른쪽 좁은 칸에 작게 */
- .app{height:calc(100dvh - var(--pb,0px));grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
- #colA{grid-column:1;grid-row:1 / span 2;height:calc(100dvh - 20px - var(--pb,0px));align-items:center}
- .strip{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:wrap;gap:6px;max-height:44dvh;overflow-y:auto}
- .strip>.sv{flex-direction:row;flex-wrap:wrap;gap:6px;flex:1 1 100%}
- .strip .box{flex:1 1 130px;padding:6px}
- .strip .box.grow{flex:1 1 100%}
- #thk{width:110px;margin:0 auto}
- #colC{grid-column:2;grid-row:2;overflow-y:auto;gap:6px;font-size:14px}
- #colC .box{padding:6px 8px}#colC h1{font-size:17px;margin:2px 0}#colC .sbtn,#colC .ctl button{min-height:36px}
- #tipc{width:80px!important;height:80px!important}
-}
-@media not ((orientation:landscape) and (min-width:700px)){
- .strip,.sv{flex-direction:row;flex-wrap:wrap}
- .strip>.sv{flex:1 1 100%}
- .strip .box{flex:1 1 140px}
- #pick{flex-direction:row;flex-wrap:wrap}
- #pick button{flex:1 1 56px}
- .strip .sbtn{flex:1 1 100px}
- #sysC>.box{flex:1 1 300px}
+ body.wide .app{height:calc(var(--vh,100dvh) - var(--pb,0px));grid-template-columns:minmax(0,1fr) clamp(220px,30vw,300px);grid-template-rows:auto minmax(0,1fr)}
+ body.wide #colA{grid-column:1;grid-row:1 / span 2;height:calc(var(--vh,100dvh) - 20px - var(--pb,0px));align-items:center}
+ body.wide .strip{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:wrap;gap:6px;max-height:calc(var(--vh,100dvh)*.44);overflow-y:auto}
+ body.wide .strip>.sv{flex-direction:row;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+ body.wide .strip .box{flex:1 1 130px;padding:6px}
+ body.wide .strip .box.grow{flex:1 1 100%}
+ body.wide #thk{width:110px;margin:0 auto}
+ body.wide #colC{grid-column:2;grid-row:2;overflow-y:auto;gap:6px;font-size:14px}
+ body.wide #colC .box{padding:6px 8px}body.wide #colC h1{font-size:17px;margin:2px 0}body.wide #colC .sbtn,body.wide #colC .ctl button{min-height:36px}
+ body.wide #tipc{width:80px!important;height:80px!important}
+ body:not(.wide) .strip,body:not(.wide) .sv{flex-direction:row;flex-wrap:wrap}
+ body:not(.wide) .strip>.sv{flex:1 1 100%}
+ body:not(.wide) .strip .box{flex:1 1 140px}
+ body:not(.wide) #pick{flex-direction:row;flex-wrap:wrap}
+ body:not(.wide) #pick button{flex:1 1 56px}
+ body:not(.wide) .strip .sbtn{flex:1 1 100px}
+ body:not(.wide) #sysC>.box{flex:1 1 300px}
  /* v1.36 사용자 요청: 연습 화면에서 당구대는 위에 고정, 아래 메뉴만 스크롤 · 메뉴 요소 작게 */
- body:not(.game) #colA.stk{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px;margin:-10px -10px 0;box-shadow:0 6px 10px -8px rgba(0,0,0,.6)}
- body:not(.game) .box{padding:6px 8px}
- body:not(.game){padding-bottom:var(--pb,0px)}
- body:not(.game) #thk{width:120px;margin:0 auto}
- body:not(.game) #tipc{width:84px!important;height:84px!important}
- body:not(.game) .stat b{font-size:18px}
- body:not(.game) .box h3{font-size:14px}
- body:not(.game) .sbtn,body:not(.game) #pick button{min-height:38px}
-}
+ body:not(.wide):not(.game) #colA.stk{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px;margin:-10px -10px 0;box-shadow:0 6px 10px -8px rgba(0,0,0,.6)}
+ body:not(.wide):not(.game) .box{padding:6px 8px}
+ body:not(.wide):not(.game){padding-bottom:var(--pb,0px)}
+ body:not(.wide):not(.game) #thk{width:120px;margin:0 auto}
+ body:not(.wide):not(.game) #tipc{width:84px!important;height:84px!important}
+ body:not(.wide):not(.game) .stat b{font-size:18px}
+ body:not(.wide):not(.game) .box h3{font-size:14px}
+ body:not(.wide):not(.game) .sbtn,body:not(.wide):not(.game) #pick button{min-height:38px}
 </style>
 </head>
 <body>
@@ -180,7 +177,10 @@ const $=i=>document.getElementById(i);
 const cv=$('tbl'),ctx=cv.getContext('2d');
 let st={balls:{w:{x:700,y:900},y:{x:1500,y:500},r:{x:2200,y:1000}},cue:'w',A:130,mode:'free',sys:null,sd:{}};
 let sols=[],sel=-1,anim=null,busy=false,geo={},lastFrame=null,showLine=true,sysAnim=null;
-const LAND=matchMedia('(orientation:landscape) and (min-width:700px)');
+// v1.39: 넓은 배치 판단 — claude.ai 안에서는 앱 틀이 화면보다 길게 잡혀 '세로'로 판단되던 문제 → 실제 보이는 높이로 비교
+const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=/landscape/.test(so)||innerWidth>innerHeight,a=screen.width,b=screen.height;return Math.min(innerHeight,sl?Math.min(a,b):Math.max(a,b))};
+const LAND={get matches(){const iw=innerWidth,vh=visH(),side=Math.min(iw-20-Math.max(220,Math.min(300,iw*.3)),(vh-20)*2),stack=Math.min(iw-20,vh*0.6*2.05);return iw>=560&&iw>vh*1.05&&side>=stack} /* 오른쪽 메뉴 칸 배치가 당구대를 더 크게 보여 줄 때만 */};
+function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px');const w=LAND.matches;document.body.classList.toggle('wide',w);document.documentElement.classList.toggle('wide',w)}
 
 // ---- 시스템 등록: systems/*.js 가 registerSystem({...}) 을 부른다 ----
 // def: {id, group(분류), name, sub, tip:{sd,vn}, mount(strip,body,api), draw(g,h), drag:{get,set,done}, show()}
@@ -198,7 +198,7 @@ const API={
 
 // ---- 당구대 ----
 function size(){
- const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
+ setWide();const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
  {const g=st.game||{},pb=g.padB!=null?g.padB:(window.top!==window&&matchMedia('(pointer:coarse)').matches?56:0);document.documentElement.style.setProperty('--pb',pb+'px')} // 아래 여백(v1.33: 폰 브라우저 안 아티팩트에서 아래 줄 잘림)
  if(st.mode==='game'){ // 화면에 꽉 차게: 가로/세로 중 당구대가 더 크게 나오는 방향
   const A=$('colA'),AW=A.offsetWidth||innerWidth,AH=A.offsetHeight||innerHeight;
@@ -212,8 +212,8 @@ function size(){
  if(land){const A=$('colA'),aw=A.clientWidth,ah=A.clientHeight||innerHeight-20;rot=false;fr=Math.max(14,Math.min(aw,ah*2)*0.03);k=Math.min((aw-2*fr)/W,(ah-2*fr)/H);w=W*k+2*fr;h=H*k+2*fr;sw=w;sh=h}
  else{const cw=$('colA').clientWidth;rot=cw<600&&innerHeight>innerWidth*1.2;
   if(rot){sw=Math.min(cw,(innerHeight*0.5)/2.05);h=sw;fr=Math.max(16,h*0.07);k=(h-2*fr)/H;w=W*k+2*fr;sh=w}
-  else{w=Math.min(cw,Math.max(300,innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb'))||0))*0.46*2.05);fr=Math.max(16,w*0.04); /* v1.37: 가로로 쌓일 때도 당구대 높이 ≤ 보이는 높이의 약 46% */k=(w-2*fr)/W;h=H*k+2*fr;sw=w;sh=h}}
- $('colA').classList.toggle('stk',!land&&sh<innerHeight*0.62); // 당구대가 화면의 62%보다 작을 때만 위에 고정
+  else{w=Math.min(cw,Math.max(300,Math.min(visH(),innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb'))||0)))*0.6*2.05);fr=Math.max(16,w*0.04); /* v1.39: 쌓일 때 당구대 높이 ≤ 보이는 높이의 약 60% */k=(w-2*fr)/W;h=H*k+2*fr;sw=w;sh=h}}
+ $('colA').classList.toggle('stk',!land&&sh<visH()*0.72); // 당구대가 화면의 62%보다 작을 때만 위에 고정
  cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';placeFl(sw,sh,fr);
  geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);
 }
