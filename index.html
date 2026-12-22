@@ -31,6 +31,21 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 #home{position:fixed;inset:0;z-index:60;background:#101214;display:flex;align-items:center;justify-content:center}#home[hidden]{display:none}#homeTbl{position:absolute;inset:0;margin:auto}
 #home .hm{position:relative;text-align:center;color:#fff;padding:14px}#home h1{margin:0 0 2px;font-size:clamp(22px,4vw,34px);text-shadow:0 2px 8px rgba(0,0,0,.6)}#home p{margin:0 0 14px;opacity:.85}
 #home .hb{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#home .hb button{min-width:150px;min-height:84px;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,24,.72);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}#home .hb b{font-size:20px}#home .hb span{font-size:13px;opacity:.8}@media (max-width:520px){#home .hb{flex-direction:column;align-items:center}#home .hb button{width:min(230px,70vw);min-height:72px}}
+/* v1.47 첫 화면 꾸미기: 색 + 앱을 처음 열 때만 차례로 나타남(누르기는 바로 가능) */
+#home{background:radial-gradient(120% 90% at 15% 10%,#3a1c5c 0%,transparent 55%),radial-gradient(110% 90% at 90% 90%,#0d4a4a 0%,transparent 55%),linear-gradient(135deg,#14121f,#0b1622)}
+#home h1{background:linear-gradient(90deg,#ffd84d,#ff7a59,#ff4fa3,#7ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+#home .hb button.c1{border-color:#ffd84d;box-shadow:0 4px 16px rgba(255,216,77,.25)}#home .hb button.c1 b{color:#ffe27a}
+#home .hb button.c2{border-color:#ff5a4f;box-shadow:0 4px 16px rgba(255,90,79,.28)}#home .hb button.c2 b{color:#ff8a80}
+#home .hb button.c3{border-color:#7ad7ff;box-shadow:0 4px 16px rgba(122,215,255,.22)}#home .hb button.c3 b{color:#a8e6ff}
+#home .cred{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:15px;font-weight:700;letter-spacing:.08em;color:#ffe8b0;opacity:0;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+@keyframes hmIn{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes hmTbl{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes hmCred{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+#home.intro #homeTbl{animation:hmTbl .35s ease-out both}
+#home.intro h1{animation:hmIn .3s ease-out .1s both}#home.intro p{animation:hmIn .3s ease-out .2s both}
+#home.intro .hb button{animation:hmIn .28s cubic-bezier(.2,.9,.3,1.2) both}#home.intro .hb button:nth-child(1){animation-delay:.3s}#home.intro .hb button:nth-child(2){animation-delay:.42s}#home.intro .hb button:nth-child(3){animation-delay:.54s}
+#home.intro .cred{animation:hmCred 2.6s ease-in-out .85s both}
+@media (prefers-reduced-motion:reduce){#home.intro *{animation:none!important}}
 #home .hb button:hover,#home .hb button:focus-visible{border-color:#ffd84d;background:rgba(40,40,20,.8)}
 .fl{position:absolute;touch-action:none;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
 .fl.fs{min-height:34px;min-width:34px;padding:0 8px;font-size:16px;background:rgba(20,24,32,.7);border-color:rgba(255,255,255,.4)}
@@ -137,7 +152,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 </style>
 </head>
 <body>
-<div id="home" hidden><canvas id="homeTbl" aria-hidden="true"></canvas><div class="hm"><h1>3쿠션 해법 연습</h1><p>무엇을 할까요?</p><div class="hb"><button data-m="free"><b>자유 해법</b><span>공을 놓고 해법 찾기</span></button><button data-m="game"><b>실전 게임</b><span id="homeG">혼자 또는 둘이 치기</span></button><button data-m="sys"><b>시스템 연습</b><span>만드는 중 · 파이브 앤 하프 등</span></button></div></div></div>
+<div id="home" hidden><canvas id="homeTbl" aria-hidden="true"></canvas><div class="hm"><h1>3쿠션 해법 연습</h1><p>무엇을 할까요?</p><div class="hb"><button data-m="free" class="c1"><b>자유 해법</b><span>공을 놓고 해법 찾기</span></button><button data-m="game" class="c2"><b>실전 게임</b><span id="homeG">혼자 또는 둘이 치기</span></button><button data-m="sys" class="c3"><b>시스템 연습</b><span>만드는 중 · 파이브 앤 하프 등</span></button></div><div class="cred" aria-hidden="true">제작 : 이철성</div></div></div>
 <div class="app">
 <div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fHome" aria-label="처음 화면 (세 가지 고르기)">🏠</button><button class="fl fs" id="fSnd" aria-label="공 소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>공·쿠션 소리 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
 
@@ -504,12 +519,13 @@ function random(){
 function clearSol(){stopAnim();sols=[];sel=-1;show();setSolveLabel();$('msg').textContent='공을 끌어 옮길 수 있습니다. 준비되면 ‘해법 찾기’를 누르세요.'}
 function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=(geo.sw||999)<260?(sols.length?'굴리기':'해법'):$('solve').textContent}
 // v1.40: 첫 화면 — 빈 당구대 + 세 가지 고르기
-function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;const g=st.game;$('homeG').textContent=g&&g.balls&&(g.score||g.inning>1||(g.hist&&g.hist.length))?'저장된 판 이어하기':'혼자 또는 둘이 치기';
+let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;if(homeIntro){homeIntro=false;h.classList.add('intro');setTimeout(()=>h.classList.remove('intro'),4000)}const g=st.game;$('homeG').textContent=g&&g.balls&&(g.score||g.inning>1||(g.hist&&g.hist.length))?'저장된 판 이어하기':'혼자 또는 둘이 치기';
  const vw=innerWidth,vh=innerHeight>innerWidth?Math.min(innerHeight,Math.max(screen.width,screen.height)):visH(),port=vh>vw*1.15,L=Math.min(port?vh*0.92:vw*0.94,(port?vw:vh)*0.94*2-0),Sh=L/2,d=devicePixelRatio||1,cw=port?Sh:L,ch=port?L:Sh;
  c.width=Math.round(cw*d);c.height=Math.round(ch*d);c.style.width=cw+'px';c.style.height=ch+'px';const g2=c.getContext('2d');g2.scale(d,d);if(port){g2.translate(cw,0);g2.rotate(Math.PI/2)}
  const fr=Math.max(14,L*0.035),rr=(x,y,w,h,r)=>{g2.beginPath();g2.roundRect?g2.roundRect(x,y,w,h,r):g2.rect(x,y,w,h)};
  rr(0,0,L,Sh,14);g2.fillStyle='#4a2f1d';g2.fill();rr(fr*0.55,fr*0.55,L-fr*1.1,Sh-fr*1.1,4);g2.fillStyle='#1f4fa8';g2.fill();g2.fillStyle='#2a63c9';g2.fillRect(fr,fr,L-2*fr,Sh-2*fr);
- g2.fillStyle='#f3ead8';for(let i=1;i<8;i++){const x=fr+(L-2*fr)*i/8;[fr*0.3,Sh-fr*0.3].forEach(y=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}for(let i=1;i<4;i++){const y=fr+(Sh-2*fr)*i/4;[fr*0.3,L-fr*0.3].forEach(x=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}}
+ g2.fillStyle='#f3ead8';for(let i=1;i<8;i++){const x=fr+(L-2*fr)*i/8;[fr*0.3,Sh-fr*0.3].forEach(y=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}for(let i=1;i<4;i++){const y=fr+(Sh-2*fr)*i/4;[fr*0.3,L-fr*0.3].forEach(x=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}
+ {const br=Math.max(6,Sh*0.035);[[0.06,0.22,COL.w],[0.94,0.78,COL.y],[0.93,0.2,COL.r]].forEach(([u,v,col])=>drawBall(g2,fr+(L-2*fr)*u,fr+(Sh-2*fr)*v,br,col))}}
 $('home').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;$('home').hidden=true;setMode(b.dataset.m)});
 // v1.38: 당구대 오른쪽 아래 떠 있는 '해법 찾기', 오른쪽 위 소리 단추(실전 게임과 같은 설정을 씀)
 // v1.40: 두 단추는 끌어서 옮길 수 있고(자리 기억, 당구대 안 비율), 공이 단추 밑에 오면 공에서 가장 먼 빈 구석으로 잠깐 비켜남
