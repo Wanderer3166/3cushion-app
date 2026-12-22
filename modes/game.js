@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.31',APP_DATE='2026-12-21';
+const APP_VER='1.32',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -45,7 +45,7 @@ const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]
 function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
 function newGame(keep=true){
  const o=G;G=g0();
- if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','bpHide','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','bpHide','miniPos','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
  if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
  G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
  trail=null;G.undo=[];st.game=G;save();
@@ -214,10 +214,11 @@ const css=`
 #gUI .shsel[hidden]{display:none}#gUI .shsel button{min-height:44px;min-width:120px;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 10px;line-height:1.2}#gUI .shsel button small{font-size:12px;font-weight:500;opacity:.85}#gUI .shsel button[aria-checked=true]{background:rgba(95,216,238,.35);border-color:#5fd8ee}
 #gUI .bpop .bh{font-size:13px;font-weight:700;color:#9fe8f5;text-align:center}#gUI .bpop .bh:empty{display:none}
 #gUI .bpop .rz.bz{width:22px;height:22px;font-size:13px;padding:2px;opacity:.7;transform:none!important}
+#gUI .bmini{position:absolute;z-index:3;pointer-events:auto;min-height:30px;padding:0 10px;font-size:13px;font-weight:700;border-radius:15px;background:rgba(20,24,32,.72);border:1px solid rgba(255,216,77,.7);color:#ffd84d}#gUI .bmini[hidden]{display:none}
 /* v1.31 사용자 요청: 두께 공·당점 공 따로, 전환 단추 대신 작은 삼각형, 창 닫기 ✕ */
 #gUI .bpop .bg{position:relative}#gUI .bpop .bx{position:absolute;right:2px;top:50%;transform:translateY(-50%);min-width:26px;min-height:22px;height:22px;padding:0 6px;font-size:13px;line-height:1;letter-spacing:0;border-radius:8px;background:rgba(0,0,0,.25)}
 #gUI .bpop .bt{display:flex;justify-content:space-between;align-self:stretch;gap:4px}#gUI .bpop .bc{display:flex;align-items:center;justify-content:center;gap:2px}#gUI .bpop .bct,#gUI .bpop .bcp{flex:0 1 auto}
-#gUI .bpop .bt span{opacity:1!important;text-decoration:none!important}#gUI .bpop .bc>span{min-width:0;white-space:normal!important;text-align:center;word-break:keep-all}#gUI .bpop .bt{font-size:11px!important;letter-spacing:-.3px;gap:2px!important}#gUI .bpop .bc{gap:1px!important}#gUI .bpop .tri{min-width:16px;width:16px;flex:none;min-height:20px;height:20px;padding:0;font-size:9px;line-height:1;border-radius:6px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#ffd84d}
+#gUI .bpop .bt span{opacity:1!important;text-decoration:none!important}#gUI .bpop .bc>span{min-width:0;white-space:normal!important;text-align:center;word-break:keep-all}#gUI .bpop .bt{font-size:11px!important;letter-spacing:-.3px;gap:2px!important}#gUI .bpop .bc{gap:1px!important}#gUI .bpop .tri{min-width:28px;width:28px;flex:none;min-height:28px;height:28px;padding:0;font-size:14px;line-height:1;border-radius:7px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#ffd84d}
 /* v1.28 사용자 요청: 공 창 글자·단추 작게, 안내 글은 왼쪽 기둥, 기둥 간격 넓게, 세기 막대 길게, 크기 손잡이 작게 */
 #gUI .bpop .bt{font-size:12px;line-height:1.25}#gUI .bpop .bg{height:20px;font-size:14px;margin:-3px -5px 1px}
 #gUI .bpop .bsw button{min-width:40px;min-height:24px;font-size:12px;padding:0 7px}#gUI .bpop .bm{display:none}#gUI .bpop .bh{font-size:11px}
@@ -274,7 +275,7 @@ function mount(){
    <div class="sec" id="sTp"><h4 title="공 그림을 누르거나 끌기">당점</h4><canvas id="pTip" role="img" aria-label="당점 그림"></canvas><div class="big" id="pTipT"></div>
     <div class="k"><button id="pCk-" aria-label="당점 시계 반대 방향으로 반 시">↺</button><button id="pCk+" aria-label="당점 시계 방향으로 반 시">↻</button><button id="pTp-" aria-label="당점 반 팁 안쪽으로">팁−</button><button id="pTp+" aria-label="당점 반 팁 바깥으로">팁+</button></div></div>
    <div class="sec ss" id="sPw" style="justify-content:center"><h4 id="pPwT">세기</h4><input type="range" id="pPw" min="1" max="10" step="1" aria-label="세기"><button class="shb" id="pShot" aria-haspopup="true" aria-label="샷 종류 고르기">일반</button><button class="shoot" id="pShoot">치기</button></div>
-  </div><span class="rz" id="pRz" role="button" aria-label="모서리를 끌어 크기 바꾸기">◢</span></div><div class="pop" id="gPop2" hidden role="group" aria-label="당점·세기"><div class="pb" id="pBody2"></div></div><div class="pop bpop" id="gBall" hidden role="group" aria-label="두께·당점"><div class="bg" id="bGrip" role="button" aria-label="끌어서 창 옮기기">⠿<button class="bx" id="bX" aria-label="두께·당점 창 닫기">✕</button></div><canvas id="pBall" role="img" aria-label="왼쪽 두께 공, 오른쪽 당점 공"></canvas><div class="bt" id="pBallT"><span class="bc bct"><button class="tri" id="bThL" aria-label="두께 왼쪽으로 1/16">◀</button><span id="pBallT1"></span><button class="tri" id="bThR" aria-label="두께 오른쪽으로 1/16">▶</button></span><span class="bc bcp"><button class="tri" id="bTpL" aria-label="당점 시계 반대 방향 반 시">◀</button><span id="pBallT2"></span><button class="tri" id="bTpR" aria-label="당점 시계 방향 반 시">▶</button></span></div><div class="bm" id="pBallM" aria-live="polite"></div><div class="bh" id="pBallH"></div><span class="rz bz" id="bRz" role="button" aria-label="끌어서 크기 바꾸기">◢</span></div>`;
+  </div><span class="rz" id="pRz" role="button" aria-label="모서리를 끌어 크기 바꾸기">◢</span></div><div class="pop" id="gPop2" hidden role="group" aria-label="당점·세기"><div class="pb" id="pBody2"></div></div><div class="pop bpop" id="gBall" hidden role="group" aria-label="두께·당점"><div class="bg" id="bGrip" role="button" aria-label="끌어서 창 옮기기">⠿<button class="bx" id="bX" aria-label="두께·당점 창 닫기">✕</button></div><canvas id="pBall" role="img" aria-label="왼쪽 두께 공, 오른쪽 당점 공"></canvas><div class="bt" id="pBallT"><span class="bc bct"><button class="tri" id="bThL" aria-label="두께 왼쪽으로 1/16">◀</button><span id="pBallT1"></span><button class="tri" id="bThR" aria-label="두께 오른쪽으로 1/16">▶</button></span><span class="bc bcp"><button class="tri" id="bTpL" aria-label="당점 시계 반대 방향 반 시">◀</button><span id="pBallT2"></span><button class="tri" id="bTpR" aria-label="당점 시계 방향 반 시">▶</button></span></div><div class="bm" id="pBallM" aria-live="polite"></div><div class="bh" id="pBallH"></div><span class="rz bz" id="bRz" role="button" aria-label="끌어서 크기 바꾸기">◢</span></div><button class="bmini" id="bMini" hidden aria-label="두께·당점 창 다시 열기">◎ 두께·당점</button>`;
  const q=i=>ui.querySelector('#'+i);
  q('gShoot').onclick=shoot;q('gUndo').onclick=undo;q('gLock').onclick=toggleLock;q('gFs').onclick=toggleFs;
  q('gMenu').onclick=()=>openSheet(true);
@@ -312,8 +313,8 @@ function mount(){
    bpMode=e.offsetX<g.split?'th':'tip';c.setPointerCapture(e.pointerId);act(e)}); // v1.31: 왼쪽 두께 공, 오른쪽 당점 공 — 누른 공만 바뀜(사용자 요청)
   q('bThL').onclick=()=>th16(-1);q('bThR').onclick=()=>th16(1);
   const clk=d=>{if(!G.tip)return;G.clk=((G.clk+d)%12+12)%12;tipFromClock();G.shot=undefined;refresh();render();save()};q('bTpL').onclick=()=>clk(-0.5);q('bTpR').onclick=()=>clk(0.5);
-  q('bX').onclick=e=>{e.stopPropagation();G.bpHide=true;el.hidden=true;refresh();save()};q('bX').addEventListener('pointerdown',e=>e.stopPropagation(),true);
-  q('pBO').onclick=()=>{G.bpHide=false;el.hidden=false;sizeBP();bpKey='';refresh();render();save()};
+  q('bX').onclick=e=>{e.stopPropagation();G.bpHide=true;G.miniPos={x:el.offsetLeft,y:el.offsetTop};el.hidden=true;refresh();{const m=q('bMini');m.hidden=false;m.style.left=Math.round(Math.max(0,Math.min(ui.clientWidth-m.offsetWidth,G.miniPos.x)))+'px';m.style.top=Math.round(Math.max(0,G.miniPos.y))+'px'}save()};q('bX').addEventListener('pointerdown',e=>e.stopPropagation(),true);
+  const reopen=()=>{G.bpHide=false;el.hidden=false;q('bMini').hidden=true;sizeBP();bpKey='';refresh();render();save()};q('pBO').onclick=reopen;q('bMini').onclick=e=>{e.stopPropagation();reopen()};q('bMini').addEventListener('pointerdown',e=>e.stopPropagation(),true);
   c.addEventListener('pointermove',e=>{if(e.buttons&&bpMode&&!pz)act(e)});
   const cend=()=>{if(bpMode){bpMode=null;save()}};c.addEventListener('pointerup',cend);c.addEventListener('pointercancel',cend);
   el.addEventListener('pointerdown',e=>{pts.set(e.pointerId,toApp(e));if(pts.size===2){const[a,b]=[...pts.values()];pz={d0:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),s0:G.bpSc||1};bpMode=null;dg=null;popPinch=true;return}
@@ -506,7 +507,7 @@ function drawPop(){
  g.strokeStyle='#ffcf4a';g.beginPath();g.moveTo(cx+off,cy-r-6);g.lineTo(cx+off,cy+r+6);g.stroke();
  q('pThT').textContent=G.free!=null?'직접 겨냥':(G.aim.th===16?'정면':`${G.aim.dir<0?'왼쪽':'오른쪽'} ${thName(G.aim.th)}`)+(G.aim.fine?` ${G.aim.fine>0?'+':''}${G.aim.fine}°`:'');
  drawTipBall(q('pTip'),COL[CUE()],G.sd,G.vn);q('pTipT').textContent=tipTxt();
- q('pBO').hidden=!G.bpHide;q('pPw').value=G.pw;q('pPwT').textContent=PM()&&dock&&dock.mode==='side'?`${G.pw}`:`세기 ${G.pw}`;drawBP();q('pSc').innerHTML=ui.querySelector('#gSc').innerHTML.replace(/<small>/,'<small>');{const u=ui.querySelector('#gUndo'),pu=q('pUndo');pu.disabled=u.disabled;pu.textContent=u.textContent}
+ q('pBO').hidden=!G.bpHide;{const m=ui.querySelector('#bMini');m.hidden=!G.bpHide||!!G.oldBars;if(!m.hidden){const mp=G.miniPos||{x:cv.offsetLeft+geo.fr+6,y:cv.offsetTop+geo.fr+6};m.style.left=Math.round(Math.max(0,Math.min(ui.clientWidth-m.offsetWidth,mp.x)))+'px';m.style.top=Math.round(Math.max(0,Math.min(ui.clientHeight-m.offsetHeight,mp.y)))+'px'}}q('pPw').value=G.pw;q('pPwT').textContent=PM()&&dock&&dock.mode==='side'?`${G.pw}`:`세기 ${G.pw}`;drawBP();q('pSc').innerHTML=ui.querySelector('#gSc').innerHTML.replace(/<small>/,'<small>');{const u=ui.querySelector('#gUndo'),pu=q('pUndo');pu.disabled=u.disabled;pu.textContent=u.textContent}
  q('pShoot').disabled=!!anim;q('pShoot').textContent=G.done?'새 게임':'치기';{const sh=SHOT(),b=q('pShot');b.textContent=sh.nm;b.classList.toggle('on',sh!==SHOTS.n)}
  {const o=OTH();q('pOy').querySelector('.dot').style.background=o==='w'?'#fff':'#f6c21b';q('pOy').setAttribute('aria-pressed',G.free==null&&G.aim.ob===o);q('pOr').setAttribute('aria-pressed',G.free==null&&G.aim.ob==='r')}
 }
