@@ -143,7 +143,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 
 <div class="strip">
  <div class="sv" id="freeS">
-  <div class="box"><h4>두께 (수구 시점)</h4><canvas id="thk" width="216" height="150" role="img" aria-label="두께"></canvas><div id="thkTxt">–</div><div id="thkSub">&nbsp;</div></div>
+  <div class="box"><h4 id="thkH">두께 (수구 시점)</h4><canvas id="thk" width="216" height="150" role="img" aria-label="두께"></canvas><div id="thkTxt">–</div><div id="thkSub">&nbsp;</div></div>
   <div class="box grow"><h4>해법</h4><div id="pick"></div></div>
   <div class="box"><h4>세기 · 당점</h4><div class="pw"><div class="bars" id="bars"><i></i><i></i><i></i><i></i></div><div><div id="pwTxt">–</div><div id="pwSub" style="font-size:13px;color:var(--mute)">&nbsp;</div></div><div class="pwTip" id="pwTip"></div></div><button class="play" id="play">재생</button></div>
  </div>
@@ -334,7 +334,7 @@ function succRate(k,A,seed){let a=seed>>>0||1;const rnd=()=>{a=(a+0x6D2B79F5)>>>
  return Math.round(ok/MCN*100)}
 /* 샷 종류: 실전 게임 SHOTS와 같은 기준(당점 높이+세기). 세기 4단계 ≈ 실전 게임 세기 3·4.6·6·7.2 */
 const SPK=['끌어치기','밀어치기','롱 팔로우','스핀샷'],PWEQ=['3','4.5','6','7'];
-function shotKind(k){const v=VLV[k.vt],a=Math.abs(k.sd);if(v<=-1)return'끌어치기';if(v>=3&&k.sp<=1)return'밀어치기';if(v>=2&&k.sp>=2)return'롱 팔로우';if(v===1&&k.sp<=1)return'숏 팔로우';if(a>=3&&v===0)return'스핀샷';return'일반'}
+function shotKind(k){const v=VLV[k.vt],a=Math.abs(k.sd),f=k.f&&k.f.info;/* v1.46 사용자 기준: 스핀샷 = 적구 먼저·절반 이상 두께·4시/8시 하단 옆 당점 */if(f&&!f.cushBefore&&Math.abs(f.cut)<=0.5&&a>=2&&v<=-1&&v>=-2)return'스핀샷';if(v<=-1)return'끌어치기';if(v>=3&&k.sp<=1)return'밀어치기';if(v>=2&&k.sp>=2)return'롱 팔로우';if(v===1&&k.sp<=1)return'숏 팔로우';return'일반'}
 const prLv=p=>p>=40?'쉬움':p>=15?'보통':'어려움';
 function done2(out){
  sols=out;busy=false;
@@ -383,10 +383,18 @@ function stroke(k){
  return base+(k.sp>=3?', 빠르게':k.sp===0?', 부드럽게 굴리듯':'');
 }
 function drawThick(k){
- const c=$('thk'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ const c=$('thk'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);$('thkH').textContent='두께 (수구 시점)';
  const r=44,cx=c.width/2,cy=c.height/2+4;
  if(!k){drawBall(g,cx,cy,r,'#888888',{alpha:.35});$('thkTxt').textContent='–';$('thkSub').innerHTML='&nbsp;';return}
  const ob=obsNow()[k.f.first].id,cut=k.f.info.cut,off=-cut*2*r;
+ $('thkH').textContent=k.f.info.cushBefore?'겨냥 (빈쿠션 첫 쿠션)':'두께 (수구 시점)';
+ if(k.f.info.cushBefore){/* v1.46: 빈쿠션은 두께 대신 첫 쿠션 겨냥 지점 (당구대와 같은 방향으로 그림) */const cb=st.balls[st.cue],dx=Math.cos(k.ang),dy=Math.sin(k.ang),rot=!!geo.rot,Lg=Math.min(rot?c.height-18:c.width-24,(rot?c.width-24:c.height-18)*2),Sg=Lg/2,tw=rot?Sg:Lg,th=rot?Lg:Sg,ox=(c.width-tw)/2,oy=(c.height-th)/2;
+  const P=(x,y)=>rot?[ox+(1-y/H)*tw,oy+x/W*th]:[ox+x/W*tw,oy+y/H*th],dot=(x,y,r,col)=>{const[a,b]=P(x,y);g.fillStyle=col;g.beginPath();g.arc(a,b,r,0,7);g.fill()};
+  g.fillStyle='#2a63c9';g.fillRect(ox,oy,tw,th);g.strokeStyle='#5a3a22';g.lineWidth=5;g.strokeRect(ox-2.5,oy-2.5,tw+5,th+5);
+  let t=1e12;if(dx>1e-9)t=Math.min(t,(W-R-cb.x)/dx);if(dx<-1e-9)t=Math.min(t,(R-cb.x)/dx);if(dy>1e-9)t=Math.min(t,(H-R-cb.y)/dy);if(dy<-1e-9)t=Math.min(t,(R-cb.y)/dy);
+  const hx=cb.x+dx*t,hy=cb.y+dy*t;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(...P(cb.x,cb.y));g.lineTo(...P(hx,hy));g.stroke();
+  ['w','y','r'].forEach(id=>{const b=st.balls[id];dot(b.x,b.y,3.5,COL[id])});dot(hx,hy,5,'#ffcf4a');
+  $('thkTxt').textContent=diamond(cb.x,cb.y,dx,dy);$('thkSub').textContent=`쿠션 뒤 ${NM[ob]} ${thickName(cut)} 두께 (참고)`;c.setAttribute('aria-label','빈쿠션 첫 쿠션 겨냥 '+$('thkTxt').textContent);return}
  drawBall(g,cx-off/2,cy,r,COL[ob]);
  drawBall(g,cx+off/2,cy,r,COL[st.cue],{alpha:.55,shadow:false});
  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.5;g.setLineDash([4,3]);g.beginPath();g.arc(cx+off/2,cy,r,0,7);g.stroke();g.setLineDash([]);
