@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.34',APP_DATE='2026-12-21';
+const APP_VER='1.35',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -81,8 +81,8 @@ function ac(){
  if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
   NB=AC.createBuffer(1,Math.floor(AC.sampleRate*0.3),AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   // 잔향(넓은 실내): 0.9초 지수 감쇠 잡음, 높은 소리는 더 빨리 사라지게
-  const L=Math.floor(AC.sampleRate*0.9),ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const e=Math.exp(-i/(AC.sampleRate*0.18));lp+=(Math.random()*2-1-lp)*(0.5-0.4*i/L);x[i]=lp*e}}
-  const cv2=AC.createConvolver();cv2.buffer=ir;const wet=AC.createGain();wet.gain.value=0.22;BUS=AC.createGain();BUS.connect(AC.destination);BUS.connect(cv2).connect(wet).connect(AC.destination);
+  const L=Math.floor(AC.sampleRate*1.3),ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const e=Math.exp(-i/(AC.sampleRate*0.26));lp+=(Math.random()*2-1-lp)*(0.5-0.4*i/L);x[i]=lp*e}}
+  const cv2=AC.createConvolver();cv2.buffer=ir;const wet=AC.createGain();wet.gain.value=0.42;BUS=AC.createGain();BUS.connect(AC.destination);BUS.connect(cv2).connect(wet).connect(AC.destination);
   document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()})}
  if(AC.state==='suspended'&&!document.hidden)AC.resume();return AC;
 }
@@ -99,16 +99,16 @@ function snd(k,v){
  const vol=(G&&G.vol!=null?G.vol:70)/100;if(vol<=0)return;const a=ac();if(!a)return;const t=a.currentTime;
  if(lastSnd[k]&&t-lastSnd[k]<0.012)return;lastSnd[k]=t;const rnd=x=>x*(0.94+Math.random()*0.12);
  if(k==='b'){const s=Math.max(0.04,Math.min(1,v/3200)),amp=s**0.6*vol;          // 공끼리: 밝고 짧은 '딱'
-  burst(a,t,amp*0.9,'highpass',rnd(2600+2200*s),0.7,0.012+0.01*s);               // 딱 하는 순간
-  burst(a,t,amp*0.55,'bandpass',rnd(4200),2.5,0.03);
-  tone(a,t,amp*0.32,rnd(5300),0.035,'sine',0.98);tone(a,t,amp*0.22,rnd(7600),0.025,'sine',0.98);tone(a,t,amp*0.14,rnd(3100),0.045,'sine',0.97);
-  tone(a,t,amp*0.18,rnd(1250),0.018,'triangle',0.9)}                               // 몸통 조금
+  // v1.35 사용자: 너무 날카로움 → 4kHz 이상은 줄이고 2~3kHz '딱' + 1kHz대 몸통을 키움
+  burst(a,t,amp*0.75,'bandpass',rnd(2200+900*s),1.2,0.014+0.008*s);              // 딱 하는 순간
+  tone(a,t,amp*0.26,rnd(2900),0.03,'sine',0.98);tone(a,t,amp*0.08,rnd(4700),0.016,'sine',0.98);
+  tone(a,t,amp*0.3,rnd(1450),0.028,'triangle',0.93);tone(a,t,amp*0.16,rnd(820),0.03,'sine',0.9)} // 몸통
  else if(k==='c'){const s=Math.max(0.03,Math.min(1,v/3000)),amp=s**0.75*vol*0.6;  // 쿠션: 고무에 먹히는 '퉁' + 레일 나무 울림 조금
   burst(a,t,amp,'lowpass',380+300*s,0.8,0.09);tone(a,t,amp*0.7,rnd(120),0.12,'sine',0.8);burst(a,t,amp*0.25,'bandpass',rnd(1600),3,0.035)}
  else if(k==='q'){const amp=(0.25+v*0.6)*vol*0.7;                                  // 큐 가죽 팁이 공을 칠 때 '톡'
   burst(a,t,amp*0.8,'bandpass',rnd(2200),1.6,0.018);tone(a,t,amp*0.3,rnd(3400),0.02,'sine',0.97);burst(a,t,amp*0.35,'lowpass',500,0.7,0.04)}
 }
-// ===== 배경 음악(v1.34 사용자 요청, 은은하게): 합성 피아노·패드로 느린 코드 진행을 계속 만들어 냄. 메뉴에서 끔/조용히/보통
+// ===== 배경 음악(v1.34 사용자 요청, 은은하게; v1.35 피아노만): 합성 피아노로 느린 코드 진행을 계속 만들어 냄. 메뉴에서 끔/조용히/보통
 const BGM={on:false,t:0,i:0,tm:0};
 const CH=[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62],[50,53,57,60],[55,59,62,67]]; // Am7 Fmaj7 G7 Em7 Dm7 G
 const mf=n=>440*2**((n-69)/12);
@@ -118,9 +118,8 @@ function bgmOn(){const lv=G&&G.bgm||0;if(!lv){bgmOff();return}const a=ac();if(!a
  if(BGM.on)return;BGM.on=true;BGM.t=a.currentTime+0.2;BGM.i=0;const step=()=>{if(!BGM.on)return;const a2=AC;while(BGM.t<a2.currentTime+1.5){bgmBar(a2,BGM.t,BGM.i++);BGM.t+=4.8}BGM.tm=setTimeout(step,700)};step()}
 function bgmOff(){BGM.on=false;clearTimeout(BGM.tm);if(MUS&&AC)MUS.gain.setTargetAtTime(0,AC.currentTime,0.3)}
 function bgmBar(a,t,i){const c=CH[i%CH.length];
- c.forEach((n,j)=>{const o=a.createOscillator();o.type=j?'sine':'triangle';o.frequency.value=mf(n-12);const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.18,t+1.4);g.gain.linearRampToValueAtTime(0.0001,t+5.4);o.connect(g).connect(MUS);o.start(t);o.stop(t+5.5)}); // 패드
- const sc=[0,2,3,5,7,9,10].map(x=>x+69),pat=[0,1.2,2.4,3.0,3.6];pat.forEach((dt,j)=>{if(Math.random()<0.35)return;const n=c[(j+i)%4]+12+(Math.random()<0.3?12:0);const tt=t+dt+Math.random()*0.05;
-  [1,2,3].forEach((h,k)=>{const o=a.createOscillator();o.type='sine';o.frequency.value=mf(n)*h;const g=a.createGain();g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime([0.22,0.06,0.025][k],tt+0.008);g.gain.exponentialRampToValueAtTime(0.0001,tt+1.8/h);o.connect(g).connect(MUS);o.start(tt);o.stop(tt+1.9)})})} // 피아노 비슷한 소리
+ const pat=[[0,c[0]],[0.02,c[1]],[0.6,c[2]],[1.2,c[3]+12],[2.4,c[1]+12],[3.0,c[2]],[3.6,c[3]+12]];pat.forEach(([dt,n0],j)=>{if(j>2&&Math.random()<0.3)return;const n=n0+(j>2&&Math.random()<0.25?12:0);const tt=t+dt+Math.random()*0.05;
+  [1,2,3].forEach((h,k)=>{const o=a.createOscillator();o.type='sine';o.frequency.value=mf(n)*h;const g=a.createGain();g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime([0.2,0.05,0.02][k]*(n<55?0.8:1),tt+0.006);g.gain.exponentialRampToValueAtTime(0.0001,tt+2.6/h);o.connect(g).connect(MUS);o.start(tt);o.stop(tt+2.7)})})} // 피아노 비슷한 소리
 
 // ===== 조작 막대 (당구대 밖 여백에 나눠 배치, 손잡이로 끌어 옮기기) =====
 // 막대 3개: 상태(점수·전체화면·회전고정·되돌리기·메뉴) / 겨냥(먼저 맞힐 공·두께·미세) / 치기(당점·세기·치기)
