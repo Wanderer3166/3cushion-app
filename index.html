@@ -33,18 +33,18 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 #home .hb{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#home .hb button{min-width:150px;min-height:84px;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,24,.72);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}#home .hb b{font-size:20px}#home .hb span{font-size:13px;opacity:.8}@media (max-width:520px){#home .hb{flex-direction:column;align-items:center}#home .hb button{width:min(230px,70vw);min-height:72px}}
 /* v1.47 첫 화면 꾸미기: 색 + 앱을 처음 열 때만 차례로 나타남(누르기는 바로 가능) */
 #home{background:radial-gradient(120% 90% at 15% 10%,#3a1c5c 0%,transparent 55%),radial-gradient(110% 90% at 90% 90%,#0d4a4a 0%,transparent 55%),linear-gradient(135deg,#14121f,#0b1622)}
-#home h1{background:linear-gradient(90deg,#ffd84d,#ff7a59,#ff4fa3,#7ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+#home h1{color:#fff;font-weight:900;text-shadow:0 0 2px #000,0 2px 0 #b8860b,0 3px 10px rgba(0,0,0,.85),0 0 18px rgba(255,216,77,.55)}
 #home .hb button.c1{border-color:#ffd84d;box-shadow:0 4px 16px rgba(255,216,77,.25)}#home .hb button.c1 b{color:#ffe27a}
 #home .hb button.c2{border-color:#ff5a4f;box-shadow:0 4px 16px rgba(255,90,79,.28)}#home .hb button.c2 b{color:#ff8a80}
 #home .hb button.c3{border-color:#7ad7ff;box-shadow:0 4px 16px rgba(122,215,255,.22)}#home .hb button.c3 b{color:#a8e6ff}
-#home .cred{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:15px;font-weight:700;letter-spacing:.08em;color:#ffe8b0;opacity:0;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#home .cred{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:15px;font-weight:700;letter-spacing:.08em;color:#ffe8b0;opacity:1;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 @keyframes hmIn{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes hmTbl{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-@keyframes hmCred{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+@keyframes hmCred{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #home.intro #homeTbl{animation:hmTbl .35s ease-out both}
 #home.intro h1{animation:hmIn .3s ease-out .1s both}#home.intro p{animation:hmIn .3s ease-out .2s both}
 #home.intro .hb button{animation:hmIn .28s cubic-bezier(.2,.9,.3,1.2) both}#home.intro .hb button:nth-child(1){animation-delay:.3s}#home.intro .hb button:nth-child(2){animation-delay:.42s}#home.intro .hb button:nth-child(3){animation-delay:.54s}
-#home.intro .cred{animation:hmCred 2.6s ease-in-out .85s both}
+#home.intro .cred{animation:hmCred .5s ease-out .75s both}
 @media (prefers-reduced-motion:reduce){#home.intro *{animation:none!important}}
 #home .hb button:hover,#home .hb button:focus-visible{border-color:#ffd84d;background:rgba(40,40,20,.8)}
 .fl{position:absolute;touch-action:none;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
