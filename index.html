@@ -184,7 +184,7 @@ const cv=$('tbl'),ctx=cv.getContext('2d');
 let st={balls:{w:{x:700,y:900},y:{x:1500,y:500},r:{x:2200,y:1000}},cue:'w',A:130,mode:'free',sys:null,sd:{}};
 let sols=[],sel=-1,anim=null,busy=false,geo={},lastFrame=null,showLine=true,sysAnim=null;
 // v1.39: 넓은 배치 판단 — claude.ai 안에서는 앱 틀이 화면보다 길게 잡혀 '세로'로 판단되던 문제 → 실제 보이는 높이로 비교
-const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=/landscape/.test(so)||innerWidth>innerHeight,a=screen.width,b=screen.height;return Math.min(innerHeight,sl?Math.min(a,b):Math.max(a,b))};
+const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=(/landscape/.test(so)&&screen.width>=screen.height)||innerWidth>innerHeight,a=screen.width,b=screen.height;return Math.min(innerHeight,sl?Math.min(a,b):Math.max(a,b))};
 const LAND={get matches(){const iw=innerWidth,vh=visH(),side=Math.min(iw-20-Math.max(220,Math.min(300,iw*.3)),(vh-20)*2),stack=Math.min(iw-20,vh*0.6*2.05);return iw>=560&&iw>vh*1.05&&side>=stack} /* 오른쪽 메뉴 칸 배치가 당구대를 더 크게 보여 줄 때만 */};
 function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px');const w=LAND.matches;document.body.classList.toggle('wide',w);document.documentElement.classList.toggle('wide',w)}
 
