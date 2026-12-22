@@ -24,9 +24,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-o
 #colA{display:flex;justify-content:center;touch-action:none;position:relative}
 /* 실전 게임: 당구대만 화면 가득 */
 body.game{height:100dvh;overflow:hidden;background:#101214}
-.app.game{padding:0;gap:0;grid-template-columns:minmax(0,1fr)!important;height:100dvh}
+.app.game{padding:0;gap:0;grid-template-columns:minmax(0,1fr)!important;height:calc(100dvh - var(--pb,0px))}
 .app.game>.strip,.app.game>#colC{display:none}
-.app.game>#colA{height:100%;width:100%;box-sizing:border-box;align-items:center;justify-content:center}
+.app.game>#colA{height:calc(100dvh - var(--pb,0px))!important;width:100%;box-sizing:border-box;align-items:center;justify-content:center}
 #tbl{display:block;border-radius:12px;touch-action:none}
 .strip,.sv{display:flex;flex-direction:column;gap:10px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -180,6 +180,7 @@ const API={
 // ---- 당구대 ----
 function size(){
  const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
+ {const g=st.game||{},pb=g.padB!=null?g.padB:(window.top!==window&&matchMedia('(pointer:coarse)').matches?56:0);document.documentElement.style.setProperty('--pb',pb+'px')} // 아래 여백(v1.33: 폰 브라우저 안 아티팩트에서 아래 줄 잘림)
  if(st.mode==='game'){ // 화면에 꽉 차게: 가로/세로 중 당구대가 더 크게 나오는 방향
   const A=$('colA'),AW=A.offsetWidth||innerWidth,AH=A.offsetHeight||innerHeight;
   const ins=GAME.layout(AW,AH);A.style.padding=`${ins.t}px ${ins.r}px ${ins.b}px ${ins.l}px`; // 조작 막대 자리를 비우고 남은 곳에 당구대

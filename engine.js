@@ -7,7 +7,7 @@ const SPEEDS=[2400,3300,4300,5500],SPN=['약하게','중약','중간','강하게
 // 당점: 큐 끝이 닿는 위치 기준. 큐팁 지름 12mm.
 // v1.29(사용자 승인 "전부 물리로"): 3팁 = 미스큐 한계 0.5R(≈15.4mm) → 1팁 = 0.5R/3 ≈ 5.1mm. 이보다 바깥은 큐가 미끄러져 실제로 칠 수 없음.
 //  근거: Alciatore TP A.30(최대 당점 0.5R = 미스큐 한계). 예전 1팁 6~9mm 설정은 물리 한계를 넘어 무시함.
-const TIPD=12,MAXOFF=0.5*30.75;let TIPMM=MAXOFF/3;
+const TIPD=12,MAXOFF=0.5*30.75;let TIPMM=MAXOFF/3;const TIPVIS=0.8*30.75/3; // 그림용: 3팁 원을 공 반지름의 0.8에 그림(흔한 당점 그림 크기, 사용자 요청 12-22). 물리는 TIPMM
 function setTipMM(v){} // 예전 설정 호환용(무시)
 // 큐-공 충돌(Alciatore TP A.30): 같은 큐 속도에서 당점이 바깥일수록 공이 느림. mb 공 0.21kg, ms 큐 0.51kg(18oz), e 팁 반발 0.73(중간 경도 팁 실측 0.71~0.75)
 // 스쿼트(TP A.31): 옆 당점이면 수구가 반대쪽으로 비껴 출발. sq = 공 질량 / 큐 끝 유효 질량(일반 큐 약 20, 저스쿼트 약 40). 0이면 끔.
@@ -237,7 +237,7 @@ function drawBall(g,x,y,r,col,opt={}){
 }
 // 당점 그림: 실제 공 크기 대비 큐팁 위치. 링 = 1·2·3팁(6·12·18mm), 빨간 점 = 큐팁(지름 12mm)
 function drawTipBall(c,col,sd,vn){
- const g=c.getContext('2d'),S=c.width,r=S*.42,cx=S/2,cy=S/2,u=r*TIPMM/R;g.clearRect(0,0,S,S);
+ const g=c.getContext('2d'),S=c.width,r=S*.42,cx=S/2,cy=S/2,u=r*TIPVIS/R;g.clearRect(0,0,S,S);
  drawBall(g,cx,cy,r,col,{shadow:false});
  g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=2;
  for(let i=1;i<=3;i++){g.beginPath();g.arc(cx,cy,u*i,0,7);g.stroke()}

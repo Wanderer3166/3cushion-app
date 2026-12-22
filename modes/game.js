@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.32',APP_DATE='2026-12-21';
+const APP_VER='1.33',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -45,7 +45,7 @@ const snap=()=>JSON.parse(JSON.stringify(Object.fromEntries(SNAP.map(k=>[k,G[k]]
 function breakPos(side){return{w:{x:W/4,y:H/2+side*152.4},y:{x:W/4,y:H/2},r:{x:3*W/4,y:H/2}}}
 function newGame(keep=true){
  const o=G;G=g0();
- if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','bpHide','miniPos','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
+ if(o&&keep)['target','side','hist','preview','vol','vol0','barPos','lock','lockAng','autoFs','resume','slot','two','opT','popTap','popSc','popPos','oldBars','popHide','dkSc','bpSc','ballPos','bpTab','bpHide','miniPos','padB','shot','shotSig','cueSq'].forEach(k=>G[k]=o[k]);
  if(G.two){const me=o&&o.two?(o.turn==='y'&&o.p&&o.p.w?o.p.w.target:o.target):G.target;G.target=me||G.target;G.turn='w';G.p={y:{score:0,inning:1,run:0,high:0,target:G.opT||G.target}}}
  G.balls=breakPos(G.side);G.aim={ob:'r',th:8,dir:G.side>0?-1:1,fine:0};
  trail=null;G.undo=[];st.game=G;save();
@@ -308,7 +308,7 @@ function mount(){
   ['pointerup','pointercancel','lostpointercapture'].forEach(k=>pop.addEventListener(k,up,true))}
  {const el=q('gBall'),c=q('pBall'),pts=new Map();let dg=null,pz=null,rs=null; // 두께·당점 한 공 창
   const geom=()=>bpG(c.offsetWidth,c.offsetHeight);
-  const act=e=>{const g=geom();if(bpMode==='tip'){const u=g.rp*TIPMM/R;tipSet((e.offsetX-g.px)/u,-(e.offsetY-g.cy)/u)}else if(bpMode==='th'){setCut((e.offsetX-g.tx)/g.rt)}};
+  const act=e=>{const g=geom();if(bpMode==='tip'){const u=g.rp*TIPVIS/R;tipSet((e.offsetX-g.px)/u,-(e.offsetY-g.cy)/u)}else if(bpMode==='th'){setCut((e.offsetX-g.tx)/g.rt)}};
   c.addEventListener('pointerdown',e=>{if(pz)return;const g=geom();
    bpMode=e.offsetX<g.split?'th':'tip';c.setPointerCapture(e.pointerId);act(e)}); // v1.31: 왼쪽 두께 공, 오른쪽 당점 공 — 누른 공만 바뀜(사용자 요청)
   q('bThL').onclick=()=>th16(-1);q('bThR').onclick=()=>th16(1);
@@ -471,7 +471,7 @@ function sizeBP(){const c=ui.querySelector('#pBall'),r=bpR(),w=Math.round(5.6*r)
  c.style.width=w+'px';c.style.height=h+'px';c.width=Math.round(w*d);c.height=Math.round(h*d);ui.querySelector('#gBall').style.width=w+16+'px'}
 const thTxt=()=>G.free!=null?'직접 겨냥':(G.aim.th===16?'정면':`${G.aim.dir<0?'왼쪽':'오른쪽'} ${thName(G.aim.th)}`)+(G.aim.fine?` ${G.aim.fine>0?'+':''}${G.aim.fine}°`:'');
 function drawBP(){const el=ui&&ui.querySelector('#gBall');if(!el||el.hidden)return;const c=ui.querySelector('#pBall'),g=c.getContext('2d'),d=window.devicePixelRatio||1,W2=c.width,H2=c.height,{cy,rt,tx,px,rp,split}=bpG(W2,H2);
- g.clearRect(0,0,W2,H2);const cut=G.free!=null?(ghost(G.free)||{cut:0}).cut:curCut(),off=cut*rt,u=rp*TIPMM/R;
+ g.clearRect(0,0,W2,H2);const cut=G.free!=null?(ghost(G.free)||{cut:0}).cut:curCut(),off=cut*rt,u=rp*TIPVIS/R;
  // 두께: 적구 + 반투명 수구(점선), 아래 눈금
  g.save();g.beginPath();g.rect(0,0,split,H2);g.clip();
  g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=d;for(let i=-4;i<=4;i++){const t=tx+i*rt/4;g.beginPath();g.moveTo(t,cy+rt+3*d);g.lineTo(t,cy+rt+(i%2?6:11)*d);g.stroke()}
@@ -513,7 +513,7 @@ function drawPop(){
 }
 function aimSet(){G.free=null;trail=null;refresh();render();save()}
 function tipAt(e){ // 누른 곳을 반 시·반 팁 단위로 맞춤
- const S=e.currentTarget.offsetWidth,r=S*.42,u=r*TIPMM/R; // offsetX: 화면 고정 회전 중에도 캔버스 안 좌표
+ const S=e.currentTarget.offsetWidth,r=S*.42,u=r*TIPVIS/R; // offsetX: 화면 고정 회전 중에도 캔버스 안 좌표
  tipSet((e.offsetX-S/2)/u,-(e.offsetY-S/2)/u)}
 function tipSet(x,y){const t=Math.min(3,Math.round(Math.hypot(x,y)*2)/2);
  let h=Math.atan2(x,y)*6/Math.PI;h=((Math.round(h*2)/2)%12+12)%12;
@@ -659,7 +659,7 @@ function openSheet(focus){
    ${G.two?`<label>상대 핸디<select id="sOpT">${[5,10,15,18,20,22,25,28,30,35,40].map(n=>`<option${n===op.target?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
    <label>초구 흰공 위치<select id="sSide"><option value="1"${G.side>0?' selected':''}>오른쪽</option><option value="-1"${G.side<0?' selected':''}>왼쪽</option></select></label>
    <label>테이블 상태<select id="sSpd"><option value="170">무거움</option><option value="130">보통</option><option value="95">빠름</option></select></label>
-   <label>큐 종류(스쿼트)<select id="sCue">${[[0,'겨냥 자동 보정'],[20,'보정 없음 · 일반 큐'],[40,'보정 없음 · 저스쿼트 큐']].map(([v,n])=>`<option value="${v}"${v===CUE.sq?' selected':''}>${n}</option>`).join('')}</select></label><span style="font-size:12px;opacity:.75">1팁 = ${TIPMM.toFixed(1)}mm (3팁 = 미스큐 한계 0.5R)</span>
+   <label>큐 종류(스쿼트)<select id="sCue">${[[0,'겨냥 자동 보정'],[20,'보정 없음 · 일반 큐'],[40,'보정 없음 · 저스쿼트 큐']].map(([v,n])=>`<option value="${v}"${v===CUE.sq?' selected':''}>${n}</option>`).join('')}</select></label><span style="font-size:12px;opacity:.75">1팁 = ${TIPMM.toFixed(1)}mm (3팁 = 미스큐 한계 0.5R). 당점 그림은 보기 쉽게 크게 그림</span><label>화면 아래 여백<select id="sPadB">${[[-1,'자동'],[0,'없음'],[28,'조금'],[56,'보통'],[84,'많이']].map(([v,n])=>`<option value="${v}"${v===(G.padB==null?-1:G.padB)?' selected':''}>${n}</option>`).join('')}</select></label>
   </div>
   <div class="g">
    <button id="sPrev" aria-pressed="${G.preview}">예상 경로 ${G.preview?'켜짐':'꺼짐'}</button>
@@ -695,7 +695,7 @@ function openSheet(focus){
   ui.querySelector('#gMsg').textContent=`저장한 판을 불러왔습니다 (${G.slot.at})`;refresh();render();place(true);save()};
  q('sSide').onchange=e=>{G.side=+e.target.value;save()};
  q('sSpd').onchange=e=>{st.A=+e.target.value;$('spd').value=e.target.value;render();save()};
- q('sCue').onchange=e=>{G.cueSq=+e.target.value;CUE.sq=G.cueSq;trail=null;refresh();render();save()};
+ q('sPadB').onchange=e=>{const v=+e.target.value;G.padB=v<0?undefined:v;size();save()};q('sCue').onchange=e=>{G.cueSq=+e.target.value;CUE.sq=G.cueSq;trail=null;refresh();render();save()};
  q('sPrev').onclick=()=>{G.preview=!G.preview;q('sPrev').setAttribute('aria-pressed',G.preview);q('sPrev').textContent=`예상 경로 ${G.preview?'켜짐':'꺼짐'}`;render();save()};
  if(PM()){q('sFs').onclick=()=>{sh.hidden=true;toggleFs()};q('sLock').onclick=()=>{sh.hidden=true;toggleLock()}}
  q('sOld').onclick=()=>{G.oldBars=!G.oldBars;sh.hidden=true;popOn=false;ui.querySelector('#gPop').hidden=true;ui.querySelector('#gPop2').hidden=true;ui.querySelector('#gBall').hidden=true;ui.querySelector('#gPill').hidden=true;ui.classList.toggle('pm',PM());size();save()};
