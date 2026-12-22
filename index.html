@@ -28,7 +28,11 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 .app.game>.strip,.app.game>#colC{display:none}
 .app.game>#colA{height:calc(100dvh - var(--pb,0px))!important;width:100%;box-sizing:border-box;align-items:center;justify-content:center}
 #tbl{display:block;border-radius:12px;touch-action:none}
-.fl{position:absolute;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
+#home{position:fixed;inset:0;z-index:60;background:#101214;display:flex;align-items:center;justify-content:center}#home[hidden]{display:none}#homeTbl{position:absolute;inset:0;margin:auto}
+#home .hm{position:relative;text-align:center;color:#fff;padding:14px}#home h1{margin:0 0 2px;font-size:clamp(22px,4vw,34px);text-shadow:0 2px 8px rgba(0,0,0,.6)}#home p{margin:0 0 14px;opacity:.85}
+#home .hb{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#home .hb button{min-width:150px;min-height:84px;padding:10px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,24,.72);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}#home .hb b{font-size:20px}#home .hb span{font-size:13px;opacity:.8}@media (max-width:520px){#home .hb{flex-direction:column;align-items:center}#home .hb button{width:min(230px,70vw);min-height:72px}}
+#home .hb button:hover,#home .hb button:focus-visible{border-color:#ffd84d;background:rgba(40,40,20,.8)}
+.fl{position:absolute;touch-action:none;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
 .fl.fs{min-height:34px;min-width:34px;padding:0 8px;font-size:16px;background:rgba(20,24,32,.7);border-color:rgba(255,255,255,.4)}
 body.game .fl,body.game .sndp{display:none!important}
 .sndp{position:absolute;z-index:7;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(20,24,32,.94);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;min-width:200px}.sndp[hidden]{display:none}.sndp select{background:#2a2f36;border-radius:6px;padding:4px}
@@ -131,6 +135,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 </style>
 </head>
 <body>
+<div id="home" hidden><canvas id="homeTbl" aria-hidden="true"></canvas><div class="hm"><h1>3쿠션 해법 연습</h1><p>무엇을 할까요?</p><div class="hb"><button data-m="free"><b>자유 해법</b><span>공을 놓고 해법 찾기</span></button><button data-m="game"><b>실전 게임</b><span id="homeG">혼자 또는 둘이 치기</span></button><button data-m="sys"><b>시스템 연습</b><span>만드는 중 · 파이브 앤 하프 등</span></button></div></div></div>
 <div class="app">
 <div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fSnd" aria-label="소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>소리 크기 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
 
@@ -145,7 +150,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 
 <div id="colC">
  <div class="tabs">
-  <div class="seg" role="group" aria-label="모드"><button id="mFree" aria-pressed="true">자유 해법</button><button id="mSys" aria-pressed="false">시스템 연습</button><button id="mGame" aria-pressed="false">실전 게임</button></div>
+  <div class="seg" role="group" aria-label="모드"><button id="mFree" aria-pressed="true">자유 해법</button><button id="mGame" aria-pressed="false">실전 게임</button><button id="mSys" aria-pressed="false">시스템 연습</button></div>
   <select id="sysSel" aria-label="시스템 선택" hidden></select>
  </div>
  <div class="hd"><h1 id="ttl">3쿠션 해법 연습</h1><p id="sub">공을 끌어서 배치하고 ‘해법 찾기’를 누르세요.</p></div>
@@ -198,7 +203,7 @@ const API={
 
 // ---- 당구대 ----
 function size(){
- setWide();const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
+ setWide();if(!$('home').hidden)showHome();const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
  {const g=st.game||{},pb=g.padB!=null?g.padB:(window.top!==window&&matchMedia('(pointer:coarse)').matches?56:0);document.documentElement.style.setProperty('--pb',pb+'px')} // 아래 여백(v1.33: 폰 브라우저 안 아티팩트에서 아래 줄 잘림)
  if(st.mode==='game'){ // 화면에 꽉 차게: 가로/세로 중 당구대가 더 크게 나오는 방향
   const A=$('colA'),AW=A.offsetWidth||innerWidth,AH=A.offsetHeight||innerHeight;
@@ -214,7 +219,7 @@ function size(){
   if(rot){sw=Math.min(cw,(innerHeight*0.5)/2.05);h=sw;fr=Math.max(16,h*0.07);k=(h-2*fr)/H;w=W*k+2*fr;sh=w}
   else{w=Math.min(cw,Math.max(300,Math.min(visH(),innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb'))||0)))*0.6*2.05);fr=Math.max(16,w*0.04); /* v1.39: 쌓일 때 당구대 높이 ≤ 보이는 높이의 약 60% */k=(w-2*fr)/W;h=H*k+2*fr;sw=w;sh=h}}
  $('colA').classList.toggle('stk',!land&&sh<visH()*0.72); // 당구대가 화면의 62%보다 작을 때만 위에 고정
- cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';placeFl(sw,sh,fr);
+ cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';placeFl();
  geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);
 }
 const X=x=>geo.fr+x*geo.k,Y=y=>geo.fr+y*geo.k;
@@ -239,7 +244,7 @@ function render(fp){
  if(!geo.w)return;
  if(st.mode==='game'){GAME.draw();return}
  if(st.mode==='sys'){drawBase(false);const s=curSys();if(s)s.draw(ctx,{X,Y,text,k:geo.k,fr:geo.fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos});return}
- drawBase(true);
+ drawBase(true);if(!fp&&!busy)placeFl();
  const k=geo.k,s=sols[sel];
  if(s&&showLine){
   const p=s.f.path;ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineJoin='round';
@@ -465,13 +470,36 @@ function random(){
  clearSol();save();
 }
 function clearSol(){stopAnim();sols=[];sel=-1;show();setSolveLabel();$('msg').textContent='공을 끌어 옮길 수 있습니다. 준비되면 ‘해법 찾기’를 누르세요.'}
-function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=$('solve').textContent}
+function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=(geo.sw||999)<260?(sols.length?'굴리기':'해법'):$('solve').textContent}
+// v1.40: 첫 화면 — 빈 당구대 + 세 가지 고르기
+function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;const g=st.game;$('homeG').textContent=g&&g.balls&&(g.score||g.inning>1||(g.hist&&g.hist.length))?'저장된 판 이어하기':'혼자 또는 둘이 치기';
+ const vw=innerWidth,vh=innerHeight>innerWidth?Math.min(innerHeight,Math.max(screen.width,screen.height)):visH(),port=vh>vw*1.15,L=Math.min(port?vh*0.92:vw*0.94,(port?vw:vh)*0.94*2-0),Sh=L/2,d=devicePixelRatio||1,cw=port?Sh:L,ch=port?L:Sh;
+ c.width=Math.round(cw*d);c.height=Math.round(ch*d);c.style.width=cw+'px';c.style.height=ch+'px';const g2=c.getContext('2d');g2.scale(d,d);if(port){g2.translate(cw,0);g2.rotate(Math.PI/2)}
+ const fr=Math.max(14,L*0.035),rr=(x,y,w,h,r)=>{g2.beginPath();g2.roundRect?g2.roundRect(x,y,w,h,r):g2.rect(x,y,w,h)};
+ rr(0,0,L,Sh,14);g2.fillStyle='#4a2f1d';g2.fill();rr(fr*0.55,fr*0.55,L-fr*1.1,Sh-fr*1.1,4);g2.fillStyle='#1f4fa8';g2.fill();g2.fillStyle='#2a63c9';g2.fillRect(fr,fr,L-2*fr,Sh-2*fr);
+ g2.fillStyle='#f3ead8';for(let i=1;i<8;i++){const x=fr+(L-2*fr)*i/8;[fr*0.3,Sh-fr*0.3].forEach(y=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}for(let i=1;i<4;i++){const y=fr+(Sh-2*fr)*i/4;[fr*0.3,L-fr*0.3].forEach(x=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}}
+$('home').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;$('home').hidden=true;setMode(b.dataset.m)});
 // v1.38: 당구대 오른쪽 아래 떠 있는 '해법 찾기', 오른쪽 위 소리 단추(실전 게임과 같은 설정을 씀)
-function placeFl(sw,sh,fr){const c=cv,b=$('fSolve'),s=$('fSnd'),pp=$('sndPop');requestAnimationFrame(()=>{const L=c.offsetLeft,T=c.offsetTop;
- b.hidden=st.mode!=='free';b.style.left=Math.round(L+sw-fr-8-b.offsetWidth)+'px';b.style.top=Math.round(T+sh-fr-8-b.offsetHeight)+'px';
- s.style.left=Math.round(L+sw-fr-6-s.offsetWidth)+'px';s.style.top=Math.round(T+fr+6)+'px';pp.style.right=Math.round(c.parentNode.clientWidth-(L+sw-fr-6))+'px';pp.style.top=Math.round(T+fr+46)+'px'})}
-$('fSolve').onclick=()=>$('solve').click();
-$('fSnd').onclick=e=>{e.stopPropagation();const p=$('sndPop'),g=st.game||{};p.hidden=!p.hidden;$('fVol').value=g.vol!=null?g.vol:70;$('fVolT').textContent=$('fVol').value;$('fBgm').value=g.bgm||0};
+// v1.40: 두 단추는 끌어서 옮길 수 있고(자리 기억, 당구대 안 비율), 공이 단추 밑에 오면 공에서 가장 먼 빈 구석으로 잠깐 비켜남
+function ballsScr(){if(st.mode==='game'||!geo.k)return[];const ids=st.mode==='free'?['w','y','r']:[];return ids.map(id=>{const b=st.balls[id];if(!b)return null;const px=X(b.x),py=Y(b.y);return geo.rot?{x:geo.sw-py,y:px}:{x:px,y:py}}).filter(Boolean)}
+function flSpot(el,key,defx,defy){const c=cv,L=c.offsetLeft,T=c.offsetTop,sw=geo.sw,sh=geo.sh,fr=geo.fr,w=el.offsetWidth,h=el.offsetHeight,pos=st.flPos&&st.flPos[key];
+ const inX=v=>Math.max(L+fr*0.5,Math.min(L+sw-fr*0.5-w,v)),inY=v=>Math.max(T+fr*0.5,Math.min(T+sh-fr*0.5-h,v));
+ let x=inX(pos?L+pos.fx*sw:defx),y=inY(pos?T+pos.fy*sh:defy);
+ const bs=ballsScr().map(b=>({x:b.x+L,y:b.y+T})),rb=R*geo.k+6,hit=(x,y)=>bs.some(b=>b.x>x-rb&&b.x<x+w+rb&&b.y>y-rb&&b.y<y+h+rb);
+ if(hit(x,y)){const cs=[[L+fr+4,T+fr+4],[L+sw-fr-4-w,T+fr+4],[L+fr+4,T+sh-fr-4-h],[L+sw-fr-4-w,T+sh-fr-4-h],[L+(sw-w)/2,T+fr+4],[L+(sw-w)/2,T+sh-fr-4-h],[L+fr+4,T+(sh-h)/2],[L+sw-fr-4-w,T+(sh-h)/2],[L+fr+4,T+sh*0.3],[L+sw-fr-4-w,T+sh*0.3],[L+fr+4,T+sh*0.7-h],[L+sw-fr-4-w,T+sh*0.7-h]].map(([a,b])=>[inX(a),inY(b)]).filter(([a,b])=>!hit(a,b)&&!(key==='solve'?ovl(a,b,w,h,$('fSnd')):ovl(a,b,w,h,$('fSolve'))));
+  const gap=([a,b])=>Math.min(...bs.map(o=>Math.hypot(o.x-(a+w/2),o.y-(b+h/2))));if(cs.length)[x,y]=cs.reduce((p,q)=>gap(q)>gap(p)?q:p)}
+ el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px'}
+const ovl=(x,y,w,h,o)=>{if(!o||o.hidden)return false;const a=o.offsetLeft,b=o.offsetTop;return x<a+o.offsetWidth&&x+w>a&&y<b+o.offsetHeight&&y+h>b};
+function placeFl(){const c=cv,b=$('fSolve'),s=$('fSnd'),pp=$('sndPop');requestAnimationFrame(()=>{if(!geo.k)return;const L=c.offsetLeft,T=c.offsetTop,sw=geo.sw,sh=geo.sh,fr=geo.fr;
+ b.hidden=st.mode!=='free';if(!b.hidden)setSolveLabel();flSpot(s,'snd',L+sw-fr-6-s.offsetWidth,T+fr+6);if(!b.hidden)flSpot(b,'solve',L+sw-fr-8-b.offsetWidth,T+sh-fr-8-b.offsetHeight);
+ const AW=c.parentNode.clientWidth;pp.style.right='';pp.style.left=Math.round(Math.max(4,Math.min(AW-pp.offsetWidth-4,s.offsetLeft+s.offsetWidth-pp.offsetWidth)))+'px';pp.style.top=Math.round(s.offsetTop+s.offsetHeight+6)+'px'})}
+// 끌기: 6px 넘게 움직이면 옮기기, 아니면 누르기
+function flDrag(el,key,click){let d=null;el.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop,m:false};el.setPointerCapture(e.pointerId);e.stopPropagation()});
+ el.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.m&&Math.hypot(dx,dy)<6)return;d.m=true;el.style.left=(d.l+dx)+'px';el.style.top=(d.t+dy)+'px'});
+ el.addEventListener('pointerup',e=>{if(!d)return;const m=d.m;d=null;if(!m){click(e);return}const c=cv;st.flPos=st.flPos||{};st.flPos[key]={fx:(el.offsetLeft-c.offsetLeft)/geo.sw,fy:(el.offsetTop-c.offsetTop)/geo.sh};save();placeFl()});
+ el.addEventListener('pointercancel',()=>{d=null});el.addEventListener('click',e=>e.preventDefault())}
+flDrag($('fSolve'),'solve',()=>$('solve').click());
+flDrag($('fSnd'),'snd',e=>{const p=$('sndPop'),g=st.game||{};p.hidden=!p.hidden;$('fVol').value=g.vol!=null?g.vol:70;$('fVolT').textContent=$('fVol').value;$('fBgm').value=g.bgm||0;placeFl()});
 $('fVol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;$('fVolT').textContent=e.target.value;if(st.game.bgm)GAME.bgm();save()};$('fVol').onchange=()=>GAME.snd('b',2600);
 $('fBgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()};
 document.addEventListener('pointerdown',e=>{const p=$('sndPop');if(!p.hidden&&!e.target.closest('#sndPop,#fSnd'))p.hidden=true},true);
@@ -548,7 +576,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
   if(d&&d.balls){st=Object.assign(st,d);{const m={270:170,220:130,175:95};if(m[st.A])st.A=m[st.A]} // 12-20 구름 저항 보정(실측 0.005~0.015 범위로) 이전 값 변환
  st.sd=st.sd||{};setCue(st.cue);$('spd').value=String(st.A)}else random();
   if(st.tipmm){setTipMM(st.tipmm);$('tipmm').value=String(st.tipmm)}
-  buildSysSel();size();clearSol();setMode('game'); // 사용자 요청: 앱을 열면 실전 게임이 기본
+  buildSysSel();size();clearSol();setMode('free');showHome(); // v1.40 사용자 요청: 앱을 열면 빈 당구대 위에서 세 가지 중 고르기
  };
  window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.balls?d:loadLocal())):start(window.claude?.hot?.data??loadLocal());
 }
