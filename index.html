@@ -28,6 +28,10 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 .app.game>.strip,.app.game>#colC{display:none}
 .app.game>#colA{height:calc(100dvh - var(--pb,0px))!important;width:100%;box-sizing:border-box;align-items:center;justify-content:center}
 #tbl{display:block;border-radius:12px;touch-action:none}
+.fl{position:absolute;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
+.fl.fs{min-height:34px;min-width:34px;padding:0 8px;font-size:16px;background:rgba(20,24,32,.7);border-color:rgba(255,255,255,.4)}
+body.game .fl,body.game .sndp{display:none!important}
+.sndp{position:absolute;z-index:7;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(20,24,32,.94);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;min-width:200px}.sndp[hidden]{display:none}.sndp select{background:#2a2f36;border-radius:6px;padding:4px}
 .strip,.sv{display:flex;flex-direction:column;gap:10px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
 .box h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600;text-align:center}
@@ -97,11 +101,17 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 .stat span{font-size:13px;color:var(--mute)}
 @media (orientation:landscape) and (min-width:700px){
  html,body{height:100%;overflow:hidden}
- .app{height:100dvh;grid-template-columns:auto 128px minmax(0,1fr)}
- #colA{height:calc(100dvh - 20px);align-items:center}
- .strip{overflow-y:auto}
- .strip .box.grow{flex:1}
- #colC{overflow-y:auto;height:calc(100dvh - 20px)}
+ /* v1.38 사용자 요청: 펼친 화면에서 당구대를 가로로 크게, 메뉴는 오른쪽 좁은 칸에 작게 */
+ .app{height:calc(100dvh - var(--pb,0px));grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
+ #colA{grid-column:1;grid-row:1 / span 2;height:calc(100dvh - 20px - var(--pb,0px));align-items:center}
+ .strip{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:wrap;gap:6px;max-height:44dvh;overflow-y:auto}
+ .strip>.sv{flex-direction:row;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+ .strip .box{flex:1 1 130px;padding:6px}
+ .strip .box.grow{flex:1 1 100%}
+ #thk{width:110px;margin:0 auto}
+ #colC{grid-column:2;grid-row:2;overflow-y:auto;gap:6px;font-size:14px}
+ #colC .box{padding:6px 8px}#colC h1{font-size:17px;margin:2px 0}#colC .sbtn,#colC .ctl button{min-height:36px}
+ #tipc{width:80px!important;height:80px!important}
 }
 @media not ((orientation:landscape) and (min-width:700px)){
  .strip,.sv{flex-direction:row;flex-wrap:wrap}
@@ -125,7 +135,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 </head>
 <body>
 <div class="app">
-<div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas></div>
+<div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fSnd" aria-label="소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>소리 크기 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
 
 <div class="strip">
  <div class="sv" id="freeS">
@@ -199,12 +209,12 @@ function size(){
   cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';
   geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);
   const top=ins.b>0&&!ins.t;A.style.alignItems=top?'flex-start':'center';if(top)GAME.shiftBand(ah-sh);return}
- if(land){rot=true;sh=$('colA').clientHeight||innerHeight-20;w=sh;fr=Math.max(16,w*0.04);k=(w-2*fr)/W;h=H*k+2*fr;sw=h}
+ if(land){const A=$('colA'),aw=A.clientWidth,ah=A.clientHeight||innerHeight-20;rot=false;fr=Math.max(14,Math.min(aw,ah*2)*0.03);k=Math.min((aw-2*fr)/W,(ah-2*fr)/H);w=W*k+2*fr;h=H*k+2*fr;sw=w;sh=h}
  else{const cw=$('colA').clientWidth;rot=cw<600&&innerHeight>innerWidth*1.2;
   if(rot){sw=Math.min(cw,(innerHeight*0.5)/2.05);h=sw;fr=Math.max(16,h*0.07);k=(h-2*fr)/H;w=W*k+2*fr;sh=w}
   else{w=Math.min(cw,Math.max(300,innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb'))||0))*0.46*2.05);fr=Math.max(16,w*0.04); /* v1.37: 가로로 쌓일 때도 당구대 높이 ≤ 보이는 높이의 약 46% */k=(w-2*fr)/W;h=H*k+2*fr;sw=w;sh=h}}
  $('colA').classList.toggle('stk',!land&&sh<innerHeight*0.62); // 당구대가 화면의 62%보다 작을 때만 위에 고정
- cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';
+ cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';placeFl(sw,sh,fr);
  geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);
 }
 const X=x=>geo.fr+x*geo.k,Y=y=>geo.fr+y*geo.k;
@@ -455,7 +465,17 @@ function random(){
  clearSol();save();
 }
 function clearSol(){stopAnim();sols=[];sel=-1;show();setSolveLabel();$('msg').textContent='공을 끌어 옮길 수 있습니다. 준비되면 ‘해법 찾기’를 누르세요.'}
-function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기'}
+function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=$('solve').textContent}
+// v1.38: 당구대 오른쪽 아래 떠 있는 '해법 찾기', 오른쪽 위 소리 단추(실전 게임과 같은 설정을 씀)
+function placeFl(sw,sh,fr){const c=cv,b=$('fSolve'),s=$('fSnd'),pp=$('sndPop');requestAnimationFrame(()=>{const L=c.offsetLeft,T=c.offsetTop;
+ b.hidden=st.mode!=='free';b.style.left=Math.round(L+sw-fr-8-b.offsetWidth)+'px';b.style.top=Math.round(T+sh-fr-8-b.offsetHeight)+'px';
+ s.style.left=Math.round(L+sw-fr-6-s.offsetWidth)+'px';s.style.top=Math.round(T+fr+6)+'px';pp.style.right=Math.round(c.parentNode.clientWidth-(L+sw-fr-6))+'px';pp.style.top=Math.round(T+fr+46)+'px'})}
+$('fSolve').onclick=()=>$('solve').click();
+$('fSnd').onclick=e=>{e.stopPropagation();const p=$('sndPop'),g=st.game||{};p.hidden=!p.hidden;$('fVol').value=g.vol!=null?g.vol:70;$('fVolT').textContent=$('fVol').value;$('fBgm').value=g.bgm||0};
+$('fVol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;$('fVolT').textContent=e.target.value;if(st.game.bgm)GAME.bgm();save()};$('fVol').onchange=()=>GAME.snd('b',2600);
+$('fBgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()};
+document.addEventListener('pointerdown',e=>{const p=$('sndPop');if(!p.hidden&&!e.target.closest('#sndPop,#fSnd'))p.hidden=true},true);
+document.addEventListener('pointerdown',()=>{if(st.mode!=='game'&&st.game&&st.game.bgm)GAME.bgm()},{once:true,capture:true});
 $('rand').onclick=()=>{if(!busy)random()};
 $('solve').onclick=()=>{if(busy)return;if(sols.length&&sel>=0)pick(sel);else solve()};
 $('line').onclick=()=>{showLine=!showLine;$('line').setAttribute('aria-pressed',showLine);$('line').textContent=showLine?'선 표시 켜짐':'선 표시 꺼짐';render(lastFrame)};
@@ -487,9 +507,10 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;if(drag==='game'){drag=null
 function setMode(m){
  if(busy||GAME.busy)return;st.mode=m;stopAnim();stopSysAnim();
  $('mFree').setAttribute('aria-pressed',m==='free');$('mSys').setAttribute('aria-pressed',m==='sys');$('mGame').setAttribute('aria-pressed',m==='game');
- document.querySelector('.app').classList.toggle('game',m==='game');document.body.classList.toggle('game',m==='game');if(m!=='game'){GAME.unmount();$('colA').style.padding=''}
+ document.querySelector('.app').classList.toggle('game',m==='game');document.body.classList.toggle('game',m==='game');if(m!=='game'){GAME.unmount();$('colA').style.padding='';$('colA').style.alignItems=''}
  const sys=m!=='free';$('freeS').hidden=sys;$('freeC').hidden=sys;$('sysS').hidden=!sys;$('sysC').hidden=!sys;$('sysSel').hidden=m!=='sys';
  if(m==='sys')mountSys();else if(m==='game'){$('sysS').innerHTML='';$('sysC').innerHTML='';GAME.mount()}else show();
+ if(m!=='game'&&st.game&&st.game.bgm)GAME.bgm();
  size();
  save();
 }

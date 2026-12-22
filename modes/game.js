@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.37',APP_DATE='2026-12-21';
+const APP_VER='1.38',APP_DATE='2026-12-21';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -96,7 +96,7 @@ function tone(a,t,amp,freq,dec,wave='sine',drop=0.82,to){
  o.connect(env(a,t,amp,dec)).connect(to||BUS);o.start(t);o.stop(t+dec+0.02);
 }
 function snd(k,v){
- const vol=(G&&G.vol!=null?G.vol:70)/100;if(vol<=0)return;const a=ac();if(!a)return;const t=a.currentTime;
+ const GG=G||st.game||{},vol=(GG.vol!=null?GG.vol:70)/100;if(vol<=0)return;const a=ac();if(!a)return;const t=a.currentTime;
  if(lastSnd[k]&&t-lastSnd[k]<0.012)return;lastSnd[k]=t;const rnd=x=>x*(0.94+Math.random()*0.12);
  if(k==='b'){const s=Math.max(0.04,Math.min(1,v/3200)),amp=s**0.6*vol;          // 공끼리: 밝고 짧은 '딱'
   // v1.35 사용자: 너무 날카로움 → 4kHz 이상은 줄이고 2~3kHz '딱' + 1kHz대 몸통을 키움
@@ -112,9 +112,9 @@ function snd(k,v){
 const BGM={on:false,t:0,i:0,tm:0};
 const CH=[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62],[50,53,57,60],[55,59,62,67]]; // Am7 Fmaj7 G7 Em7 Dm7 G
 const mf=n=>440*2**((n-69)/12);
-function bgmOn(){const lv=G&&G.bgm||0;if(!lv){bgmOff();return}const a=ac();if(!a)return;
+function bgmOn(){const GG=G||st.game||{},lv=GG.bgm||0;if(!lv){bgmOff();return}const a=ac();if(!a)return;
  if(!MUS){MUS=a.createGain();const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;MUS.connect(lp).connect(BUS)}
- MUS.gain.setTargetAtTime([0,0.05,0.1][lv]*((G.vol!=null?G.vol:70)/70),a.currentTime,0.5);
+ MUS.gain.setTargetAtTime([0,0.05,0.1][lv]*((GG.vol!=null?GG.vol:70)/70),a.currentTime,0.5);
  if(BGM.on)return;BGM.on=true;BGM.t=a.currentTime+0.2;BGM.i=0;const step=()=>{if(!BGM.on)return;const a2=AC;while(BGM.t<a2.currentTime+1.5){bgmBar(a2,BGM.t,BGM.i++);BGM.t+=4.8}BGM.tm=setTimeout(step,700)};step()}
 function bgmOff(){BGM.on=false;clearTimeout(BGM.tm);if(MUS&&AC)MUS.gain.setTargetAtTime(0,AC.currentTime,0.3)}
 function bgmBar(a,t,i){const c=CH[i%CH.length];
@@ -806,5 +806,5 @@ function down(p){if(anim||G.done)return false;const c=G.balls[CUE()];
  G.free=Math.atan2(p.y-c.y,p.x-c.x);trail=null;refresh();render();return true}
 function move(p){if(G.free==null)return;const c=G.balls[CUE()];G.free=Math.atan2(p.y-c.y,p.x-c.x);refresh();render()}
 function up(){save()}
-window.GAME={mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
+window.GAME={snd:(k,v)=>snd(k,v),bgm:()=>bgmOn(),mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
 })();
