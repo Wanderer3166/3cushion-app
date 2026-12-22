@@ -50,6 +50,7 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 @media (prefers-reduced-motion:reduce){#home.intro *{animation:none!important}}
 #home .hb button:hover,#home .hb button:focus-visible{border-color:#ffd84d;background:rgba(40,40,20,.8)}
 .fl{position:absolute;touch-action:none;z-index:6;white-space:nowrap;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #ffd84d;background:rgba(212,42,32,.85);color:#fff;font-weight:800;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer}.fl[hidden]{display:none}
+.fl.fp{font-size:14px;padding:0 10px}.fl.fp[aria-pressed=true]{background:rgba(255,216,77,.92);color:#1a1a1a;border-color:#fff}
 .fl.fs{min-height:34px;min-width:34px;padding:0 8px;font-size:16px;background:rgba(20,24,32,.7);border-color:rgba(255,255,255,.4)}
 body.game #fSolve{display:none!important}body.game .fl,body.game .sndp{z-index:40}
 .sndp{position:absolute;z-index:7;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(20,24,32,.94);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;min-width:200px}.sndp[hidden]{display:none}.sndp select{background:#2a2f36;border-radius:6px;padding:4px}
@@ -156,7 +157,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 <body>
 <div id="home" hidden><canvas id="homeTbl" aria-hidden="true"></canvas><div class="hm"><h1>3쿠션 해법 연습</h1><p>무엇을 할까요?</p><div class="hb"><button data-m="free" class="c1"><b>자유 해법</b><span>공을 놓고 해법 찾기</span></button><button data-m="game" class="c2"><b>실전 게임</b><span id="homeG">혼자 또는 둘이 치기</span></button><button data-m="sys" class="c3"><b>시스템 연습</b><span>만드는 중 · 파이브 앤 하프 등</span></button></div><div class="cred" aria-hidden="true">제작 : 이철성</div></div></div>
 <div class="app">
-<div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fHome" aria-label="처음 화면 (세 가지 고르기)">🏠</button><button class="fl fs" id="fSnd" aria-label="공 소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>공·쿠션 소리 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
+<div id="colA"><canvas id="tbl" role="img" aria-label="당구대"></canvas><button class="fl" id="fSolve" hidden>해법 찾기</button><button class="fl fs" id="fHome" aria-label="처음 화면 (세 가지 고르기)">🏠</button><button class="fl fs fp" id="fPath" hidden aria-pressed="false" aria-label="예상 경로 켜기·끄기">경로</button><button class="fl fs" id="fSnd" aria-label="공 소리·배경 음악">🔊</button><div class="sndp" id="sndPop" hidden><label>공·쿠션 소리 <span id="fVolT"></span><input type="range" id="fVol" min="0" max="100" step="5"></label><label>배경 음악 <select id="fBgm"><option value="0">끔</option><option value="1">조용히</option><option value="2">보통</option></select></label></div></div>
 
 <div class="strip">
  <div class="sv" id="freeS">
@@ -550,7 +551,7 @@ window.FL={hit(x,y,w,h,bs,rb){return bs.some(b=>b.x>x-rb&&b.x<x+w+rb&&b.y>y-rb&&
   return cs.reduce((p,q)=>gap(q)>gap(p)+1?q:p)}};
 const ovl=(x,y,w,h,o)=>{if(!o||o.hidden)return false;const a=o.offsetLeft,b=o.offsetTop;return x<a+o.offsetWidth&&x+w>a&&y<b+o.offsetHeight&&y+h>b};
 function placeFl(){const c=cv,b=$('fSolve'),s=$('fSnd'),pp=$('sndPop');requestAnimationFrame(()=>{if(!geo.k)return;const L=c.offsetLeft,T=c.offsetTop,sw=geo.sw,sh=geo.sh,fr=geo.fr;
- const sp=st.mode==='sys'&&$('sysS').querySelector('.sbtn.pri');b.hidden=st.mode!=='free'&&!sp;if(st.mode==='free')setSolveLabel();else if(sp)b.textContent=sp.textContent;const gp=[document.getElementById('gBall'),document.getElementById('bMini')],hm=$('fHome');flSpot(hm,'home',L+fr+6,T+fr+6,gp);flSpot(s,'snd',L+sw-fr-6-s.offsetWidth,T+fr+6,[hm,...gp]);if(!b.hidden)flSpot(b,'solve',L+sw-fr-8-b.offsetWidth,T+sh-fr-8-b.offsetHeight,[hm,s,...gp]);
+ const sp=st.mode==='sys'&&$('sysS').querySelector('.sbtn.pri');b.hidden=st.mode!=='free'&&!sp;if(st.mode==='free')setSolveLabel();else if(sp)b.textContent=sp.textContent;const gp=[document.getElementById('gBall'),document.getElementById('bMini')],hm=$('fHome');flSpot(hm,'home',L+fr+6,T+fr+6,gp);flSpot(s,'snd',L+sw-fr-6-s.offsetWidth,T+fr+6,[hm,...gp]);{/* v1.50: 실전 게임 예상 경로 켜기·끄기 */const fp=$('fPath');fp.hidden=st.mode!=='game';if(!fp.hidden){const on=!!(st.game&&st.game.preview);fp.setAttribute('aria-pressed',on);fp.textContent=on?'경로 ✓':'경로';flSpot(fp,'path',L+fr+6+hm.offsetWidth+8,T+fr+6,[hm,s,...gp])}}if(!b.hidden)flSpot(b,'solve',L+sw-fr-8-b.offsetWidth,T+sh-fr-8-b.offsetHeight,[hm,s,...gp]);
  const AW=c.parentNode.clientWidth;pp.style.right='';pp.style.left=Math.round(Math.max(4,Math.min(AW-pp.offsetWidth-4,s.offsetLeft+s.offsetWidth-pp.offsetWidth)))+'px';pp.style.top=Math.round(s.offsetTop+s.offsetHeight+6)+'px'})}
 // 끌기: 6px 넘게 움직이면 옮기기, 아니면 누르기
 function flDrag(el,key,click){let d=null;el.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop,m:false};el.setPointerCapture(e.pointerId);e.stopPropagation()});
@@ -559,6 +560,7 @@ function flDrag(el,key,click){let d=null;el.addEventListener('pointerdown',e=>{d
  el.addEventListener('pointercancel',()=>{d=null});el.addEventListener('click',e=>e.preventDefault())}
 flDrag($('fSolve'),'solve',()=>{const sp=st.mode==='sys'&&$('sysS').querySelector('.sbtn.pri');(sp||$('solve')).click()});
 flDrag($('fHome'),'home',()=>{if(busy||GAME.busy)return;$('sndPop').hidden=true;showHome()});
+flDrag($('fPath'),'path',()=>{const g=st.game;if(!g)return;g.preview=!g.preview;save();render();placeFl()});
 flDrag($('fSnd'),'snd',e=>{const p=$('sndPop'),g=st.game||{};p.hidden=!p.hidden;$('fVol').value=g.vol!=null?g.vol:70;$('fVolT').textContent=$('fVol').value;$('fBgm').value=g.bgm||0;placeFl()});
 $('fVol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;$('fVolT').textContent=e.target.value;if(st.game.bgm)GAME.bgm();save()};$('fVol').onchange=()=>GAME.snd('b',2600);
 $('fBgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()};
