@@ -310,13 +310,28 @@ function finish(runs,c,obs,A){
  cand.sort((a,b)=>b.sc-a.sc);
  const seen=new Set(),out=[];let tries=0,banks=0;
  for(const cap of[2,5])for(const k of cand){
-  if(out.length>=5||tries>60)break;if(seen.has(k.key)||k.full)continue;
+  if(out.length>=8||tries>70)break;if(seen.has(k.key)||k.full)continue;
   const bk=k.f.info.cushBefore>0;if(bk&&banks>=cap)continue;
   tries++;const fs=full(st.balls,st.cue,k.ang,SPEEDS[k.sp],k.sd,k.vt,A);
-  if(!fs.ok)continue;if(bk)banks++;seen.add(k.key);k.full=fs;k.pts=points(k,c,obs,A);out.push(k);
+  if(!fs.ok)continue;if(bk)banks++;seen.add(k.key);k.full=fs;out.push(k);
  }
+ /* v1.42 난이도: 사람이 낼 만한 오차(추정)를 두께·당점·세기에 주고 실제 엔진(full)으로 MCN번 쳐서 득점 비율 = 성공률. 높은 순으로 5개 */
+ let i=0;const seed=Math.round(c.x*7+c.y*13+obs[0].x*3+obs[1].y*5);
+ const step=()=>{const t=performance.now();while(i<out.length&&performance.now()-t<40){out[i].pr=succRate(out[i],A,seed+i);i++}
+  $('msg').textContent=`난이도 계산 중… ${i}/${out.length}`;if(i<out.length){setTimeout(step,0);return}
+  out.sort((a,b)=>b.pr-a.pr||b.sc-a.sc);{const g=out.filter(k=>k.pr>=4);if(g.length){out.length=0;out.push(...g)}}out.length=Math.min(5,out.length);out.forEach(k=>k.pts=points(k,c,obs,A));done2(out)};
+ if(out.length)setTimeout(step,0);else done2(out);
+}
+const MCN=48,ERR={ang:0.35,tip:0.35,spd:0.06}; /* 오차 크기(표준편차)는 추정값: 겨냥 0.35°, 당점 0.35팁, 세기 6% */
+function succRate(k,A,seed){let a=seed>>>0||1;const rnd=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());let ok=0;
+ for(let n=0;n<MCN;n++){let sd=k.sd+gs()*ERR.tip,vn=VLV[k.vt]+gs()*ERR.tip;const m=Math.hypot(sd,vn);if(m>3){sd*=3/m;vn*=3/m}
+  const fs=full(st.balls,st.cue,k.ang+gs()*ERR.ang*Math.PI/180,SPEEDS[k.sp]*(1+gs()*ERR.spd),sd,3-vn,A);if(fs&&fs.ok)ok++}
+ return Math.round(ok/MCN*100)}
+const prLv=p=>p>=40?'쉬움':p>=15?'보통':'어려움';
+function done2(out){
  sols=out;busy=false;
- $('msg').textContent=out.length?`해법 ${out.length}개 — 경로를 확인하고 ‘공 굴리기’를 누르세요.`:'안정적인 해법을 찾지 못했습니다. 공을 조금 옮기거나 랜덤 배치를 눌러보세요.';
+ $('msg').textContent=out.length?`해법 ${out.length}개 (성공률 높은 = 쉬운 순) — 경로를 확인하고 ‘공 굴리기’를 누르세요.`:'안정적인 해법을 찾지 못했습니다. 공을 조금 옮기거나 랜덤 배치를 눌러보세요.';
  if(out.length)pick(0,false);else show();
  setSolveLabel();
 }
@@ -435,7 +450,7 @@ function readSystem(k){
 function show(){
  if(st.mode!=='free')return;
  const k=sols[sel];
- $('pick').innerHTML=sols.length?sols.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${i+1}. ${s.name}</button>`).join(''):'<div style="font-size:13px;color:var(--mute);text-align:center">해법 없음</div>';
+ $('pick').innerHTML=sols.length?sols.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${i+1}. ${s.name}<br><small style="font-weight:700">${s.pr!=null?s.pr+'%':''}</small></button>`).join(''):'<div style="font-size:13px;color:var(--mute);text-align:center">해법 없음</div>';
  [...$('bars').children].forEach((b,i)=>b.className=k&&i<=k.sp?'on':'');
  $('pwTxt').textContent=k?`${k.sp+1}/4`:'–';$('pwSub').textContent=k?SPN[k.sp]:'';
  drawThick(k);drawTip(k);
@@ -448,10 +463,10 @@ function show(){
   ['조준선',diamond(c.x,c.y,Math.cos(k.ang),Math.sin(k.ang))+' 방향'],
   ['겨냥',k.f.info.cushBefore?`쿠션 먼저 → ${o1}에 ${thickName(k.f.info.cut)} 두께로 맞음`:`${o1} ${k.f.info.cut>0?'왼쪽':'오른쪽'} ${thickName(k.f.info.cut)} 두께`],
   ['당점',clockTip(k.sd,VLV[k.vt])],
-  ...(()=>{const y=readSystem(k);return y?[['시스템',`${y.txt}<br><small style="color:var(--mute)">${y.chk}</small>`]]:[['시스템','<span style="color:var(--mute)">이 경로에 맞는 등록 시스템 없음</span>']]})(),
+  ...(()=>{const y=readSystem(k);return y?[["시스템",`<span>${y.txt}<br><small style="color:var(--mute)">${y.chk}</small></span>`]]:[['시스템','<span style="color:var(--mute)">이 경로에 맞는 등록 시스템 없음</span>']]})(),
   ['스트로크',stroke(k)],
   ['쿠션',`<span class="chips" style="color:inherit">${k.f.rails.map(r=>`<em>${RS[r]}</em>`).join('')}</span>`],
-  ['성공 여유',`±${ew.toFixed(1)}° · ${el}`]
+  ['성공률',k.pr!=null?`<span><b>${k.pr}% · ${prLv(k.pr)}</b><br><small style="color:var(--mute)">클수록 쉬움. 겨냥 ±${ERR.ang}°·당점 ±${ERR.tip}팁·세기 ±${ERR.spd*100}% 오차(추정)를 주고 ${MCN}번 쳐서 득점한 비율</small></span>`:`±${ew.toFixed(1)}° · ${el}`]
  ].map(([a,b])=>`<div><span>${a}</span>${b}</div>`).join('')+(k.full.kiss?'<div><span>주의</span><span class="warn">제1적구와 키스가 날 수 있습니다</span></div>':'');
  $('pts').innerHTML=k.pts.map(t=>`<li>${t}</li>`).join('');
  render();
