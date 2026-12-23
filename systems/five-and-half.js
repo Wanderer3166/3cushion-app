@@ -186,7 +186,7 @@ registerSystem({
   $('fhT').textContent=m4?d.T4:d.T;$('fhF').textContent=d.F;
   [['fhLc','c'],['fhLf','f'],['fhLt','t']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',d.show[k]));
   const s=d.shot,a=d.ans;
-  $('fhRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':m4?(s.land4?`<b class="c-cyan">4쿠션 ${f1(r5(s.land4.n4))}</b>목표 ${d.T4} · 차이 ${f1(s.land4.n4-d.T4)}<br><small>3쿠션 ${f1(r5(s.land.n))} 거침 · 보정 ${s.land.k>=0?'+':''}${f1(s.land.k)}${s.phys&&s.phys.land4?` · 물리 엔진 ${f1(r5(s.phys.land4.n4))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):'<b>4쿠션까지 못 감</b><br><small>3쿠션 뒤 위 장쿠션으로 감</small>'):s.land?`<b class="c-cyan">3쿠션 ${f1(r5(s.land.n))}</b>목표 ${d.T} · 차이 ${f1(s.land.n-d.T)}<br><small>보정 ${s.land.k>=0?'+':''}${f1(s.land.k)} 포함${s.phys&&s.phys.land?` · 물리 엔진 ${f1(r5(s.phys.land.n))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):`<b>경로 이탈</b>${s.rails.length}쿠션: ${s.rails.map(r=>RS[r]).join('→')}`;
+  $('fhRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':m4?(s.land4?`<b class="c-cyan">4쿠션 ${f1(r5(s.land4.n4))}</b>목표 ${d.T4} · 차이 ${f1(s.land4.n4-d.T4)}<br><small>3쿠션 ${f1(r5(s.land.n))} 거침 · 보정 ${s.land.k>=0?'+':''}${f1(s.land.k)}${s.phys&&s.phys.land4?` · 물리 엔진 ${f1(r5(s.phys.land4.n4))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):'<b>4쿠션까지 못 감</b><br><small>3쿠션 뒤 위 장쿠션으로 감</small>'):s.land?`<b class="c-cyan">3쿠션 ${f1(r5(s.land.n))}</b>목표 ${d.T} · 차이 ${f1(s.land.n-d.T)}<br><small>보정 ${s.land.k>=0?'+':''}${f1(s.land.k)} 포함${s.phys&&s.phys.land?` · 물리 엔진 ${f1(r5(s.phys.land.n))}`:''}<br>출발 ${f1(s.land.C)} − 1쿠션 ${f1(d.F-OPT.off)} ${s.land.k>=0?'+':'−'} 보정 ${f1(Math.abs(s.land.k))} = ${f1(s.land.n)}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):`<b>경로 이탈</b>${s.rails.length}쿠션: ${s.rails.map(r=>RS[r]).join('→')}`;
   const st=d.stats,rate=st.n?Math.round(st.ok/st.n*100):0;
   $('fhStat').innerHTML=`<div><b>${st.n}</b><span>푼 문제</span></div><div><b>${st.ok}</b><span>계산 정답</span></div><div><b>${rate}%</b><span>정답률</span></div><div><b>${st.last.length?st.last.map(v=>v?'●':'○').join(''):'–'}</b><span>최근</span></div>`;
   if(!a){$('fhCalc').innerHTML='<p>이 위치에서는 시스템 경로가 나오지 않습니다. 수구를 옮기거나 새 문제를 누르세요.</p>'}
@@ -220,6 +220,9 @@ registerSystem({
   const a=d.ans;
   if(d.reveal&&a){const o=a.q,f=firstPos(a.F);g.strokeStyle='rgba(255,216,77,.9)';g.lineWidth=1.5;g.setLineDash([6,4]);
    g.beginPath();g.moveTo(X(o.x),Y(o.y));g.lineTo(X(f.x),Y(f.y));g.stroke();g.setLineDash([])}
+  // v1.52: 앱이 읽은 출발수(수구수)를 보이게 — 겨냥선을 뒤로 연장한 점선 + 숫자
+  if(!h.anim){const ar=arrive(d.cb,d.F);if(ar&&ar.q){g.strokeStyle='rgba(255,138,122,.85)';g.lineWidth=1.3;g.setLineDash([4,4]);g.beginPath();g.moveTo(X(d.cb.x),Y(d.cb.y));g.lineTo(X(ar.q.x),Y(ar.q.y));g.stroke();g.setLineDash([]);
+   const lx=X(ar.q.x)+(ar.q.x<1?fs*1.6:0),ly=Y(ar.q.y)-(ar.q.x<1?0:fs*1.6);g.fillStyle='rgba(20,10,10,.75)';const tw=fs*3.6;g.fillRect(lx-tw/2,ly-fs*.7,tw,fs*1.4);g.fillStyle='#ff8a7a';text('출발 '+f1(r5(ar.C)),lx,ly)}}
   // 내 겨냥선
   if(!h.anim){const f=firstPos(d.F);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(X(d.cb.x),Y(d.cb.y));g.lineTo(X(f.x),Y(f.y));g.stroke()}
   // 친 경로
