@@ -1,0 +1,200 @@
+// ===== 파이브 앤 하프 배우기 · 5단계: 실전 배치 =====
+// 적구가 있는 배치를 읽기(어느 날에 떨어뜨릴까) → 계산값 → 선(1쿠션) 순서로 풀고, 고른 값 그대로 물리 엔진으로 친다. 당점은 언제나 2시 반 3팁. 4쿠션 라인 문제는 계산값 대신 출발 보정을 선에 넣는다.
+// 배치는 시스템대로 치면 득점하는 것만 미리 골라 두었다(만들기·검사: /mnt/project-files/five-and-half/makereal.js).
+(()=>{
+const ID='fh-real',N=10,PASS=7,TOL=1.5;
+const{G,say,inv,el,PRI,aimPt,read,TIP}=FHU;
+// 종류: v = 세기(SPEEDS 번호), four = 4쿠션 라인 문제, ob = 빨간 공을 먼저 맞히는 문제(−1 뒤돌리기, 1 옆돌리기)
+const KIND=[{t:'빈쿠션',v:2},{t:'빈쿠션 4쿠션',v:2,four:true},{t:'옆돌리기',v:3,ob:1},{t:'뒤돌리기',v:1,ob:-1}];
+// [종류, 수구x,y, 빨간 공x,y, 노란 공x,y, 정답(떨어뜨릴 날 또는 4쿠션 라인), 보기]
+const SET=[
+[0,662,1237,2298,1217,2268,1303,10,[5,10,25,30]],
+[0,1017,1314,2381,1361,2405,1251,10,[10,15,20,25]],
+[0,1265,1153,2213,1356,2227,1265,15,[5,10,15,30]],
+[0,815,1148,1945,1251,1801,1271,20,[10,20,25,40]],
+[0,744,1351,1790,1228,1745,1017,20,[15,20,25,30]],
+[0,1069,1327,1662,1022,1706,1158,20,[5,15,20,25]],
+[0,673,1117,1595,1141,1403,1174,25,[5,25,35,45]],
+[0,717,1320,1862,1292,1720,1387,25,[5,25,35,40]],
+[0,1192,1240,1920,1260,1880,1361,25,[5,25,35,45]],
+[0,477,1278,1729,1154,1757,1308,25,[10,15,20,25]],
+[0,1130,1338,1731,1272,1731,1366,30,[15,20,30,40]],
+[0,272,1199,1285,1211,1350,1144,30,[10,25,30,40]],
+[0,259,971,1481,1200,1381,1233,30,[10,15,30,40]],
+[0,988,541,1693,1254,1661,1357,30,[15,20,30,40]],
+[0,1205,1223,1581,1295,1556,1164,30,[30,35,40,45]],
+[0,457,710,1190,1137,964,1168,35,[25,35,40,45]],
+[0,305,1127,1257,1095,1244,1238,35,[15,20,30,35]],
+[0,192,1079,1412,1344,1502,1318,35,[20,25,35,40]],
+[0,1036,727,1177,1205,1203,1061,35,[15,20,35,45]],
+[0,803,949,1421,1341,1478,1265,35,[15,20,25,35]],
+[1,890,787,49,401,170,418,30,[20,30,40,50]],
+[1,974,785,253,250,163,217,30,[20,30,40,50]],
+[1,417,443,61,406,195,421,30,[20,30,40,50]],
+[1,1181,1020,35,530,208,481,30,[20,30,40,50]],
+[1,305,811,319,316,218,249,30,[20,30,40,50]],
+[1,475,1274,160,666,134,511,40,[20,30,40,50]],
+[1,360,1342,81,639,88,549,40,[20,30,40,50]],
+[1,581,1147,211,345,349,418,40,[20,30,40,50]],
+[1,560,1210,257,301,354,302,40,[20,30,40,50]],
+[1,1972,269,45,511,146,525,40,[20,30,40,50]],
+[1,614,1177,137,601,45,627,40,[20,30,40,50]],
+[1,1758,285,129,543,209,595,50,[20,30,40,50]],
+[1,175,1003,243,508,299,594,50,[20,30,40,50]],
+[1,741,711,174,723,83,710,50,[20,30,40,50]],
+[1,365,578,38,780,157,759,50,[20,30,40,50]],
+[2,363,727,447,358,2263,1329,15,[5,10,15,35]],
+[2,409,877,560,295,2255,1303,15,[15,20,25,35]],
+[2,938,1345,1055,698,1682,1103,20,[5,20,30,35]],
+[2,1310,818,1341,459,1875,1210,20,[15,20,25,30]],
+[2,310,1261,1437,918,1543,1151,25,[5,10,25,35]],
+[2,1647,1319,1687,724,1847,1324,25,[5,10,25,30]],
+[2,799,1290,1041,625,1435,1126,30,[15,30,35,45]],
+[2,161,1076,349,666,1643,1261,30,[15,30,40,45]],
+[2,438,1315,732,665,1547,1254,30,[10,30,35,40]],
+[2,1716,1217,1878,558,1330,1101,30,[10,25,30,40]],
+[2,335,1135,904,305,1431,1259,35,[25,30,35,45]],
+[2,648,1159,1128,400,1143,1131,35,[15,25,30,35]],
+[2,280,1098,657,533,1446,1299,35,[30,35,40,45]],
+[2,829,1277,1264,499,1199,1192,35,[20,25,35,45]],
+[2,411,1290,1165,373,982,1196,40,[20,25,30,40]],
+[2,851,1246,1591,262,1195,1275,40,[20,25,35,40]],
+[2,746,935,1254,262,1048,1206,40,[20,25,35,40]],
+[3,473,1330,1506,842,1494,1115,25,[25,35,40,45]],
+[3,516,829,1667,489,1596,1287,30,[15,30,35,40]],
+[3,409,1202,1386,886,1365,1093,30,[15,20,25,30]],
+[3,278,1009,1281,762,1464,1220,30,[15,20,25,30]],
+[3,647,971,1650,632,1495,1212,30,[10,30,35,45]],
+[3,827,937,1816,579,1475,1195,30,[10,15,20,30]],
+[3,375,1140,1409,792,1351,1134,30,[30,35,40,45]],
+[3,329,1342,1501,891,1361,1134,30,[10,25,30,45]],
+[3,152,984,1178,770,1412,1263,35,[25,35,40,45]],
+[3,1066,494,1734,421,1227,1195,35,[25,30,35,45]],
+[3,146,1209,662,1178,1433,1320,35,[15,20,35,40]],
+[3,848,972,1570,818,1412,1264,35,[15,20,35,40]],
+[3,1034,1019,1337,982,1233,1163,35,[20,25,35,45]],
+];
+const pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},r1=n=>Math.round(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const unpack=(a,i)=>({i,k:a[0],K:KIND[a[0]],w:{x:a[1],y:a[2]},r:{x:a[3],y:a[4]},y:{x:a[5],y:a[6]},T:a[7],o:a[8]});
+const need=(q,s,c)=>q.K.four?FHR.aim4(s,c):s-c; // 출발 s에서 계산값(4쿠션은 라인) c로 치는 1쿠션수
+// 선이 지나는 점 b에서 계산값 c로 가는 1쿠션수
+function solve(q,b,c){let lo=q.K.four?5:0,hi=85;const v=f=>{const r=read(b,f);return r?need(q,r.s,c)-f:NaN};if(!(v(lo)>=0&&v(hi)<=0))return null;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(v(m)>0)lo=m;else hi=m}return(lo+hi)/2}
+// 빨간 공을 맞은 뒤의 길: want(맞는 순간의 수구 자리) = 가야 할 1쿠션수. 두께(3/4보다 얇게)를 훑어 그 선으로 나가는 겨냥각을 찾는다
+function viaBall(q,want){const[sd,vn]=TIP(),o=q.r,p=q.w,a=Math.atan2(o.y-p.y,o.x-p.x),d=Math.hypot(o.x-p.x,o.y-p.y);
+ const at=c=>{const ang=a+Math.asin(c*2*R/d),r=fast(p,ang,SPEEDS[q.K.v],sd,3-vn,[o],130,true,true);if(!r||r.first!==0||r.info.cushBefore||r.rails[0]!==0)return null;
+  const g={x:r.info.ghost[0],y:r.info.ghost[1]};if((g.y-o.y)*q.K.ob<=0)return null;const f=want(g);if(f==null)return null;let hit=null,on=false;
+  for(const[x,y]of r.path){if(!on){on=Math.hypot(x-g.x,y-g.y)<1;continue}if(y<R+1.5){hit=x;break}}if(hit==null)return null;
+  const m=aimPt(f);return{e:hit-(g.x+(m.x-g.x)*(g.y-R)/(g.y-m.y)),ang,g,f}};
+ let pr=null;for(let c=-.9;c<=.901;c+=.02){const z=Math.abs(c)<.2?null:at(c);if(z&&pr&&pr.e*z.e<=0&&Math.abs(pr.e-z.e)<250){let A=pr,ca=c-.02,cb=c,best=null;for(let i=0;i<8;i++){const m=(ca+cb)/2,M=at(m);if(!M)break;best=M;if(A.e*M.e<=0)cb=m;else{ca=m;A=M}}if(best&&Math.abs(best.e)<12)return best}pr=z}return null}
+// 1쿠션 f로 가는 겨냥: ang = 큐 방향, g = 선이 지나는 점(빈쿠션은 수구, 적구 먼저면 맞는 순간의 수구 자리)
+function line1(q,f){if(q.K.ob)return viaBall(q,()=>f);const a=aimPt(f);return{ang:Math.atan2(a.y-q.w.y,a.x-q.w.x),g:q.w,f}}
+// 계산값(4쿠션은 라인) c로 치는 시스템의 선
+function planC(q,c){const want=b=>solve(q,b,c);if(q.K.ob){const z=viaBall(q,want);return z&&{f:z.f,s:read(z.g,z.f).s,g:z.g,ang:z.ang}}
+ const f=want(q.w);return f==null?null:{f,s:read(q.w,f).s,g:q.w,ang:line1(q,f).ang}}
+const toC=(q,T)=>q.K.four?T:FHR.calc(T),plan=(q,T)=>planC(q,toC(q,T)); // T(떨어뜨릴 날)로 보내는 시스템 정답
+const hitAll=(q,ang,f)=>{const[sd,vn]=TIP(FHR.tips(f));return full({w:q.w,r:q.r,y:q.y},'w',ang,SPEEDS[q.K.v],sd,3-vn,130)};
+const score=r=>r.ok&&r.second;
+// 화면에 적는 숫자: 출발은 1, 보정은 0.5 단위로 반올림해 식이 딱 맞게
+const show=(q,s,C)=>{const S=r1(s),c=q.K.four?r1(FHR.fix4(S)*2)/2:0;return{S,c,F:S-C+c}};
+const eq=(q,s,C)=>{const{S,c,F}=show(q,s,C);return`출발 ${S} − ${q.K.four?'라인':'계산값'} ${C}${c?` ${c<0?'−':'+'} 보정 ${Math.abs(c)}`:''} = 1쿠션 ${F}`};
+const spotName=(q,T)=>q.K.four?`4쿠션 ${T} 라인`:`날 ${T}`;
+const opts=T=>{const c=FHR.calc(T),o=[c];for(const v of[T,2*T-c,c-5,c+5,c+9])if(o.length<4&&v>=0&&!o.includes(v))o.push(v);return o.sort((a,b)=>a-b)}; // 계산값 보기
+// 빈쿠션 4, 4쿠션 2, 옆돌리기 2, 뒤돌리기 2, 떨어뜨릴 자리는 되도록 서로 다르게. 전에 틀린 배치를 먼저 넣는다
+function deal(miss=[]){const out=[];[4,2,2,2].forEach((n,k)=>{const l=shuf(SET.map((a,i)=>i).filter(i=>SET[i][0]===k)),once=l.filter((i,j)=>l.findIndex(m=>SET[m][7]===SET[i][7])===j),all=[...once,...l.filter(i=>!once.includes(i))],old=all.filter(i=>miss.includes(i)).slice(0,Math.ceil(n/2));out.push(...[...old,...all.filter(i=>!old.includes(i))].slice(0,n))});return out.map(i=>{const q=unpack(SET[i],i);q.A=plan(q,q.T);return q})}
+const NOLINE='고른 값으로 가는 선이 없는 배치입니다. 알맞은 선을 골라 치세요.';
+const PART=[['read','읽기'],['calc','계산값'],['line','선']],BACK={read:['fh-learn','1단계 숫자 자리'],calc:['fh-tip','3단계 떨어지는 날'],line:['fh-line','2단계 선 찾기']},parts=q=>PART.filter(([p])=>p!=='calc'||!q.K.four);
+registerSystem({
+ id:ID,group:'파이브 앤 하프 배우기',name:'5단계 · 실전 배치',
+ mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;if(d.v!==2){for(const k of Object.keys(d))delete d[k];d.v=2}d.miss=d.miss||[];d.err=d.err||{read:0,calc:0,line:0};this.q=null;this.stop();this.demo(d.k||0);
+  strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+   if(a.kind){d.k=+a.kind;this.stop();this.demo(d.k);api.save();this.show()}
+   else if(a.t)this.setT(+a.t);else if(a.df)this.move(+a.df);else if(a.c)this.setC(+a.c);
+   else if(a.go==='fresh'){this.stop();this.demo(d.k||0);this.show()}
+   else if(a.go==='demo'){const q=this.ex;this.roll(q,q.A.ang,q.A.f,()=>{this.shown=true;this.show()});this.show()}
+   else if(a.go==='quiz'){this.stop();this.q={list:deal(d.miss),i:0,ok:0,end:false,err:{read:0,calc:0,line:0}};this.begin();this.show()}
+   else if(a.go==='learn'){this.stop();this.q=null;this.show()}
+   else if(a.go==='line')this.shoot();
+   else if(a.go==='right'){const q=this.cur(),z=this.q;this.roll(q,q.A.ang,q.A.f,()=>{z.right=true;this.show()});this.show()}
+   else if(a.go==='next')this.next();
+   else if(a.go&&a.go.startsWith('fh-'))FHU.go(a.go)};
+  this.show()},
+ stop(){if(this.play)cancelAnimationFrame(this.play.raf);this.play=null;this.trail=null},
+ demo(k){const l=SET.map((a,i)=>i).filter(i=>SET[i][0]===k&&(!this.ex||this.ex.i!==i)),i=pick(l);this.ex=unpack(SET[i],i);this.ex.A=plan(this.ex,this.ex.T);this.shown=false},
+ cur(){const z=this.q;return z?z.list[z.i]:this.ex},
+ begin(){const z=this.q;Object.assign(z,{step:'read',T:null,c:null,f:null,L:null,res:null,right:false,note:''})},
+ // 세 공이 모두 움직이는 길을 그대로 재생한다
+ roll(q,ang,f,done){this.stop();const r=hitAll(q,ang,f),n=r.frames.length,t0=performance.now(),me=this.play={r,i:0};let e=0;
+  let end=n-1;{const w=r.frames;for(let i=n-1;i>0;i--)if(Math.hypot(w[i][0][0]-w[i-1][0][0],w[i][0][1]-w[i-1][0][1])>2.5){end=i;break}}
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){this.play=null;this.trail={r,i:end};done(r);return}
+  GAME.snd('q',.5);const go=t=>{if(this.play!==me||curSys()!==this)return;me.i=clamp(Math.floor((t-t0)/16.5),0,end);for(;e<r.ev.length&&r.ev[e].f<=me.i;e++)GAME.snd(r.ev[e].k,r.ev[e].v);
+   this.api.render();if(me.i<end)me.raf=requestAnimationFrame(go);else{this.play=null;this.trail={r,i:end};done(r)}};me.raf=requestAnimationFrame(go)},
+ setT(T){const z=this.q;if(!z||z.step!=='read')return;z.T=T;if(this.cur().K.four)this.setC(T);else{z.step='calc';this.show()}},
+ setC(c){const z=this.q,q=this.cur();if(!z||(z.step!=='calc'&&!q.K.four))return;z.c=c;z.step='line';z.my=planC(q,c);z.note=z.my?'':NOLINE;const f=(z.my||q.A).f;
+  z.f=null;for(const v of shuf([14,-14]).concat(shuf([10,-10]),[7,-7,4,-4,0]))if(f+v>=2&&f+v<=80){const L=line1(q,Math.round((f+v)*2)/2);if(L){z.f=L.f;z.L=L;break}}this.show()},
+ setF(f){const z=this.q,q=this.cur();f=clamp(Math.round(f*2)/2,0,80);const L=line1(q,f);z.note=L?(z.my?'':NOLINE):'빨간 공을 맞고 그 선으로는 나갈 수 없습니다.';if(L){z.f=f;z.L=L}},
+ move(v){const z=this.q;if(!z||z.step!=='line')return;this.setF(z.f+v);this.show()},
+ shoot(){const z=this.q;if(!z||z.step!=='line')return;const q=this.cur();z.step='roll';z.note='';
+  z.part={read:z.T===q.T,calc:q.K.four||z.c===FHR.calc(z.T),line:!z.my||Math.abs(z.f-z.my.f)<=TOL} /* 고른 값으로 가는 선이 없으면 선은 따지지 않는다 */;
+  this.roll(q,z.L.ang,z.f,r=>{z.res={ok:score(r)};z.step='done';const d=this.d;if(z.res.ok){z.ok++;d.miss=d.miss.filter(i=>i!==q.i)}else if(!d.miss.includes(q.i))d.miss.push(q.i);
+   for(const[p]of PART)if(!z.part[p]){z.err[p]++;d.err[p]++}this.api.save();this.show()});this.show()},
+ next(){const z=this.q,d=this.d;if(!z||z.step!=='done')return;this.stop();if(z.i+1>=z.list.length){z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}else{z.i++;this.begin()}this.show()},
+ tap(p){const z=this.q;if(!z||z.end||z.step!=='line'||p.y>D*1.1)return false;this.setF(FHR.first(clamp((W-p.x)/D,0,8)));this.show();return true},
+ drag:{get(){return null},set(p){const s=curSys(),z=s.q;if(!z||z.step!=='line')return;s.setF(FHR.first(clamp((W-p.x)/D,0,8)));s.show()},done(){curSys().show()}},
+ guide(){this.rot=!!geo.rot;this.body.innerHTML=`
+   <div class="box"><h3>실전에서 푸는 순서</h3><ol>
+    <li><b class="c-cyan">읽기</b>: 두 번째로 맞힐 공을 보고, 3쿠션 어느 날(또는 4쿠션 몇 라인)에 떨어뜨릴지 정합니다.</li>
+    <li><b class="c-gold">계산값</b>: 그 날에 떨어지는 계산값으로 바꿉니다. 날 20은 17, 35는 그대로, 40은 45입니다. 4쿠션은 라인을 그대로 씁니다.</li>
+    <li><b class="c-red">선</b>: 출발에서 1쿠션을 빼 계산값이 나오는 선을 찾습니다. 4쿠션은 출발 보정까지 넣습니다.</li></ol>
+    <p style="margin:6px 0 0">당점은 언제나 2시 반 3팁입니다.</p></div>
+   <div class="box"><h3>적구를 먼저 맞힐 때</h3><ul><li>빨간 공에 맞는 순간의 수구 자리를 새 출발점으로 봅니다. 그 자리와 1쿠션을 잇는 선을 뒤로 늘려 출발수를 읽습니다.</li><li>두께는 고른 선에 맞춰 앱이 정합니다.</li></ul></div>
+   <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
+   ${FHU.steps(ID)}
+   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">시스템대로 치면 물리 엔진에서 득점하는 배치만 골랐습니다(테이블 보통). 세기는 빈쿠션 중간, 옆돌리기는 세게, 뒤돌리기는 조금 약하게 맞춰 두었습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`},
+ show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;const q=this.cur();
+  this.api.setHead('파이브 앤 하프 <b>5단계</b>','읽고, 계산값으로 바꾸고, 선을 찾아 칩니다.');
+  const top=(ask,sub)=>`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><div class="res" style="color:var(--ink)"><b>${ask}</b>${sub||''}</div><span>득점 ${z.ok}</span></div>`;
+  const quit='<button class="sbtn" data-go="learn" style="width:100%">그만하기</button>';
+  if(!z){const A=q.A,C=toC(q,q.T);
+   box.innerHTML=`<div class="seg" role="group" aria-label="배치 종류">${KIND.map((k,i)=>`<button data-kind="${i}" aria-pressed="${q.k===i}" style="padding-left:2px;padding-right:2px">${k.four?'4쿠션':k.t}</button>`).join('')}</div>
+    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>${eq(q,A.s,C)}</b>${q.K.ob?'빨간 공을 먼저 맞히고 ':''}${q.K.four?`${spotName(q,q.T)}으로 보냅니다.`:`${spotName(q,q.T)}에 떨어뜨립니다.${C===q.T?'':` 그래서 ${C}${[6,7,1,3,8].includes(C%10)?'으로':'로'} 계산합니다.`}`}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><button class="sbtn" data-go="fresh">다른 배치</button><button class="sbtn" data-go="demo">시범 치기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}배치 풀기</button></div>`}
+  else if(z.end){const ok=z.ok>=PASS,w=PART.map(([p,n])=>[z.err[p],p,n]).sort((a,b)=>b[0]-a[0])[0];
+   box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}배치 중 ${z.ok}개 득점</b>${ok?'5단계를 통과했습니다.':`${PASS}개부터 통과입니다.`} 놓친 배치는 다음에 먼저 나옵니다.</div>
+    <div class="stat" style="margin:8px 0">${PART.map(([p,n])=>`<div><b>${z.err[p]}</b><span>${n} 틀림</span></div>`).join('')}</div>
+    ${w[0]>=2?`<button class="sbtn" data-go="${z.err.line===w[0]&&z.list.some(x=>x.K.four)&&w[1]==='line'?'fh-line':BACK[w[1]][0]}" style="width:100%;margin-bottom:6px">${BACK[w[1]][1]} 다시 연습하기</button>`:''}
+    <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">배치 보기</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
+  else if(z.step==='read')box.innerHTML=top(q.K.four?'4쿠션 몇 라인으로 보낼까요?':'3쿠션 어느 날에 떨어뜨릴까요?',q.K.ob?`${q.K.t}: 빨간 공을 먼저 맞히고 노란 공으로`:`${q.K.t}: 쿠션을 먼저 ${q.K.four?'네':'세'} 번 맞히고 두 공으로`)+`
+    <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin:8px 0">${q.o.map(v=>`<button class="sbtn" data-t="${v}" style="font-size:18px;font-weight:700;min-height:48px">${v}</button>`).join('')}</div>${quit}`;
+  else if(z.step==='calc')box.innerHTML=top(`날 ${z.T}에 떨어지는 계산값은?`,'출발수에서 1쿠션수를 뺀 값입니다')+`
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0">${opts(z.T).map(v=>`<button class="sbtn" data-c="${v}" style="font-size:18px;font-weight:700;min-height:48px">${v}</button>`).join('')}</div>${quit}`;
+  else if(z.step==='line'){const[L,Rr]=geo.rot?['▲','▼']:['◀','▶'];
+   box.innerHTML=top(q.K.four?`4쿠션 ${z.T} 라인으로 가는 선을 맞추세요`:`계산값 ${z.c}이 나오는 선을 맞추세요`,z.note||(q.K.four?'출발에 따른 보정까지 넣습니다':'출발수에서 1쿠션수를 뺀 값입니다'))+`
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0">${[[5,L+' 5'],[1,L+' 1'],[-1,'1 '+Rr],[-5,'5 '+Rr]].map(([v,t])=>`<button class="sbtn" data-df="${v}" aria-label="1쿠션수 ${v>0?'+':'−'}${Math.abs(v)}">${t}</button>`).join('')}</div>
+    <div class="g2" style="margin-top:0">${quit}<button class="sbtn" data-go="line" ${PRI}>이 선으로 치기</button></div>`}
+  else if(z.step==='roll')box.innerHTML=top('공이 구르는 중입니다','2시 반 3팁')+`<div style="margin-top:8px">${quit}</div>`;
+  else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,!z.my?'고른 값으로 가는 선이 없는 배치':P.read&&P.calc?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
+   box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
+    <div style="font-size:14px;line-height:1.5;margin:4px 0">${parts(q).map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${quit}<button class="sbtn" data-go="right" ${this.play?'disabled':''}>정답대로 치기</button><button class="sbtn" data-go="next" ${PRI}>${z.i+1<N?'다음':'결과 보기'}</button></div>`}
+  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
+  this.api.render()},
+ draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
+  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{pill,nose,line,startBand,startTag}=FHU.paint(g,h),pl=this.play;
+  const goal=(T,bg,fg)=>{const c=q.K.four?G.l:G.t,t=q.K.four?{g:'l',p:FHR.line4[T],out:true}:{g:'t',p:inv.third(T),out:true},a=c.at(t.p);g.strokeStyle=c.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(t);pill(t,String(T),bg||c.col,fg||'#15171a',true)};
+  const num=(s,f,bg,fg)=>{const v=show(q,s,toC(q,q.T));pill(inv.start(s),String(v.S),bg||G.sl.col,fg||'#15171a',true);pill({g:'f',p:inv.first(f)},String(v.F),bg||G.f.col,fg||'#15171a',true)};
+  const aimLine=(L,f,col)=>{const m=read(L.g,f);if(!m)return null;line([m.q,L.g],'rgba(255,255,255,.4)',1.6,[6,6]);line([L.g,m.a],col,2.6);if(q.K.ob){line([q.w,L.g],col,2.6);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.arc(X(L.g.x),Y(L.g.y),R*k,0,7);g.stroke()}startTag(m,L.g,[q.w,q.r,q.y]);return m};
+  const handle=(f,col)=>{const x=X(W-inv.first(f)*D),y=Y(0);g.fillStyle=col;g.beginPath();g.moveTo(x,y+1);g.lineTo(x-8,y+15);g.lineTo(x+8,y+15);g.fill()};
+  const way=(r,to,col)=>line(r.frames.slice(0,to+1).map(f=>({x:f[0][0],y:f[0][1]})),col,2.4);
+  this.avoid=q.K.four?Object.values(FHR.line4).map(p=>({x:X(0)+20,y:Y(p*D)})):[];
+  startBand(true);if(!pl&&this.trail)way(this.trail.r,this.trail.i,'rgba(255,255,255,.4)');
+  if(pl)way(pl.r,pl.i,'rgba(255,255,255,.75)');
+  else if(!z){aimLine(A,A.f,'#fff');num(A.s,A.f);goal(q.T)}
+  else if(z.step==='calc')goal(z.T);
+  else if(z.step==='line'){aimLine(z.L,z.f,'#fff');handle(z.f,G.f.col);goal(z.T)}
+  else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
+  const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
+  ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]))},
+ _t:{SET,KIND,unpack,plan,line1,hitAll,score,deal,planC}
+});
+})();

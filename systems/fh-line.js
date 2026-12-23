@@ -39,7 +39,7 @@ registerSystem({
     <li>그 숫자가 나오는 선을 두 개 떠올립니다. 3쿠션 20이면 50에서 30, 45에서 25입니다.</li>
     <li>수구가 두 선 사이 어디에 걸리는지 보고, 그만큼 옮긴 선을 찾습니다.</li>
     <li>선을 뒤로 이어 <b class="c-gold">노란 띠</b>와 만나는 곳이 출발수입니다. ${say('왼쪽 아래 코너')}가 50이고, 50보다 작으면 ${say('아래 장쿠션')}, 크면 ${say('왼쪽 단쿠션')}에서 읽습니다.</li>
-    <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol></div>
+    <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol><p style="margin:6px 0 0">뺀 값은 계산값입니다. 실제로 떨어지는 날은 몇 숫자 다를 수 있고, 그 차이는 3단계에서 익힙니다.</p></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}`},
  cur(){const z=this.q,d=this.d;return z?{b:z.list[z.i].b,T:z.list[z.i].T,f:z.f}:{b:d.b,T:d.T,f:d.f}},
