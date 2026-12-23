@@ -70,15 +70,17 @@ function shoot(p,f,A){
  return{path:[[p.x,p.y],P1,P2,P3],rails:[0,1,2],land:{x:P3[0],y:P3[1],n,k:ar.k,C:ar.C},phys};
 }
 /* v1.51 출발 구역별 당점(자료: windcjg 「파이브 앤 하프 큐볼수·수구수」, 3팁, 왼쪽에서 칠 때 9시 계열 = 오른쪽 거울) — 경계값은 ⑥에서 바꿀 수 있음 */
-const ZD={lo1:13,lo2:30,f:10,a1:35,a2:45,hi:60};
-const HN={1.5:'1시 반',2.25:'2시 15분',2.5:'2시 반',3:'3시'};
+const ZD={lo:30,hi:70,t0:3,t1:10,t2:20};
+const HN={1.5:'1시 반',2:'2시',2.25:'2시 15분',2.5:'2시 반',3:'3시'};
+/* v1.53 당점 구역 = 3C-Master 파이브앤하프 표(오른쪽 출발 기준을 좌우 뒤집음: 10시 반→1시 반, 10시→2시, 9시 반→2시 반, 9시→3시).
+   출발 ≤lo: 1시 반, 도착 ≤t1이면 2시, 0에 가까우면(≤t0, 자료에 수치 없음·앱이 정함) 3시.
+   lo~hi: 2시 반, 도착 ≤t2면 1시 반.  ≥hi: 3시, 도착 ≤t2면 1시 반(자료가 구역마다 도착 조건을 따로 적음 → 도착 조건이 우선). 70은 '70 이상' 쪽. */
 function zoneTip(d,p,a){const z=Object.assign({},ZD,d.z||{});if(!a)return{h:2.5,why:'기준 당점'};
- const fp=firstPos(a.F),ang=Math.atan2(Math.abs(fp.y-p.y),Math.abs(fp.x-p.x))*180/Math.PI;
- if(d.fix3)return{h:3,ang,why:'당점 하나로 치기: 3시, 1쿠션 +5'};
- if(a.C>z.hi)return{h:3,ang,why:`출발 ${f1(a.C)} > ${z.hi}`};
- if(a.C>=z.lo1&&a.C<=z.lo2&&a.F<z.f)return{h:1.5,ang,why:`출발 ${z.lo1}~${z.lo2}, 1쿠션 ${z.f} 미만`};
- if(ang>=z.a1&&ang<=z.a2)return{h:2.25,ang,why:`1쿠션 입사각 ${Math.round(ang)}° (${z.a1}~${z.a2}°)`};
- return{h:2.5,ang,why:'위 구역에 안 들어감 → 기준 2시 반'}}
+ const n=a.n3!=null?a.n3:a.C-a.F,c=f1(a.C),m=f1(r5(n));
+ if(d.fix3)return{h:3,why:'당점 하나로 치기: 3시, 1쿠션 +5'};
+ if(a.C<=z.lo){if(n<=z.t0)return{h:3,why:`출발 ${c} ≤ ${z.lo}, 도착 ${m} ≤ ${z.t0} (0 가까움)`};if(n<=z.t1)return{h:2,why:`출발 ${c} ≤ ${z.lo}, 도착 ${m} ≤ ${z.t1}`};return{h:1.5,why:`출발 ${c} ≤ ${z.lo}`}}
+ if(a.C<z.hi){if(n<=z.t2)return{h:1.5,why:`출발 ${z.lo}~${z.hi}, 도착 ${m} ≤ ${z.t2}`};return{h:2.5,why:`출발 ${c} (${z.lo}~${z.hi})`}}
+ if(n<=z.t2)return{h:1.5,why:`출발 ${c} ≥ ${z.hi}이지만 도착 ${m} ≤ ${z.t2}`};return{h:3,why:`출발 ${c} ≥ ${z.hi}`}}
 let TIPH=2.5;
 // 같은 겨냥으로 물리 엔진(2시 반 3팁)이 보낸 도착값: 비교용
 function physShot(p,f,A){
@@ -98,7 +100,7 @@ registerSystem({
   this.api=api;const d=api.data(this.id);this.d=d;
   d.show=d.show||{c:true,f:true,t:true};d.stats=d.stats||{n:0,ok:0,last:[]};
   if(!d.cb)this.newProblem();
-  d.mode=d.mode||'3';d.z=d.z||{};
+  d.mode=d.mode||'3';d.z=d.z||{};if('lo1' in d.z||'a1' in d.z||'f' in d.z)d.z={}; /* v1.53 이전 구역값 지움 */
   strip.innerHTML=`
    <div class="box"><div class="g2" style="margin:0 0 4px"><button class="sbtn" id="fhM3">3쿠션 · 날 기준</button><button class="sbtn" id="fhM4">4쿠션 · 포인트 기준</button></div><h4 id="fhTH">목표 3쿠션</h4><div class="big c-cyan" id="fhT">–</div></div>
    <div class="box"><h4>내 1쿠션 겨냥</h4><div class="big c-gold" id="fhF">–</div>
@@ -121,17 +123,16 @@ registerSystem({
    <div class="box"><h3><i>④</i>연습 기록</h3><div class="stat" id="fhStat"></div>
     <p style="font-size:13px;color:var(--mute);margin-top:6px">정답 기준: 계산한 1쿠션수가 시스템 값과 ±2 이내. 수구를 끌어 옮기면 같은 목표로 다시 계산합니다.</p></div>
    <div class="box"><h3><i>⑥</i>당점 구역 · 4쿠션 설정</h3>
-    <p style="font-size:13px;color:var(--mute);margin:0 0 6px">출발 구역에 따라 당점을 자동으로 고릅니다(3팁, 왼쪽에서 칠 때 기준. 반대쪽은 거울: 1시 반 ↔ 10시 반). 자료값으로 시작했으니 쓰시는 숫자로 바꾸세요.</p>
+    <p style="font-size:13px;color:var(--mute);margin:0 0 6px">출발 구역에 따라 당점을 자동으로 고릅니다(3팁, 왼쪽에서 칠 때 기준. 반대쪽은 거울: 1시 반 ↔ 10시 반). 기본값은 3C-Master 표입니다. 겹칠 때는 자료대로 도착 조건이 먼저이고, 70은 「70 이상」 쪽, 「0에 가까우면 3시」의 3은 자료에 수치가 없어 앱이 정한 값입니다.</p>
     <div class="fhz" style="display:grid;grid-template-columns:auto auto;gap:4px 8px;font-size:14px;align-items:center">
-     <span>1시 반: 출발</span><span><input id="zlo1" type="number" style="width:52px"> ~ <input id="zlo2" type="number" style="width:52px">, 1쿠션 <input id="zf" type="number" style="width:52px"> 미만</span>
-     <span>2시 15분: 입사각</span><span><input id="za1" type="number" style="width:52px"> ~ <input id="za2" type="number" style="width:52px">°</span>
-     <span>3시: 출발</span><span><input id="zhi" type="number" style="width:52px"> 초과</span>
-     <span>그 밖</span><span>2시 반 (기준)</span>
+     <span>출발 <input id="zlo" type="number" style="width:48px"> 이하</span><span>1시 반 · 도착 <input id="zt1" type="number" style="width:44px"> 이하 2시 · <input id="zt0" type="number" style="width:44px"> 이하 3시</span>
+     <span>그 사이</span><span>2시 반 · 도착 <input id="zt2" type="number" style="width:44px"> 이하면 1시 반</span>
+     <span>출발 <input id="zhi" type="number" style="width:48px"> 이상</span><span>3시 · 도착이 위 값 이하면 1시 반</span>
      <span>4쿠션 보정</span><span>(출발 − 50) ÷ <input id="zdiv" type="number" step="0.5" style="width:52px"></span>
     </div>
     <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px"><input type="checkbox" id="zfix"> 당점 하나로 치기 — 늘 3시, 1쿠션 +5</label>
     <button class="sbtn" id="zreset" style="margin-top:6px">자료값으로 되돌리기</button>
-    <p style="font-size:12px;color:var(--mute);margin-top:6px">입사각 = 1쿠션 장쿠션과 겨냥선이 이루는 각. 근거: <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수(3쿠션 날 기준·당점 구역)</a>, <a href="https://www.manualfactory.net/14039">파이브 앤 하프 시스템(4쿠션 보정 (50−출발)÷4)</a></p></div>
+    <p style="font-size:12px;color:var(--mute);margin-top:6px">근거: <a href="https://3c-master.com/systems/five-and-half">3C-Master 파이브앤하프(당점 구역·4쿠션 기준선)</a>, <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수(3쿠션 날 기준)</a>, <a href="https://www.manualfactory.net/14039">파이브 앤 하프 시스템(4쿠션 보정 (50−출발)÷4)</a></p></div>
    <div class="box"><h3><i>⑤</i>보정 메모</h3><ul>
     <li><b>3쿠션(날 기준)</b>: 보정 없이 수구수 − 1쿠션수 = 3쿠션수. 출발 위치에 따른 차이는 당점(③ 구역 규칙)으로 맞춥니다.</li>
     <li><b>4쿠션(포인트 기준)</b>: 출발 50을 기준선으로, 50보다 크면 길어지고 작으면 짧아집니다. 보정 = (출발 − 50) ÷ 4 (예: 70 → +5, 80 → +7.5, 30 → −5).</li>
@@ -145,7 +146,7 @@ registerSystem({
   strip.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{d.F=Math.max(0,Math.min(90,(d.F??30)+ +b.dataset.df));d.shot=null;this.show()});
   $('fhShoot').onclick=()=>this.shoot();
   $('fhM3').onclick=()=>{if(d.mode!=='3'){d.mode='3';api.stopAnim();this.newProblem();this.show()}};$('fhM4').onclick=()=>{if(d.mode!=='4'){d.mode='4';api.stopAnim();this.newProblem();this.show()}};
-  {const zi={zlo1:'lo1',zlo2:'lo2',zf:'f',za1:'a1',za2:'a2',zhi:'hi'};Object.entries(zi).forEach(([id,k])=>{const el=$(id);el.value=d.z[k]??ZD[k];el.onchange=()=>{d.z[k]=+el.value;this.solve();this.show();api.save()}});
+  {const zi={zlo:'lo',zhi:'hi',zt0:'t0',zt1:'t1',zt2:'t2'};Object.entries(zi).forEach(([id,k])=>{const el=$(id);el.value=d.z[k]??ZD[k];el.onchange=()=>{d.z[k]=+el.value;this.solve();this.show();api.save()}});
    $('zdiv').value=d.div||4;$('zdiv').onchange=e=>{d.div=Math.max(1,+e.target.value||4);this.solve();d.shot=null;this.show();api.save()};
    $('zfix').checked=!!d.fix3;$('zfix').onchange=e=>{d.fix3=e.target.checked;d.shot=null;this.solve();this.show();api.save()};
    $('zreset').onclick=()=>{d.z={};d.div=4;d.fix3=false;Object.entries(zi).forEach(([id,k])=>$(id).value=ZD[k]);$('zdiv').value=4;$('zfix').checked=false;this.solve();d.shot=null;this.show();api.save()}}
