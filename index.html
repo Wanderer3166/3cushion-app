@@ -147,6 +147,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
  body:not(.wide) #sysC>.box{flex:1 1 300px}
  /* v1.36 사용자 요청: 연습 화면에서 당구대는 위에 고정, 아래 메뉴만 스크롤 · 메뉴 요소 작게 */
  body:not(.wide):not(.game) #colA.stk{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px;margin:-10px -10px 0;box-shadow:0 6px 10px -8px rgba(0,0,0,.6)}
+ body:not(.wide):not(.game) #colA.stk.flat{padding-top:0}
  body:not(.wide):not(.game) .box{padding:6px 8px}
  body:not(.wide):not(.game){padding-bottom:var(--pb,0px)}
  body:not(.wide):not(.game) #thk{width:120px;margin:0 auto}
@@ -238,10 +239,11 @@ function size(){
   cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';
   geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);
   const top=ins.b>0&&!ins.t;A.style.alignItems=top?'flex-start':'center';if(top)GAME.shiftBand(ah-sh);return}
- if(land){const A=$('colA'),aw=A.clientWidth,ah=A.clientHeight||innerHeight-20;rot=false;fr=Math.max(14,Math.min(aw,ah*2)*0.03);k=Math.min((aw-2*fr)/W,(ah-2*fr)/H);w=W*k+2*fr;h=H*k+2*fr;sw=w;sh=h}
- else{const cw=$('colA').clientWidth;rot=cw<600&&innerHeight>innerWidth*1.2;
+ if(land){$('colA').classList.remove('flat');const A=$('colA'),aw=A.clientWidth,ah=A.clientHeight||innerHeight-20;rot=false;fr=Math.max(14,Math.min(aw,ah*2)*0.03);k=Math.min((aw-2*fr)/W,(ah-2*fr)/H);w=W*k+2*fr;h=H*k+2*fr;sw=w;sh=h}
+ else{let cw=$('colA').clientWidth;rot=cw<600&&innerHeight>innerWidth*1.2;
+  /* v1.68 사용자 요청: 접은 화면의 시스템 연습은 당구대를 눕혀 맨 위에 붙이고 화면 폭을 채운다 */const flat=rot&&st.mode==='sys';$('colA').classList.toggle('flat',flat);if(flat){rot=false;cw=document.documentElement.clientWidth}
   if(rot){sw=Math.min(cw,(innerHeight*0.5)/2.05);h=sw;fr=Math.max(16,h*0.07);k=(h-2*fr)/H;w=W*k+2*fr;sh=w}
-  else{w=Math.min(cw,Math.max(300,Math.min(visH(),innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb'))||0)))*0.6*2.05);fr=Math.max(16,w*0.04); /* v1.39: 쌓일 때 당구대 높이 ≤ 보이는 높이의 약 60% */k=(w-2*fr)/W;h=H*k+2*fr;sw=w;sh=h}}
+  else{w=Math.min(cw,(Math.max(300,Math.min(visH(),innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pb'))||0)))*0.6-(st.mode==='sys'?28:0)/* 배우는 순서 줄 자리 */)*2.05);fr=Math.max(16,w*0.04); /* v1.39: 쌓일 때 당구대 높이 ≤ 보이는 높이의 약 60% */k=(w-2*fr)/W;h=H*k+2*fr;sw=w;sh=h}}
  $('colA').classList.toggle('stk',!land&&sh<visH()*0.72); // 당구대가 화면의 62%보다 작을 때만 위에 고정
  cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);cv.style.width=sw+'px';cv.style.height=sh+'px';placeFl();
  geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);

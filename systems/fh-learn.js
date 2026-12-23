@@ -24,7 +24,7 @@ registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'1단계 · 숫자 자리 익히기',
  mount(strip,body,api){
   this.api=api;const d=api.data(ID);this.d=d;d.miss=d.miss||{};d.set=d.set||'all';this.q=null;this.sel=null;clearTimeout(this.tm);
-  strip.innerHTML='<div class="box grow" id="fhBox"></div>';
+  strip.innerHTML=FHU.BOX;
   this.body=body;this.guide();
   FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
@@ -40,8 +40,7 @@ registerSystem({
     <li><b class="c-cyan">3쿠션수</b>: ${say('오른쪽 아래 코너')}가 0. 40까지 한 포인트에 10, 그 뒤는 반 포인트에 10입니다.</li>
     <li>출발수와 1쿠션수는 <b>나무 틀의 포인트</b>에서, 3쿠션수는 <b>쿠션 날</b>에서 읽습니다.</li></ul></div>
    ${FHU.tipBox()}
-   <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}`;FHU.drawTip()},
+   <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>`;FHU.drawTip()},
  start(){clearTimeout(this.tm);this.q={list:deal(this.d.miss),i:0,ok:0,res:null,wrong:[],end:false};this.show()},
  next(){const z=this.q;if(!z)return;clearTimeout(this.tm);z.res=null;z.i++;if(z.i>=z.list.length)this.finish();this.show()},
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],k=key(q),m=this.d.miss;
@@ -74,7 +73,7 @@ registerSystem({
     <div class="res" aria-live="polite" style="min-height:44px;margin-top:8px">${!r?'':r.ok?`<b class="c-gold">맞았습니다</b>${explain(q)}`:`<b class="c-red">정답은 ${q.kind==='pick'?v:'초록색 자리'}입니다</b>${explain(q)} ${c.tip}`}</div>
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?pri:'disabled'}>다음</button></div>`}
   const ws=Object.keys(d.miss).map(k=>ALL.find(q=>key(q)===k)).filter(Boolean);
-  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>1단계</span></div></div>${ws.length?`<p style="margin-top:6px">다시 볼 자리: ${ws.map(q=>`${G[q.g].name} ${num(q)}`).join(', ')}</p>`:''}`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
+  FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>1단계</span></div></div>${ws.length?`<p style="margin-top:6px">다시 볼 자리: ${ws.map(q=>`${G[q.g].name} ${num(q)}`).join(', ')}</p>`:''}`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board,tipBall}=FHU.paint(g,h);this.avoid=[];
   // 기준 코너에서 그 자리까지 세는 선
