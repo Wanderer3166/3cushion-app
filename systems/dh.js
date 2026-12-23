@@ -84,7 +84,7 @@ function screen(c){registerSystem({
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,3)}},
+ guide(){this.rot=!!geo.rot;this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w,null,0,FHU.VIS);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,3)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},

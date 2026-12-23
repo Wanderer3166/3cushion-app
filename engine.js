@@ -238,8 +238,8 @@ function drawBall(g,x,y,r,col,opt={}){
  g.restore();
 }
 // 당점 그림: 실제 공 크기 대비 큐팁 위치. 링 = 1·2·3팁(6·12·18mm), 빨간 점 = 큐팁(지름 12mm)
-function drawTipBall(c,col,sd,vn){
- const g=c.getContext('2d'),S=c.width,r=S*.42,cx=S/2,cy=S/2,u=r*TIPVIS/R;g.clearRect(0,0,S,S);
+function drawTipBall(c,col,sd,vn,vis=TIPVIS){ // vis: 1팁 간격(그림용)
+ const g=c.getContext('2d'),S=c.width,r=S*.42,cx=S/2,cy=S/2,u=r*vis/R;g.clearRect(0,0,S,S);
  drawBall(g,cx,cy,r,col,{shadow:false});
  g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=2;
  for(let i=1;i<=3;i++){g.beginPath();g.arc(cx,cy,u*i,0,7);g.stroke()}

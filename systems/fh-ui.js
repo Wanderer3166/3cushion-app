@@ -62,9 +62,10 @@ const tipBox=(more='')=>`<div class="box"><h3>당점</h3><div style="display:gri
 // 당점 표시(그림만, v1.70 사용자 요청): 시침 각도 15도로 찍으면 2시 45분처럼 낮아 보여 21도로 올리고, 점은 큐팁보다 작게 가운데만 찍는다.
 // 길 계산에 쓰는 당점은 TIP 그대로다. (x,y) 공 가운데, r 공 반지름, n 팁 수
 const TIPUP=21*Math.PI/180;
-const tipDot=(g,x,y,r,n)=>{const d=n*r*TIPVIS/R;g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x+d*Math.cos(TIPUP),y-d*Math.sin(TIPUP),Math.max(2.8,r*.13),0,7);g.fill();g.stroke()};
-const plainDot=(g,x,y,r,n)=>{g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x,y-n*r*TIPVIS/R,Math.max(2.8,r*.13),0,7);g.fill();g.stroke()}; // 12시 n팁(무회전)
-const drawTip=()=>{const c=el('fhTip');if(c){drawTipBall(c,COL.w);tipDot(c.getContext('2d'),c.width/2,c.height/2,c.width*.42,3)}};
+const VIS=.65*R/3; // 시스템 연습의 당점 그림: 3팁 원 = 공 반지름의 0.65(12-24 사용자: 0.8은 너무 바깥). 게임·자유 해법은 engine.js TIPVIS 그대로
+const tipDot=(g,x,y,r,n)=>{const d=n*r*VIS/R;g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x+d*Math.cos(TIPUP),y-d*Math.sin(TIPUP),Math.max(2.8,r*.13),0,7);g.fill();g.stroke()};
+const plainDot=(g,x,y,r,n)=>{g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x,y-n*r*VIS/R,Math.max(2.8,r*.13),0,7);g.fill();g.stroke()}; // 12시 n팁(무회전)
+const drawTip=()=>{const c=el('fhTip');if(c){drawTipBall(c,COL.w,null,0,VIS);tipDot(c.getContext('2d'),c.width/2,c.height/2,c.width*.42,3)}};
 // h = draw(g,h)에서 받은 것
 const ball0=drawBall; // 그리는 동안 바뀌는 window.drawBall 대신 원래 것(단추가 피할 공으로 적히지 않게)
 function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g.textAlign='center';g.textBaseline='middle';
@@ -86,7 +87,7 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
    if(best.c<4&&z>.75)return tipBall(sys,key,o,z-.14); // 길이 촘촘하면 조금 작게 해서 빈 자리를 찾는다
    at=sys.tipAt={...best,key:k2,z,pose}}
   const{x,y}=at;g.save();g.translate(x,y);if(geo.rot)g.rotate(-Math.PI/2);g.translate(0,-h0/2+r+2);
-  ball0(g,0,0,r,COL.w);const u=r*TIPVIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
+  ball0(g,0,0,r,COL.w);const u=r*VIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
   if(o.up)plainDot(g,0,0,r,o.up);else if(o.tips)tipDot(g,0,0,r,o.tips);
   g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const tw=g.measureText(t).width+f*.9;g.fillStyle='rgba(12,16,24,.8)';g.beginPath();g.roundRect?g.roundRect(-tw/2,r+4,tw,f*1.5,f*.45):g.rect(-tw/2,r+4,tw,f*1.5);g.fill();g.fillStyle='#fff';g.fillText(t,0,r+4+f*.78);g.restore();
   const A=[];for(let a=-w/2;a<=w/2+1;a+=w/3)for(let b=-hh/2;b<=hh/2+1;b+=hh/3)A.push({x:x+a,y:y+b});return A};
@@ -117,4 +118,4 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
  // 끌어 옮길 수 있는 자리 표시: 쿠션 날 바로 안쪽의 세모
  const grip=(q,col)=>{const c=G[q.g],a=c.at(q.p),x=X(a.x),y=Y(a.y),[dx,dy]=c.edge==='t'?[0,1]:c.edge==='b'?[0,-1]:[1,0],e=Math.max(1,((c.edge==='l')!==!!geo.rot?fs*1.15:fs*.85)-fr*.5+2)/* 숫자 칸을 덮지 않게 */;g.fillStyle=col||c.col;g.beginPath();g.moveTo(x+dx*e,y+dy*e);g.lineTo(x+dx*(e+14)-dy*8,y+dy*(e+14)-dx*8);g.lineTo(x+dx*(e+14)+dy*8,y+dy*(e+14)+dx*8);g.fill()};
  return{fs,grip,pill,nose,board,line,startBand,startTag,tipBall}}
-return{tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,sysPath,tipBox,drawTip}})();
+return{VIS,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,sysPath,tipBox,drawTip}})();
