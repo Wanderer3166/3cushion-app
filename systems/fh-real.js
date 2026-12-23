@@ -101,6 +101,7 @@ const spotName=(q,T)=>q.K.four?`4쿠션 ${T} 라인`:`날 ${T}`;
 const opts=T=>{const c=FHR.calc(T),o=[c];for(const v of[T,2*T-c,c-5,c+5,c+9])if(o.length<4&&v>=0&&!o.includes(v))o.push(v);return o.sort((a,b)=>a-b)}; // 계산값 보기
 // 빈쿠션 4, 4쿠션 2, 옆돌리기 2, 뒤돌리기 2, 떨어뜨릴 자리는 되도록 서로 다르게. 전에 틀린 배치를 먼저 넣는다
 function deal(miss=[]){const out=[];[4,2,2,2].forEach((n,k)=>{const l=shuf(SET.map((a,i)=>i).filter(i=>SET[i][0]===k)),once=l.filter((i,j)=>l.findIndex(m=>SET[m][7]===SET[i][7])===j),all=[...once,...l.filter(i=>!once.includes(i))],old=all.filter(i=>miss.includes(i)).slice(0,Math.ceil(n/2));out.push(...[...old,...all.filter(i=>!old.includes(i))].slice(0,n))});return out.map(i=>{const q=unpack(SET[i],i);q.A=plan(q,q.T);return q})}
+const NOLINE='고른 값으로 가는 선이 없는 배치입니다. 알맞은 선을 골라 치세요.';
 const PART=[['read','읽기'],['calc','계산값'],['line','선']],BACK={read:['fh-learn','1단계 숫자 자리'],calc:['fh-tip','3단계 떨어지는 날'],line:['fh-line','2단계 선 찾기']},parts=q=>PART.filter(([p])=>p!=='calc'||!q.K.four);
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'5단계 · 실전 배치',
@@ -129,12 +130,12 @@ registerSystem({
   GAME.snd('q',.5);const go=t=>{if(this.play!==me||curSys()!==this)return;me.i=clamp(Math.floor((t-t0)/16.5),0,end);for(;e<r.ev.length&&r.ev[e].f<=me.i;e++)GAME.snd(r.ev[e].k,r.ev[e].v);
    this.api.render();if(me.i<end)me.raf=requestAnimationFrame(go);else{this.play=null;this.trail={r,i:end};done(r)}};me.raf=requestAnimationFrame(go)},
  setT(T){const z=this.q;if(!z||z.step!=='read')return;z.T=T;if(this.cur().K.four)this.setC(T);else{z.step='calc';this.show()}},
- setC(c){const z=this.q,q=this.cur();if(!z||(z.step!=='calc'&&!q.K.four))return;z.c=c;z.step='line';z.my=planC(q,c);const f=(z.my||q.A).f;
+ setC(c){const z=this.q,q=this.cur();if(!z||(z.step!=='calc'&&!q.K.four))return;z.c=c;z.step='line';z.my=planC(q,c);z.note=z.my?'':NOLINE;const f=(z.my||q.A).f;
   z.f=null;for(const v of shuf([14,-14]).concat(shuf([10,-10]),[7,-7,4,-4,0]))if(f+v>=2&&f+v<=80){const L=line1(q,Math.round((f+v)*2)/2);if(L){z.f=L.f;z.L=L;break}}this.show()},
- setF(f){const z=this.q,q=this.cur();f=clamp(Math.round(f*2)/2,0,80);const L=line1(q,f);z.note=L?'':'빨간 공을 맞고 그 선으로는 나갈 수 없습니다.';if(L){z.f=f;z.L=L}},
+ setF(f){const z=this.q,q=this.cur();f=clamp(Math.round(f*2)/2,0,80);const L=line1(q,f);z.note=L?(z.my?'':NOLINE):'빨간 공을 맞고 그 선으로는 나갈 수 없습니다.';if(L){z.f=f;z.L=L}},
  move(v){const z=this.q;if(!z||z.step!=='line')return;this.setF(z.f+v);this.show()},
  shoot(){const z=this.q;if(!z||z.step!=='line')return;const q=this.cur();z.step='roll';z.note='';
-  z.part={read:z.T===q.T,calc:q.K.four||z.c===FHR.calc(z.T),line:Math.abs(z.f-(z.my||q.A).f)<=TOL};
+  z.part={read:z.T===q.T,calc:q.K.four||z.c===FHR.calc(z.T),line:!z.my||Math.abs(z.f-z.my.f)<=TOL} /* 고른 값으로 가는 선이 없으면 선은 따지지 않는다 */;
   this.roll(q,z.L.ang,z.f,r=>{z.res={ok:score(r)};z.step='done';const d=this.d;if(z.res.ok){z.ok++;d.miss=d.miss.filter(i=>i!==q.i)}else if(!d.miss.includes(q.i))d.miss.push(q.i);
    for(const[p]of PART)if(!z.part[p]){z.err[p]++;d.err[p]++}this.api.save();this.show()});this.show()},
  next(){const z=this.q,d=this.d;if(!z||z.step!=='done')return;this.stop();if(z.i+1>=z.list.length){z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}else{z.i++;this.begin()}this.show()},
@@ -172,9 +173,9 @@ registerSystem({
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0">${[[5,L+' 5'],[1,L+' 1'],[-1,'1 '+Rr],[-5,'5 '+Rr]].map(([v,t])=>`<button class="sbtn" data-df="${v}" aria-label="1쿠션수 ${v>0?'+':'−'}${Math.abs(v)}">${t}</button>`).join('')}</div>
     <div class="g2" style="margin-top:0">${quit}<button class="sbtn" data-go="line" ${PRI}>이 선으로 치기</button></div>`}
   else if(z.step==='roll')box.innerHTML=top('공이 구르는 중입니다','2시 반 3팁')+`<div style="margin-top:8px">${quit}</div>`;
-  else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,P.read&&P.calc?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
+  else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,!z.my?'고른 값으로 가는 선이 없는 배치':P.read&&P.calc?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
    box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
-    <div style="font-size:14px;line-height:1.5;margin:4px 0">${parts(q).map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
+    <div style="font-size:14px;line-height:1.5;margin:4px 0">${parts(q).map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${quit}<button class="sbtn" data-go="right" ${this.play?'disabled':''}>정답대로 치기</button><button class="sbtn" data-go="next" ${PRI}>${z.i+1<N?'다음':'결과 보기'}</button></div>`}
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
   this.api.render()},
