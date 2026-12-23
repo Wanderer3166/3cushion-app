@@ -5,18 +5,20 @@
 // 근거: INPROD「3쿠션 당구 플러스 시스템」, japong.com 플러스 시스템.
 (()=>{ // 함수 이름이 index.html 전역(solve 등)을 덮어쓰지 않도록 감쌈
 const ID='plus';
-const cuePos=c=>({x:c/10*D,y:0});
-const firstPos=f=>({x:0,y:H-(0.5+(f-20)/20)*D});
+/* v1.55: 수구수·1쿠션수는 프레임 포인트 줄(쿠션 날에서 DF 바깥)에서 읽음 */
+const cuePos=c=>({x:c/10*D,y:-DF});
+const firstPos=f=>({x:-DF,y:H-(0.5+(f-20)/20)*D});
 const firstNum=y=>20+((H-y)/D-0.5)*20;
 const topNum=x=>x/D*10;
-function backHit(f,p){const a=firstPos(f),dx=p.x-a.x,dy=p.y-a.y;if(dy>=-1e-6||dx<=0)return null;const u=-a.y/dy,x=a.x+dx*u;return x>=0&&x<=W?{x,y:0}:null}
+function backHit(f,p){const a=firstPos(f),dx=p.x-a.x,dy=p.y-a.y;if(dy>=-1e-6||dx<=0)return null;const u=(-DF-a.y)/dy,x=a.x+dx*u;return x>=0&&x<=W?{x,y:-DF}:null}
 function solveF(p,T){let prev=null;
  for(let f=15;f<=60;f+=0.25){const q=backHit(f,p);if(!q){prev=null;continue}const g=topNum(q.x)+f-T;
   if(prev&&prev.g*g<=0){const F=prev.f+(f-prev.f)*prev.g/(prev.g-g),q2=backHit(F,p);return{F,C:topNum(q2.x),q:q2}}prev={f,g}}
  return null}
 // 시스템 예측 경로: 수구 → 1쿠션 → 2쿠션(아래) → 3쿠션 도착(위)
 function track(p,f){const q=backHit(f,p);if(!q)return null;const C=topNum(q.x),T=C+f,a=firstPos(f),xt=T/10*D;
- const t=(H-a.y)/(2*H-a.y);return{C,T,path:[[p.x,p.y],[a.x,a.y],[xt*t,H],[xt,0]]}}
+ /* 공 중심 경로: 겨냥선이 쿠션 날(x=R)에 닿는 곳 → 아래 장쿠션(거울) → 3쿠션 날 */const t1=(R-p.x)/(a.x-p.x),P1=[R,p.y+(a.y-p.y)*t1],P3=[Math.max(R,Math.min(W-R,xt)),R],my=2*(H-R)-R,u=(H-R-P1[1])/(my-P1[1]),P2=[P1[0]+(P3[0]-P1[0])*u,H-R];
+ return{C,T,path:[[p.x,p.y],P1,P2,P3]}}
 const f1=n=>(Math.round(n*10)/10).toString();
 const S=()=>SYSTEMS.find(x=>x.id===ID);
 registerSystem({

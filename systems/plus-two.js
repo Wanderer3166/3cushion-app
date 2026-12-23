@@ -6,12 +6,13 @@
 // 겨냥 코너 = 오른쪽 위 코너. 화면 경로는 시스템 예측선(물리 계산 아님).
 // 근거: 「플러스투 시스템 완벽 정리」(6age.active9989.com, 방수좋아 당구TV 정리). 숫자 체계는 자료가 적어 사용자 확인이 필요함.
 (()=>{ // 함수 이름이 index.html 전역(solve 등)을 덮어쓰지 않도록 감쌈
-const ID='plus-two',REF=2,CORNER={x:W,y:0};
+const ID='plus-two',REF=2,CORNER={x:W+DF,y:-DF}; /* v1.55: 겨냥 코너·출발 포인트는 프레임 포인트 줄(쿠션 날에서 DF 바깥) */
 const sPos=s=>s>=0?{x:s*D,y:H}:{x:0,y:H+s*D};
+const sPosF=s=>s>=0?{x:s*D,y:H+DF}:{x:-DF,y:H+s*D};
 function startOf(p){ // 코너에서 수구를 지나 뒤로 연장한 점의 펼친 좌표
  const dx=p.x-CORNER.x,dy=p.y-CORNER.y;let best=null;
- if(dy>1e-6){const u=(H-CORNER.y)/dy,x=CORNER.x+dx*u;if(x>=0&&x<=W)best={s:x/D}}
- if(!best&&dx<-1e-6){const u=(0-CORNER.x)/dx,y=CORNER.y+dy*u;if(y>=0&&y<=H)best={s:-(H-y)/D}}
+ if(dy>1e-6){const u=(H+DF-CORNER.y)/dy,x=CORNER.x+dx*u;if(x>=0&&x<=W)best={s:x/D}}
+ if(!best&&dx<-1e-6){const u=(-DF-CORNER.x)/dx,y=CORNER.y+dy*u;if(y>=0&&y<=H)best={s:-(H-y)/D}}
  return best?best.s:null}
 const arrive=s=>(s+REF)/2;
 const sTxt=s=>s>=0?`장쿠션 ${f1(s)}포인트`:`단쿠션 ${f1(-s)}포인트`;
@@ -54,12 +55,12 @@ registerSystem({
  },
  newProblem(){const d=this.d;
   for(let t=0;t<300;t++){const s=Math.round((-3+Math.random()*6)*2)/2;if(s===REF)continue;
-   const o=sPos(s),u=0.08+Math.random()*0.3,p={x:o.x+(CORNER.x-o.x)*u,y:o.y+(CORNER.y-o.y)*u};
+   const o=sPosF(s),u=0.08+Math.random()*0.3,p={x:o.x+(CORNER.x-o.x)*u,y:o.y+(CORNER.y-o.y)*u};
    if(p.x<R+8||p.y<R+8||p.y>H-R-8)continue;d.cb=p;break}
   d.done=false;d.scored=false;const s0=startOf(d.cb);d.A=s0!=null&&Math.abs(arrive(s0)-1)<0.6?-1:1;this.api.save()},
  go(){const d=this.d,api=this.api;if(api.animating)return;const s=startOf(d.cb);if(s==null)return;const a=arrive(s);d.done=true;
   if(!d.scored){d.scored=true;const ok=Math.abs(d.A-a)<=0.2+1e-9;d.stats.n++;if(ok)d.stats.ok++;d.stats.last=[...d.stats.last.slice(-9),ok?1:0]}
-  const e=sPos(a);api.animPath([[d.cb.x,d.cb.y],[CORNER.x-R,CORNER.y+R],[e.x+(a>=0?0:R),e.y-(a>=0?R:0)]],()=>this.show());this.show();api.save()},
+  const e=sPos(a);api.animPath([[d.cb.x,d.cb.y],[W-R,R],[e.x+(a>=0?0:R),e.y-(a>=0?R:0)]],()=>this.show());this.show();api.save()},
  show(){const d=this.d,api=this.api,$=i=>document.getElementById(i);
   api.setHead('플러스투','돌리기 계열 · 코너 겨냥, 도착 = (출발 + 2) ÷ 2');api.setTip(2,0);
   const s=startOf(d.cb),a=s==null?null:arrive(s);
@@ -76,8 +77,8 @@ registerSystem({
   g.fillStyle='#ffd84d';text('★',X(REF*D),Y(H)-fs);
   g.strokeStyle='rgba(255,216,77,.8)';g.lineWidth=2;g.beginPath();g.arc(X(W),Y(0),R*k*1.8,0,7);g.stroke();
   const s=startOf(d.cb);
-  if(s!=null&&!h.anim){const o=sPos(s);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.setLineDash(d.done?[]:[5,4]);g.beginPath();g.moveTo(X(o.x),Y(o.y));g.lineTo(X(W),Y(0));g.stroke();g.setLineDash([])}
-  if(s!=null&&d.done&&!h.anim){const a=arrive(s),e=sPos(a);g.strokeStyle='rgba(255,216,77,.85)';g.lineWidth=1.4;g.beginPath();g.moveTo(X(W),Y(0));g.lineTo(X(e.x),Y(e.y));g.stroke();
+  if(s!=null&&!h.anim){const o=sPosF(s);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.setLineDash(d.done?[]:[5,4]);g.beginPath();g.moveTo(X(o.x),Y(o.y));g.lineTo(X(CORNER.x),Y(CORNER.y));g.stroke();g.setLineDash([])}
+  if(s!=null&&d.done&&!h.anim){const a=arrive(s),e=sPos(a);g.strokeStyle='rgba(255,216,77,.85)';g.lineWidth=1.4;g.beginPath();g.moveTo(X(W-R),Y(R));g.lineTo(X(e.x),Y(e.y));g.stroke();
    g.fillStyle='rgba(95,216,238,.35)';g.strokeStyle='#7fe6f7';g.lineWidth=2;g.beginPath();g.arc(X(e.x),Y(e.y),R*k*1.6,0,7);g.fill();g.stroke()}
   const m=sPos(d.A);g.fillStyle='rgba(255,216,77,.9)';g.beginPath();g.arc(X(m.x),Y(m.y),5,0,7);g.fill();
   const b=h.anim||d.cb;g.strokeStyle='rgba(255,106,92,.9)';g.lineWidth=2;g.beginPath();g.arc(X(b.x),Y(b.y),R*k+4,0,7);g.stroke();drawBall(g,X(b.x),Y(b.y),R*k,COL.w)}

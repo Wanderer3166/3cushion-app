@@ -11,20 +11,21 @@ const CK=2.5/12*2*Math.PI,SD2=3*Math.sin(CK),VN2=3*Math.cos(CK);
 // 보정율: 수구가 1쿠션 진로의 앞쪽(쿠션 가까이)일수록 100%, 뒤로 갈수록 90·80·70%
 const corrRaw=C=>C>=50?0.5*(C-50):-0.25*(50-C);
 const corrRate=u=>u<0.25?1:u<0.5?0.9:u<0.75?0.8:0.7;
-const cuePos=c=>c<=50?{x:(50-c)/5*D,y:H}:{x:0,y:H-(c<=80?(c-50)/10:3+(c-80)/20)*D};
-const firstPos=f=>({x:W-(f<=50?f/10:5+(f-50)/20)*D,y:0});
+/* v1.55: 수구수·1쿠션수는 프레임 포인트 줄(날에서 DF 바깥), 3쿠션수만 쿠션 날 */
+const cuePos=c=>c<=50?{x:(50-c)/5*D,y:H+DF}:{x:-DF,y:H-(c<=80?(c-50)/10:3+(c-80)/20)*D};
+const firstPos=f=>({x:W-(f<=50?f/10:5+(f-50)/20)*D,y:-DF});
 const thirdNum=x=>{const d=(W-x)/D;return d<=4?d*10:40+(d-4)*20};
 function cueNumAt(p){ // 레일 위 점 → 수구수
- if(Math.abs(p.y-H)<1)return 50-p.x/D*5;
- const d=(H-p.y)/D;return d<=3?50+d*10:80+(d-3)*20;
+ if(Math.abs(p.y-H-DF)<1)return 50-Math.max(0,p.x)/D*5;
+ const d=Math.max(0,(H-p.y)/D);return d<=3?50+d*10:80+(d-3)*20;
 }
 // 1쿠션 겨냥점에서 수구를 지나 뒤쪽 레일까지 연장한 점
 function backHit(f,p){
  const a=firstPos(f),dx=p.x-a.x,dy=p.y-a.y;
  let t=1e9,q=null;
- if(dy>1e-6){const u=(H-a.y)/dy;if(u<t){t=u;q={x:a.x+dx*u,y:H}}}
- if(dx<-1e-6){const u=(0-a.x)/dx;if(u<t){t=u;q={x:0,y:a.y+dy*u}}}
- return q&&q.x>=-1&&q.y<=H+1?q:null;
+ if(dy>1e-6){const u=(H+DF-a.y)/dy;if(u<t){t=u;q={x:a.x+dx*u,y:H+DF}}}
+ if(dx<-1e-6){const u=(-DF-a.x)/dx;if(u<t){t=u;q={x:-DF,y:a.y+dy*u}}}
+ return q&&q.x>=-DF-1&&q.y<=H+DF+1?q:null;
 }
 // 정답: 수구수 − 1쿠션수 = 3쿠션 목표 가 되는 1쿠션수
 // 수구가 겨냥선(뒤 레일 q → 1쿠션 a) 위 어디쯤인지(0=뒤 레일, 1=1쿠션)
@@ -223,7 +224,7 @@ registerSystem({
    g.beginPath();g.moveTo(X(o.x),Y(o.y));g.lineTo(X(f.x),Y(f.y));g.stroke();g.setLineDash([])}
   // v1.52: 앱이 읽은 출발수(수구수)를 보이게 — 겨냥선을 뒤로 연장한 점선 + 숫자
   if(!h.anim){const ar=arrive(d.cb,d.F);if(ar&&ar.q){g.strokeStyle='rgba(255,138,122,.85)';g.lineWidth=1.3;g.setLineDash([4,4]);g.beginPath();g.moveTo(X(d.cb.x),Y(d.cb.y));g.lineTo(X(ar.q.x),Y(ar.q.y));g.stroke();g.setLineDash([]);
-   const lx=X(ar.q.x)+(ar.q.x<1?fs*1.6:0),ly=Y(ar.q.y)-(ar.q.x<1?0:fs*1.6);g.fillStyle='rgba(20,10,10,.75)';const tw=fs*3.6;g.fillRect(lx-tw/2,ly-fs*.7,tw,fs*1.4);g.fillStyle='#ff8a7a';text('출발 '+f1(r5(ar.C)),lx,ly)}}
+   const lx=X(ar.q.x)+(ar.q.x<1?fs*2.4:0),ly=Y(ar.q.y)-(ar.q.x<1?0:fs*1.6);g.fillStyle='rgba(20,10,10,.75)';const tw=fs*3.6;g.fillRect(lx-tw/2,ly-fs*.7,tw,fs*1.4);g.fillStyle='#ff8a7a';text('출발 '+f1(r5(ar.C)),lx,ly)}}
   // 내 겨냥선
   if(!h.anim){const f=firstPos(d.F);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(X(d.cb.x),Y(d.cb.y));g.lineTo(X(f.x),Y(f.y));g.stroke()}
   // 친 경로

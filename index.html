@@ -462,9 +462,9 @@ function readSystem(k){
   const fy=rs[0]===2,fx=rs[1]===3,T=([x,y])=>[fx?W-x:x,fy?H-y:y];
   const a=T(cp[0].p),b=T(cp[0].prev),c=T(cp[2].p);
   const dx=b[0]-a[0],dy=b[1]-a[1];if(dy<=0)return null;
-  const x1=a[0]-dx*(a[1]/dy); // 1쿠션 레일 위 점
-  let C;const u=(H-a[1])/dy,xb=a[0]+dx*u;
-  if(xb>=0&&xb<=W)C=50-xb/D*5;else if(dx<0){const v=(0-a[0])/dx,yl=a[1]+dy*v;if(yl<0||yl>H)return null;const d=(H-yl)/D;C=d<=3?50+d*10:80+(d-3)*20}else return null;
+  const x1=a[0]-dx*((a[1]+DF)/dy); /* 1쿠션 포인트 줄 위 점(v1.55: 프레임 포인트 기준) */
+  let C;const u=(H+DF-a[1])/dy,xb=a[0]+dx*u;
+  if(xb>=-DF&&xb<=W)C=50-Math.max(0,xb)/D*5;else if(dx<0){const v=(-DF-a[0])/dx,yl=a[1]+dy*v;if(yl<0||yl>H+DF)return null;const d=Math.max(0,(H-yl)/D);C=d<=3?50+d*10:80+(d-3)*20}else return null;
   const d1=(W-x1)/D,F=d1<=5?d1*10:50+(d1-5)*20,d3=(W-c[0])/D,A3=d3<=4?d3*10:40+(d3-4)*20;
   if(C<5||C>120||F<0)return null;
   return sysExplain(k,{sys:'파이브 앤 하프',f:'수구수 − 1쿠션',C,F,calc:C-F,sim:A3,std:{sd:3,vn:0,sp:2},engine:C<50?'수구수 50 미만(앱 엔진이 실제보다 길게 나가는 구간)':''});
@@ -474,7 +474,7 @@ function readSystem(k){
   const fx=rs[0]===1,fy=rs[1]===0,T=([x,y])=>[fx?W-x:x,fy?H-y:y];
   const a=T(cp[0].p),b=T(cp[0].prev),c=T(cp[2].p);
   const dx=b[0]-a[0],dy=b[1]-a[1];if(dx<=0||dy>=0)return null;
-  const y1=a[1]-dy*(a[0]/dx),u=(0-a[1])/dy,xt=a[0]+dx*u;if(xt<0||xt>W)return null;
+  const y1=a[1]-dy*((a[0]+DF)/dx),u=(-DF-a[1])/dy,xt=a[0]+dx*u;if(xt<0||xt>W)return null;
   const C=xt/D*10,F=20+((H-y1)/D-0.5)*20,A3=c[0]/D*10;
   return sysExplain(k,{sys:'플러스 시스템',f:'수구수 + 1쿠션',C,F,calc:C+F,sim:A3,std:{vn:2}});
  }
