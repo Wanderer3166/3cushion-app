@@ -147,11 +147,12 @@ registerSystem({
     <li><b class="c-cyan">읽기</b>: 두 번째로 맞힐 공을 보고, 3쿠션 어느 날(또는 4쿠션 몇 라인)에 떨어뜨릴지 정합니다.</li>
     <li><b class="c-gold">계산값</b>: 그 날에 떨어지는 계산값으로 바꿉니다. 날 20은 17, 35는 그대로, 40은 45입니다. 4쿠션은 라인을 그대로 씁니다.</li>
     <li><b class="c-red">선</b>: 출발에서 1쿠션을 빼 계산값이 나오는 선을 찾습니다. 4쿠션은 출발 보정까지 넣습니다.</li></ol>
-    <p style="margin:6px 0 0">당점은 언제나 2시 반 3팁입니다.</p></div>
+    </div>
+   ${FHU.tipBox()}
    <div class="box"><h3>적구를 먼저 맞힐 때</h3><ul><li>빨간 공에 맞는 순간의 수구 자리를 새 출발점으로 봅니다. 그 자리와 1쿠션을 잇는 선을 뒤로 늘려 출발수를 읽습니다.</li><li>두께는 고른 선에 맞춰 앱이 정합니다.</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}
-   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">시스템대로 치면 물리 엔진에서 득점하는 배치만 골랐습니다(테이블 보통). 세기는 빈쿠션 중간, 옆돌리기는 세게, 뒤돌리기는 조금 약하게 맞춰 두었습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`},
+   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">시스템대로 치면 물리 엔진에서 득점하는 배치만 골랐습니다(테이블 보통). 세기는 빈쿠션 중간, 옆돌리기는 세게, 뒤돌리기는 조금 약하게 맞춰 두었습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`;FHU.drawTip()},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;const q=this.cur();
   this.api.setHead('파이브 앤 하프 <b>5단계</b>','읽고, 계산값으로 바꾸고, 선을 찾아 칩니다.');
   const top=(ask,sub)=>`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><div class="res" style="color:var(--ink)"><b>${ask}</b>${sub||''}</div><span>득점 ${z.ok}</span></div>`;
@@ -181,7 +182,7 @@ registerSystem({
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{pill,nose,line,startBand,startTag}=FHU.paint(g,h),pl=this.play;
+  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;
   const goal=(T,bg,fg)=>{const c=q.K.four?G.l:G.t,t=q.K.four?{g:'l',p:FHR.line4[T],out:true}:{g:'t',p:inv.third(T),out:true},a=c.at(t.p);g.strokeStyle=c.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(t);pill(t,String(T),bg||c.col,fg||'#15171a',true)};
   const num=(s,f,bg,fg)=>{const v=show(q,s,toC(q,q.T));pill(inv.start(s),String(v.S),bg||G.sl.col,fg||'#15171a',true);pill({g:'f',p:inv.first(f)},String(v.F),bg||G.f.col,fg||'#15171a',true)};
   const aimLine=(L,f,col)=>{const m=read(L.g,f);if(!m)return null;line([m.q,L.g],'rgba(255,255,255,.4)',1.6,[6,6]);line([L.g,m.a],col,2.6);if(q.K.ob){line([q.w,L.g],col,2.6);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.arc(X(L.g.x),Y(L.g.y),R*k,0,7);g.stroke()}startTag(m,L.g,[q.w,q.r,q.y]);return m};
@@ -195,7 +196,10 @@ registerSystem({
   else if(z.step==='line'){aimLine(z.L,z.f,'#fff');handle(z.f,G.f.col);goal(z.T)}
   else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
   const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
-  ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]))},
+  ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]));
+  // 자리는 배치마다 한 번 정한다: 세 공과 정답대로 굴러가는 길을 피한다
+  if(!q.way)q.way=hitAll(q,A.ang,A.f).frames.map(f=>f[0]);
+  this.avoid.push(...tipBall(this,'b'+[q.i,z?1:0],{tips:FHR.tips(z&&z.f!=null?z.f:A.f),balls:[q.w,q.r,q.y],soon:[q.way,[A.g,aimPt(A.f)],[q.w,A.g]]}))},
  _t:{speed,SET,KIND,unpack,plan,line1,hitAll,score,deal,planC}
 });
 })();

@@ -40,8 +40,9 @@ registerSystem({
     <li>수구가 두 선 사이 어디에 걸리는지 보고, 그만큼 옮긴 선을 찾습니다.</li>
     <li>선을 뒤로 이어 <b class="c-gold">노란 띠</b>와 만나는 곳이 출발수입니다. ${say('왼쪽 아래 코너')}가 50이고, 50보다 작으면 ${say('아래 장쿠션')}, 크면 ${say('왼쪽 단쿠션')}에서 읽습니다.</li>
     <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol><p style="margin:6px 0 0">숫자는 모두 틀의 포인트에서 읽습니다. 공은 그 포인트에 닿기 전에 쿠션 날에 먼저 닿으므로 실제로 떨어지는 날은 몇 숫자 다를 수 있고, 그 차이는 3단계에서 익힙니다.</p></div>
+   ${FHU.tipBox()}
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}`},
+   ${FHU.steps(ID)}`;FHU.drawTip()},
  cur(){const z=this.q,d=this.d;return z?{b:z.list[z.i].b,T:z.list[z.i].T,f:z.f}:{b:d.b,T:d.T,f:d.f}},
  setF(f){f=clamp(Math.round(f*2)/2,0,80);if(this.q)this.q.f=f;else this.d.f=f},
  move(v){const z=this.q;if(z&&(z.res||z.end))return;this.setF(this.cur().f+v);this.show()},
@@ -74,7 +75,7 @@ registerSystem({
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
   this.api.render()},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q,{pill,board,line,startBand,startTag}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
+  const{X,Y,k}=h,z=this.q,{pill,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
   const sq=s=>s<=50?{g:'sl',p:inv.start(s).p}:inv.start(s),fq=f=>({g:'f',p:inv.first(f)});
   const shot=(r,col,dash)=>{line([r.q,r.a],col,3,dash)};
   // 1쿠션 뒤의 길(설명용): 2쿠션 자리는 대략의 위치
@@ -82,17 +83,19 @@ registerSystem({
   const ball=()=>drawBall(g,X(c.b.x),Y(c.b.y),Math.max(R*k,7),COL.w);
   const handle=(f,col)=>{const a=aimPt(f),x=X(W-inv.first(f)*D),y=Y(0);g.fillStyle=col;g.beginPath();g.moveTo(x,y+1);g.lineTo(x-8,y+15);g.lineTo(x+8,y+15);g.fill()};
   const goal=()=>{const a={x:G.t.at(tq.p).x,y:H+DF}; /* 계산은 틀의 포인트로 한다. 떨어지는 날은 3단계 */g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(tq,String(c.T),G.t.col,'#15171a',true)};
-  const me=read(c.b,c.f);
+  const me=read(c.b,c.f);this.avoid=[];
+  // 겨냥을 움직이는 동안 자리가 바뀌지 않게, 정답 선까지 미리 피한다
+  const tip=(key,F)=>{const an=F==null?null:read(c.b,F);this.avoid=tipBall(this,key,{tips:FHR.tips(c.f),balls:[c.b],soon:[an&&[an.q,an.a]]})};
   if(!z){ // 보기: 숫자판과 기준 선
    if(d.guide)for(const s of[40,45,50,60])if(s-c.T>=3){const a=aimPt(s-c.T);line([startPt(s),a],'rgba(255,255,255,.38)',1.6)}
    startBand();board(['sl','ss','f']);if(me){after(me,'rgba(255,255,255,.55)');shot(me,'#fff');startTag(me,c.b);pill(sq(me.s),String(r1(me.s)),G.sl.col,'#15171a',true);pill(fq(me.f),String(r1(me.f)),G.f.col,'#15171a',true);handle(me.f,G.f.col)}
-   goal();ball();return}
+   goal();ball();tip('see'+[c.T,Math.round(c.b.x/40),Math.round(c.b.y/40),d.guide,Math.round(c.f/6)],null);return}
   if(z.end){return}
   const q=z.list[z.i];startBand(true);
-  if(!z.res){if(me){shot(me,'#fff');startTag(me,c.b);handle(me.f,G.f.col)}if(q.known)pill(sq(q.s),String(q.s),G.sl.col,'#15171a',true);goal();ball();return}
+  if(!z.res){if(me){shot(me,'#fff');startTag(me,c.b);handle(me.f,G.f.col)}if(q.known)pill(sq(q.s),String(q.s),G.sl.col,'#15171a',true);goal();ball();tip('q'+z.i+[Math.round(c.f/6)],q.f);return}
   const an=read(q.b,q.f);
   if(!z.res.ok&&me){shot(me,'#ff6a5c',[9,6]);if(Math.abs(me.s-an.s)>=4)pill(sq(me.s),String(r1(me.s)),'#d42a20','#fff');pill(fq(me.f),String(r1(me.f)),'#d42a20','#fff')}
-  after(an,'rgba(160,255,190,.8)');shot(an,'#5fe08a');startTag(an,c.b);pill(sq(an.s),String(r1(an.s)),'#1f8a4c','#fff',true);pill(fq(an.f),String(r1(an.f)),'#1f8a4c','#fff',true);goal();ball()},
+  after(an,'rgba(160,255,190,.8)');shot(an,'#5fe08a');startTag(an,c.b);pill(sq(an.s),String(r1(an.s)),'#1f8a4c','#fff',true);pill(fq(an.f),String(r1(an.f)),'#1f8a4c','#fff',true);goal();ball();tip('r'+z.i,q.f)},
  _t:{read,solve,deal,aimPt}
 });
 })();
