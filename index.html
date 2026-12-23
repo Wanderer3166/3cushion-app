@@ -265,7 +265,7 @@ function drawBase(nums){
 function render(fp){
  if(!geo.w)return;
  if(st.mode==='game'){GAME.draw();if(!GAME.busy)placeFl();return}
- if(st.mode==='sys'){drawBase(false);const s=curSys();if(s){/* v1.41: 시스템이 그린 공 자리를 기억해 떠 있는 단추가 피하게 */const rec=[],dB=window.drawBall;window.drawBall=function(g,x,y,...a){if(g===ctx)rec.push({x,y});return dB.call(this,g,x,y,...a)};try{s.draw(ctx,{X,Y,text,k:geo.k,fr:geo.fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB}sysBalls=rec;if(!sysAnim)placeFl()}return}
+ if(st.mode==='sys'){drawBase(false);const s=curSys();if(s){/* v1.41: 시스템이 그린 공 자리를 기억해 떠 있는 단추가 피하게 */const rec=[],dB=window.drawBall;window.drawBall=function(g,x,y,...a){if(g===ctx)rec.push({x,y});return dB.call(this,g,x,y,...a)};try{s.draw(ctx,{X,Y,text,k:geo.k,fr:geo.fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB}sysBalls=rec.concat(s.avoid||[]);if(!sysAnim)placeFl()}return}
  drawBase(true);if(!fp&&!busy)placeFl();
  const k=geo.k,s=sols[sel];
  if(s&&showLine){
@@ -644,6 +644,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/fh-learn.js"></script>
 <script src="systems/fh-line.js"></script>
 <script src="systems/fh-tip.js"></script>
+<script src="systems/fh-four.js"></script>
 <script src="systems/plus.js"></script>
 <script src="systems/plus-two.js"></script>
 <script src="systems/no-english.js"></script>
