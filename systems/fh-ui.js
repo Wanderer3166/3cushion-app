@@ -50,7 +50,8 @@ const noTip=()=>{document.querySelector('.box.tipw').style.display='none'}; // �
 function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAlign='center';g.textBaseline='middle';
  // 틀에서 읽는 숫자는 틀 위에, 날에서 읽는 숫자는 쿠션 날 안쪽에
  // (out: 날에서 읽는 숫자도 공을 가리지 않게 틀 위에)
- const spot=(q,ext)=>{const c=G[q.g],a=c.at(q.p),fo=Math.min(fr*.5,fr-ext-2),o=c.frame||q.out?-fo:Math.max(ext+6,3*ext+6-fr);let x=X(a.x),y=Y(a.y);
+ const spot=(q,ext)=>{const c=G[q.g],a=c.at(q.p);if(q.g==='l'&&q.p===0)q={...q,out:true}; /* 코너로 들어오는 길의 끝을 가리지 않게 틀 위에 */
+  const fo=Math.min(fr*.5,fr-ext-2),o=c.frame||q.out?-fo:Math.max(ext+6,3*ext+6-fr);let x=X(a.x),y=Y(a.y);
   if(c.edge==='b')y-=o;else if(c.edge==='t')y+=o;else x+=o;
   if(q.p===0&&c.edge==='b'&&c.frame)x-=fr*.5;if(q.p===0&&!c.frame&&!q.out){if(c.edge==='b')x-=fs*.8;else y+=fs*.9}return{x,y}};
  const pill=(q,t,bg,fg,big)=>{const f=big?fs*1.2:fs;g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,s=spot(q,(G[q.g].edge==='l')!==!!geo.rot?w/2:hh/2);
