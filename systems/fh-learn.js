@@ -39,8 +39,9 @@ registerSystem({
     <li><b class="c-red">1쿠션수</b>: ${say('오른쪽 위 코너')}가 0. 50까지 한 포인트에 10, 그 뒤는 반 포인트에 10입니다.</li>
     <li><b class="c-cyan">3쿠션수</b>: ${say('오른쪽 아래 코너')}가 0. 40까지 한 포인트에 10, 그 뒤는 반 포인트에 10입니다.</li>
     <li>출발수와 1쿠션수는 <b>나무 틀의 포인트</b>에서, 3쿠션수는 <b>쿠션 날</b>에서 읽습니다.</li></ul></div>
+   ${FHU.tipBox()}
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}`;},
+   ${FHU.steps(ID)}`;FHU.drawTip()},
  start(){clearTimeout(this.tm);this.q={list:deal(this.d.miss),i:0,ok:0,res:null,wrong:[],end:false};this.show()},
  next(){const z=this.q;if(!z)return;clearTimeout(this.tm);z.res=null;z.i++;if(z.i>=z.list.length)this.finish();this.show()},
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],k=key(q),m=this.d.miss;
@@ -75,7 +76,7 @@ registerSystem({
   const ws=Object.keys(d.miss).map(k=>ALL.find(q=>key(q)===k)).filter(Boolean);
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>1단계</span></div></div>${ws.length?`<p style="margin-top:6px">다시 볼 자리: ${ws.map(q=>`${G[q.g].name} ${num(q)}`).join(', ')}</p>`:''}`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
- draw(g,h){const d=this.d;if(!d)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board}=FHU.paint(g,h);
+ draw(g,h){const d=this.d;if(!d)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board,tipBall}=FHU.paint(g,h);this.avoid=[];
   // 기준 코너에서 그 자리까지 세는 선
   const count=q=>{if(!q.p)return;const c=G[q.g],a=c.at(0),b=c.at(q.p),i=geo.rot?fs*4.6:fs*3.2,off=c.edge==='b'?[0,-i]:c.edge==='t'?[0,i]:[i,0];
    const P=t=>{const m=c.at(t);return[X(m.x)+off[0],Y(m.y)+off[1]]},[x0,y0]=P(0),[x1,y1]=P(q.p);
@@ -87,7 +88,7 @@ registerSystem({
    g.fillStyle='rgba(255,255,255,.75)';g.font=`700 ${fs}px "Noto Sans KR",sans-serif`;
    [['출발',.2,0,fs*3.2,0],['1쿠션',1,1,0,fs*2],['2쿠션',1,2,-fs*2.6,0],['3쿠션',1,3,0,-fs*4.2]].forEach(([t,u,i,dx,dy])=>{const a=P[i],b=i?P[i]:P[1],m=i?a:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];text(t,X(m[0])+dx,Y(m[1])+dy)});g.restore()};
   if(!z){const gs=Object.keys(G).filter(n=>d.set==='all'||G[n].set===d.set),s=this.sel;if(!s)track();
-   board(gs);
+   board(gs);if(!s)this.avoid=tipBall(this,'board',{tips:3,soon:[[[W*.012,H*.985],[W-3*D,0],[W,H*.4],[W-2*D,H]]]});
    if(s){count(s);pill(s,String(num(s)),G[s.g].col,'#15171a',true)}return}
   if(z.end)return;
   const q=z.list[z.i],r=z.res;

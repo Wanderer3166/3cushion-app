@@ -54,10 +54,11 @@ registerSystem({
     <li>출발이 50에서 10 멀어질 때마다 2.5씩 보정합니다. 50보다 크면 더하고, 작으면 뺍니다.</li>
     <li>뺀 값이 0이면 코너를 치는 것입니다. 보정하지 않고 당점을 2팁 반으로 줄입니다.</li></ol>
     <div style="display:grid;grid-template-columns:repeat(${SS.length},minmax(0,1fr));text-align:center;font-size:14px;margin-top:6px">${SS.map(s=>`<div><b class="c-gold">${s}</b><br>${sg(fix(s))}</div>`).join('')}</div></div>
+   ${FHU.tipBox()}
    <div class="box"><h3>3쿠션과 다른 점</h3><ul><li>당점은 3쿠션과 같이 <b>2시 반 3팁</b>입니다.</li><li>출발 보정은 4쿠션 가까이 있는 공을 맞힐 때 씁니다. 3쿠션 가까이면 보정하지 않고, 그 중간이면 1에서 2만 보정합니다.</li><li>출발 80 이상은 자료마다 보정이 조금씩 다릅니다(80은 7~10).</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}
-   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 자료의 라인 자리에 맞춰 그렸고, 휘는 모양만 물리 엔진을 따랐습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`},
+   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 자료의 라인 자리에 맞춰 그렸고, 휘는 모양만 물리 엔진을 따랐습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`;FHU.drawTip()},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;
   this.api.setHead('파이브 앤 하프 <b>4단계</b>','라인을 빼고, 출발에 따라 보정합니다.');
   const seg=(at,vs,now,name)=>`<div class="seg" role="group" aria-label="${name}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}" style="padding-left:2px;padding-right:2px">${v}</button>`).join('')}</div>`;
@@ -79,7 +80,7 @@ registerSystem({
   this.api.render()},
  draw(g,h){if(!this.d||!this.C)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;this.avoid=z&&z.end?[]:LS.map(n=>({x:X(0)+20,y:Y(FHR.line4[n]*D)}));if(z&&z.end)return;
-  const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{pill,nose,board,line,startBand,startTag}=FHU.paint(g,h),r=z&&z.res;
+  const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{pill,nose,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),r=z&&z.res;
   const P=p=>p.map(([x,y])=>({x,y})),lq={g:'l',p:FHR.line4[q.L]},sq=inv.start(q.s),fp=(f,bg,fg)=>pill({g:'f',p:inv.first(f)},String(f),bg,fg,true);
   const end=(t,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(t.x),Y(t.y),6,0,7);g.fill();g.stroke()};
   const way=(t,c,w,dash)=>{if(t&&t.path){line(P(t.path),c,w,dash);end(t,c)}};
@@ -99,7 +100,10 @@ registerSystem({
     pill(sq,String(q.s),G.sl.col,'#15171a',true)}
    if(r&&!r.roll){if(q.s!==50)way(ref(q.L),'rgba(255,255,255,.5)',1.6,[7,6]);if(!r.ok&&q.kind==='aim')way(mine,'#ff6a5c',2,[9,6]);way(good,'#5fe08a',3)}
    if(r){if(!r.ok&&q.kind==='aim')fp(r.a,'#d42a20','#fff');fp(aim(q.s,q.L),'#1f8a4c','#fff')}}
-  goal();const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w)},
+  goal();const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w);
+  // 문제에서는 코너(2팁 반)인지가 답의 실마리라, 풀기 전에는 팁 수를 적지 않는다
+  const C=this.C,F=aim(q.s,q.L),ask=q.kind==='aim'&&!r,way0=q.kind==='learn'?[C.ok.path,C.no.path,C.ref&&C.ref.path]:[from(q.s,F).path,(ref(q.L)||{}).path,...(q.kind==='aim'?q.o.map(f=>(from(q.s,f)||{}).path):[])];
+  this.avoid.push(...tipBall(this,q.kind==='learn'?'see'+[q.s,q.L]:'q'+z.i,{tips:ask||q.kind==='fix'||hideLine?3:FHR.tips(q.kind==='learn'&&this.last==='no'?raw(q.s,q.L):F),text:ask?'2시 반':'',balls:[b||place(q.s,F)],soon:way0}))},
  _t:{deal,calc,aim,raw,has}
 });
 })();
