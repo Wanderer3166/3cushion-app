@@ -210,7 +210,7 @@ const LAND={get matches(){const iw=innerWidth,vh=visH(),side=Math.min(iw-20-Math
 function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px');const w=LAND.matches;document.body.classList.toggle('wide',w);document.documentElement.classList.toggle('wide',w)}
 
 // ---- 시스템 등록: systems/*.js 가 registerSystem({...}) 을 부른다 ----
-// def: {id, group(분류), name, sub, tip:{sd,vn}, mount(strip,body,api), draw(g,h), drag:{get,set,done}, tap(p)(누르기만 쓰는 화면), show()}
+// def: {id, group(분류), name, sub, tip:{sd,vn}, mount(strip,body,api), draw(g,h), drag:{get,set,done}, tap(p)(누르기 화면, true를 돌려주면 이어서 drag.set으로 끌기), show()}
 const SYSTEMS=[];
 function registerSystem(def){SYSTEMS.push(def)}
 const curSys=()=>SYSTEMS.find(s=>s.id===st.sys)||SYSTEMS[0];
@@ -589,7 +589,7 @@ function pt(e){const r=cv.getBoundingClientRect();let u=e.clientX-r.left,v=e.cli
 const clampB=p=>({x:Math.min(W-R,Math.max(R,p.x)),y:Math.min(H-R,Math.max(R,p.y))});
 cv.addEventListener('pointerdown',e=>{if(busy)return;const p=pt(e);
  if(st.mode==='game'){if(GAME.down(p)){drag='game';cv.setPointerCapture(e.pointerId)}return}
- if(st.mode==='sys'){const s=curSys();if(s&&s.tap){s.tap(p);return}if(!s||!s.drag||API.animating)return;const b=s.drag.get();if(b&&Math.hypot(b.x-p.x,b.y-p.y)<R*5){drag='sys';cv.setPointerCapture(e.pointerId)}return}
+ if(st.mode==='sys'){const s=curSys();if(s&&s.tap){if(s.tap(p)){drag='sys';cv.setPointerCapture(e.pointerId)}return}if(!s||!s.drag||API.animating)return;const b=s.drag.get();if(b&&Math.hypot(b.x-p.x,b.y-p.y)<R*5){drag='sys';cv.setPointerCapture(e.pointerId)}return}
  let best=null,bd=R*5;
  for(const k in st.balls){const d=Math.hypot(st.balls[k].x-p.x,st.balls[k].y-p.y);if(d<bd){bd=d;best=k}}
  if(best){drag=best;cv.setPointerCapture(e.pointerId);stopAnim();sel=-1;render()}});
@@ -637,7 +637,9 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 </script>
 <!-- 시스템 파일: 새 시스템은 systems/ 에 파일을 만들고 여기에 한 줄 추가 -->
 <script src="systems/fh-rules.js"></script>
+<script src="systems/fh-ui.js"></script>
 <script src="systems/fh-learn.js"></script>
+<script src="systems/fh-line.js"></script>
 <script src="systems/plus.js"></script>
 <script src="systems/plus-two.js"></script>
 <script src="systems/no-english.js"></script>
