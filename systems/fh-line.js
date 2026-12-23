@@ -2,15 +2,8 @@
 // 출발수 − 1쿠션수 = 3쿠션수가 되는 선이 수구를 지나도록 1쿠션 겨냥을 옮긴다. 10문제 중 8개(1쿠션수 오차 2 이내)면 통과.
 (()=>{
 const ID='fh-line',N=10,PASS=8,TOL=2,TS=[10,20,30,40];
-const{G,say,inv,el,PRI}=FHU;
+const{G,say,inv,el,PRI,aimPt,startPt,read,side}=FHU;
 const r1=n=>Math.round(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
-// 출발수와 1쿠션수는 날에서 DF 바깥인 프레임 포인트 줄에서 읽는다
-const aimPt=f=>({x:W-inv.first(f)*D,y:-DF});
-const startPt=s=>s===50?{x:-DF/2,y:H+DF/2}:s<50?{x:inv.start(s).p*D,y:H+DF}:{x:-DF,y:H-inv.start(s).p*D};
-// 1쿠션 겨냥 f에서 수구를 지나 뒤로 그은 선이 만나는 출발 자리와 숫자 (코너 구간은 50)
-function read(b,f){const a=aimPt(f),dx=b.x-a.x,dy=b.y-a.y;if(dy<=0)return null;let u=(H+DF-a.y)/dy,q={x:a.x+dx*u,y:H+DF},s;
- if(q.x<-DF){u=(-DF-a.x)/dx;q={x:-DF,y:a.y+dy*u};s=FHR.startShort(Math.max(0,(H-q.y)/D))}else s=FHR.startLong(Math.max(0,q.x/D));
- return{a,q,s,f,t:s-f}}
 // 3쿠션 T가 나오는 1쿠션수 (f가 커지면 t는 줄기만 하므로 이분법)
 function solve(b,T){let lo=0,hi=90;const v=f=>{const r=read(b,f);return r?r.t-T:null},l=v(lo),h=v(hi);if(l==null||h==null||l<0||h>0)return null;
  for(let i=0;i<40;i++){const m=(lo+hi)/2;if(v(m)>0)lo=m;else hi=m}return(lo+hi)/2}
@@ -36,6 +29,7 @@ registerSystem({
    else if(a.go==='fresh'){this.fresh();api.save();this.show()}
    else if(a.go==='quiz'){this.q={list:deal(),i:0,ok:0,res:null,wrong:[],end:false};this.q.f=this.q.list[0].f0;this.show()}
    else if(a.go==='learn'){this.q=null;this.show()}
+   else if(a.go==='step3')FHU.go('fh-tip');
    else if(a.go==='check')this.check();else if(a.go==='next')this.next()};
   this.show()},
  fresh(){const d=this.d;for(let k=0;k<300;k++){const q=place(pick([38,42,44,46,48,52,54,56,58,62]),d.T,.25+Math.random()*.35);if(q){d.b=q.b;d.f=clamp(r1(q.f)+pick([-12,12]),2,65);return}}d.b={x:700,y:1000};d.f=30},
@@ -44,6 +38,7 @@ registerSystem({
     <li><b class="c-cyan">3쿠션수</b>를 먼저 정합니다. 공을 보낼 자리입니다.</li>
     <li>그 숫자가 나오는 선을 두 개 떠올립니다. 3쿠션 20이면 50에서 30, 45에서 25입니다.</li>
     <li>수구가 두 선 사이 어디에 걸리는지 보고, 그만큼 옮긴 선을 찾습니다.</li>
+    <li>선을 뒤로 이어 <b class="c-gold">노란 띠</b>와 만나는 곳이 출발수입니다. ${say('왼쪽 아래 코너')}가 50이고, 50보다 작으면 ${say('아래 장쿠션')}, 크면 ${say('왼쪽 단쿠션')}에서 읽습니다.</li>
     <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}`},
@@ -65,21 +60,21 @@ registerSystem({
   const nudge=dis=>`<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0">${[[5,L+' 5'],[1,L+' 1'],[-1,'1 '+Rr],[-5,'5 '+Rr]].map(([v,t])=>`<button class="sbtn" data-df="${v}" ${dis?'disabled':''} aria-label="1쿠션수 ${v>0?'+':'−'}${Math.abs(v)}">${t}</button>`).join('')}</div>`;
   if(!z){const r=read(d.b,d.f),F=solve(d.b,d.T),t=r?r1(r.s)-r1(r.f):null,df=F==null?null:F-d.f,ok=df!=null&&Math.abs(df)<=.75;
    box.innerHTML=`<div class="seg" role="group" aria-label="3쿠션 목표">${TS.map(t=>`<button data-t="${t}" aria-pressed="${d.T===t}">3쿠션 ${t}</button>`).join('')}</div>
-    <div class="res" aria-live="polite" style="margin-top:8px;min-height:48px">${!r?'':`<b class="big">${eq(r)}</b>${F==null?'이 자리에서는 목표 3쿠션으로 가는 선이 없습니다. 수구를 옮겨 보세요.':ok?`<span class="c-gold" style="font-weight:700">목표 ${d.T}에 맞는 선입니다.</span>`:`목표는 ${d.T}입니다. 1쿠션을 ${say(df>0?'왼쪽':'오른쪽')}으로 옮겨 보세요.`}`}</div>${nudge()}
+    <div class="res" aria-live="polite" style="margin-top:8px;min-height:48px">${!r?'':`<b class="big">${eq(r)}</b>출발수는 ${side(r1(r.s))}에서 읽습니다. ${F==null?'이 자리에서는 목표 3쿠션으로 가는 선이 없습니다. 수구를 옮겨 보세요.':ok?`<span class="c-gold" style="font-weight:700">목표 ${d.T}에 맞는 선입니다.</span>`:`목표는 ${d.T}입니다. 1쿠션을 ${say(df>0?'왼쪽':'오른쪽')}으로 옮겨 보세요.`}`}</div>${nudge()}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><button class="sbtn" data-go="lines" aria-pressed="${d.guide}">기준 선 ${d.guide?'켜짐':'꺼짐'}</button><button class="sbtn" data-go="fresh">다른 배치</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
    box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'2단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
     ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${eq({s:q.s,f:q.f})}</li>`).join('')}</ul>`:''}
-    <div class="g2"><button class="sbtn" data-go="learn">선 보기</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
+    <div class="g2"><button class="sbtn" data-go="learn">선 보기</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step3" ${PRI.replace('style="','style="margin-top:6px;')}>3단계 당점으로 날 맞추기</button>`:''}`}
   else{const q=z.list[z.i],r=z.res,me=read(q.b,z.f),off=z.f-q.f;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div>
-    <div class="res" style="margin-top:4px"><b>${q.known?`출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}으로 보내는 선을 찾으세요`}</b></div>
+    <div class="res" style="margin-top:4px"><b>${q.known?`${side(q.s)}의 출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}으로 보내는 선을 찾으세요`}</b></div>
     ${r?`<div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}: ${eq({s:q.s,f:q.f})}</b>${r.ok?(Math.abs(off)<.75?'정확합니다.':`1쿠션수 차이 ${r1(Math.abs(off))}, 허용 범위 안입니다.`):`내 선은 ${to(r1(me.s)-r1(me.f))} 갑니다. 1쿠션을 ${say(off<0?'왼쪽':'오른쪽')}으로 ${r1(Math.abs(off))}만큼 옮겨야 합니다.`}</div>`:nudge()}
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${r?'next':'check'}" ${PRI}>${r?'다음':'확인'}</button></div>`}
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
   this.api.render()},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q,{pill,nose,board,line}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
+  const{X,Y,k}=h,z=this.q,{pill,nose,board,line,startBand,startTag}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
   const sq=s=>s<=50?{g:'sl',p:inv.start(s).p}:inv.start(s),fq=f=>({g:'f',p:inv.first(f)});
   const shot=(r,col,dash)=>{line([r.q,r.a],col,3,dash)};
   // 1쿠션 뒤의 길(설명용): 2쿠션 자리는 대략의 위치
@@ -90,14 +85,14 @@ registerSystem({
   const me=read(c.b,c.f);
   if(!z){ // 보기: 숫자판과 기준 선
    if(d.guide)for(const s of[40,45,50,60])if(s-c.T>=3){const a=aimPt(s-c.T);line([startPt(s),a],'rgba(255,255,255,.38)',1.6)}
-   board(['sl','ss','f']);if(me){after(me,'rgba(255,255,255,.55)');shot(me,'#fff');pill(sq(me.s),String(r1(me.s)),G.sl.col,'#15171a',true);pill(fq(me.f),String(r1(me.f)),G.f.col,'#15171a',true);handle(me.f,G.f.col)}
+   startBand();board(['sl','ss','f']);if(me){after(me,'rgba(255,255,255,.55)');shot(me,'#fff');startTag(me,c.b);pill(sq(me.s),String(r1(me.s)),G.sl.col,'#15171a',true);pill(fq(me.f),String(r1(me.f)),G.f.col,'#15171a',true);handle(me.f,G.f.col)}
    goal();ball();return}
   if(z.end){return}
-  const q=z.list[z.i];
-  if(!z.res){if(me){shot(me,'#fff');handle(me.f,G.f.col)}if(q.known)pill(sq(q.s),String(q.s),G.sl.col,'#15171a',true);goal();ball();return}
+  const q=z.list[z.i];startBand(true);
+  if(!z.res){if(me){shot(me,'#fff');startTag(me,c.b);handle(me.f,G.f.col)}if(q.known)pill(sq(q.s),String(q.s),G.sl.col,'#15171a',true);goal();ball();return}
   const an=read(q.b,q.f);
   if(!z.res.ok&&me){shot(me,'#ff6a5c',[9,6]);if(Math.abs(me.s-an.s)>=4)pill(sq(me.s),String(r1(me.s)),'#d42a20','#fff');pill(fq(me.f),String(r1(me.f)),'#d42a20','#fff')}
-  after(an,'rgba(160,255,190,.8)');shot(an,'#5fe08a');pill(sq(an.s),String(r1(an.s)),'#1f8a4c','#fff',true);pill(fq(an.f),String(r1(an.f)),'#1f8a4c','#fff',true);goal();ball()},
+  after(an,'rgba(160,255,190,.8)');shot(an,'#5fe08a');startTag(an,c.b);pill(sq(an.s),String(r1(an.s)),'#1f8a4c','#fff',true);pill(fq(an.f),String(r1(an.f)),'#1f8a4c','#fff',true);goal();ball()},
  _t:{read,solve,deal,aimPt}
 });
 })();
