@@ -27,10 +27,9 @@ function read(b,f){const a=aimPt(f),dx=b.x-a.x,dy=b.y-a.y;if(dy<=0)return null;l
 // 출발 s에서 1쿠션 f로 가는 선 위의 수구 (u = 출발 쪽에서 간 비율). 당구대 안이 아니면 null
 const ballOn=(s,f,u)=>{const q=startPt(s),a=aimPt(f),b={x:q.x+(a.x-q.x)*u,y:q.y+(a.y-q.y)*u};return b.x>R+6&&b.x<W-R-6&&b.y>R+6&&b.y<H-R-6?b:null};
 const side=s=>say(s>50?'왼쪽 단쿠션':'아래 장쿠션'); // 출발수를 읽는 쿠션
-// 당점 (모두 3팁). off = 좌우·상하 팁 수
-const TIPS=[{h:1.5,k:'1:30',t:'1시 반',col:'#ffb347'},{h:2.5,k:'2:30',t:'2시 반',col:'#ffffff'},{h:3,k:'3:00',t:'3시',col:'#7dffa8'}];
-const by=k=>TIPS.find(t=>t.k===k),off=t=>[3*Math.sin(t.h/6*Math.PI),3*Math.cos(t.h/6*Math.PI)];
-const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','당점으로 날 맞추기'],['fh-four','4쿠션 라인과 보정'],['fh-real','실전 배치']];
+// 당점은 언제나 2시 반. n = 팁 수, 돌려주는 값 = 좌우·상하 팁 수
+const TIP=(n=3)=>[n*Math.sin(2.5/6*Math.PI),n*Math.cos(2.5/6*Math.PI)],tipName=n=>`2시 반 ${n===2.5?'2팁 반':n+'팁'}`;
+const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','계산값과 떨어지는 날'],['fh-four','4쿠션 라인과 보정'],['fh-real','실전 배치']];
 const go=id=>{const s=el('sysSel');s.value=id;s.dispatchEvent(new Event('change'))};
 const steps=now=>`<div class="box"><h3>배우는 순서</h3><ol>${STEPS.map(([id,t])=>`<li>${id===now?`<b>${t}</b>`:id?`<button class="sbtn" style="min-height:34px;padding:2px 10px" onclick="FHU.go('${id}')">${t}</button>`:`${t} (준비 중)`}${id&&(st.sd[id]||{}).passed?' ✓':''}</li>`).join('')}</ol></div>`;
 const PRI='style="background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;width:100%"';
@@ -60,4 +59,4 @@ function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAl
   g.save();g.translate(lx,ly);if(geo.rot)g.rotate(-Math.PI/2);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;
   g.fillStyle=G.sl.col;g.beginPath();g.roundRect?g.roundRect(-w/2,-fs*.75,w,fs*1.5,fs*.4):g.rect(-w/2,-fs*.75,w,fs*1.5);g.fill();g.fillStyle='#15171a';g.fillText('출발',0,fs*.04);g.restore()};
  return{fs,pill,nose,board,line,startBand,startTag}}
-return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIPS,by,off}})();
+return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName}})();

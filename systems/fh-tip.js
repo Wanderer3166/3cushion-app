@@ -1,88 +1,95 @@
-// ===== 파이브 앤 하프 배우기 · 3단계: 당점으로 날 맞추기 =====
-// 숫자(출발 − 1쿠션 = 3쿠션)는 그대로 두고 당점만 바꿔 3쿠션 날에 맞춘다. 기준 당점은 FHR.tip(자료), 공의 길은 물리 엔진(테이블 보통, 중간 세기).
+// ===== 파이브 앤 하프 배우기 · 3단계: 계산값과 떨어지는 날 =====
+// 당점은 2시 반 3팁 하나로 두고, 계산값(출발 − 1쿠션)과 실제로 떨어지는 날의 차이(FHR.land, 자료)를 익힌다. 공의 길은 물리 엔진(테이블 보통, 중간 세기).
 (()=>{
-const ID='fh-tip',N=10,PASS=8,TOL=2;
-const{G,inv,el,PRI,aimPt,read,side,TIPS,by,off}=FHU;
+const ID='fh-tip',N=10,PASS=8,SS=[40,50,60,70],CS=[10,20,30,35,40,45],COLS=['#ffb347','#ffffff','#7dffa8','#ff9de0'];
+const{G,inv,el,PRI,aimPt,read,side,ballOn,TIP,tipName}=FHU;
 const r1=n=>Math.round(n),pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const V=SPEEDS[2],A0=130;
-// 출발 s, 1쿠션 s−T 선 위에 수구 (u = 출발 쪽에서 간 비율)
-const ballAt=(s,T,u)=>FHU.ballOn(s,s-T,u);
-// 그 당점으로 친 길을 3쿠션까지 (path: 공 중심, n: 떨어진 3쿠션수). 1·2·3쿠션 순서로 못 가면 null
-function shoot(b,f,t){const a=aimPt(f),[sd,vn]=off(t),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,sd,3-vn,[],A0,true,true),e=1.5;
+const V=SPEEDS[2],A0=130,ro=n=>n%10===0||[1,3,6,7,8].includes(n%10)?'으로':'로';
+const place=(s,f)=>ballOn(s,f,.16)||ballOn(s,f,.25)||ballOn(s,f,.35);
+// 출발 s에서 1쿠션 f로 n팁을 주고 친 길을 3쿠션까지 (n: 떨어진 날). 1·2·3쿠션 순서로 못 가면 null
+function shoot(s,f,tips=FHR.tips(f)){const b=f>=0&&place(s,f);if(!b)return null;const a=aimPt(f),[sd,vn]=TIP(tips),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,sd,3-vn,[],A0,true,true),e=1.5;
  if(!r||!r.path||r.rails.slice(0,3).join('')!=='012')return null;
- for(let i=1;i<r.path.length;i++){const[x,y]=r.path[i];if(y>H-R-e&&x<W-R-e*4)return{path:r.path.slice(0,i+1),n:FHR.third((W-x)/D),x}}return null}
-const all=(b,f)=>Object.fromEntries(TIPS.map(t=>[t.k,shoot(b,f,t)]));
-function item(kind,T,k){for(let i=0;i<60;i++){const s=rnd(40,65),b=s-T>=8&&ballAt(s,T,.12+Math.random()*.25);if(!b)continue;const L=all(b,s-T),rule=FHR.tip(s,T);
-  if(TIPS.some(t=>!L[t.k])||Math.abs(L[rule].n-T)>1.4)continue;const q={kind,s,T,b,L,rule};
-  if(kind==='pick')return q;const d=L[k].n-T,ans=Math.abs(d)<=1.2?'fit':d>=3?'long':d<=-3?'short':null;if(ans)return{...q,k,ans}}return null}
-// 당점 고르기 6문제(1시 반·2시 반·3시 2개씩), 떨어질 자리 짐작 4문제. 자료가 갈리는 30과 70 이상 출발은 문제에 넣지 않는다
-function deal(){const want=[...[0,1].flatMap(()=>[['pick',()=>pick([10,15,20,25])],['pick',()=>35],['pick',()=>40]]),['where',()=>pick([10,15,20]),()=>'2:30'],['where',()=>pick([15,20,25]),()=>'3:00'],['where',()=>40,()=>'1:30'],['where',()=>pick([15,20,35]),T=>FHR.tip(50,T)]];
- const out=[];for(const[k,t,h]of want){let q=null;for(let i=0;i<8&&!q;i++){const T=t();q=item(k,T,h&&h(T))}if(q)out.push(q)}return shuf(out)}
-const WH=[['short','짧다'],['fit','맞다'],['long','길다']];
+ for(let i=1;i<r.path.length;i++){const[x,y]=r.path[i];if(y>H-R-e&&x<W-R-e*4)return{b,s,f,path:r.path.slice(0,i+1),n:FHR.third((W-x)/D),x}}return null}
+const opts=(ans,more)=>{const o=[ans];for(const v of more)if(o.length<4&&v>=0&&!o.includes(v))o.push(v);return o.sort((a,b)=>a-b)};
+// 문제: 떨어지는 날 3, 계산값 3, 1쿠션 3, 코너의 팁 수 1. 물리 엔진의 길이 자료와 가까운 자리만 낸다
+function item(kind,v){for(let i=0;i<40;i++){const s=kind==='tips'?v:rnd(40,62),c=kind==='land'||kind==='tips'?v:FHR.calc(v),n=kind==='land'||kind==='tips'?r1(FHR.land(v)):v,f=s-c;
+  if(kind!=='tips'&&f<4)continue;const ok=shoot(s,f);if(!ok||Math.abs(ok.n-n)>2.2)continue;const q={kind,s,c,n,f,ok};
+  if(kind==='land')return{...q,ans:n,o:opts(n,[c,2*c-n,n+4,n-4,n+8])};
+  if(kind==='calc')return{...q,ans:c,o:opts(c,[n,2*n-c,c-4,c+4,c+8])};
+  if(kind==='first')return{...q,ans:f,o:opts(f,[s-n,s-2*n+c,f+5,f-5,f+10,f+15,f+8])};
+  return{...q,ans:2.5,o:[2,2.5,3]}}return null}
+function deal(){const some=(k,l)=>shuf([...l]).map(v=>()=>item(k,v)),take=(l,n)=>{const o=[];for(const g of l){if(o.length>=n)break;const q=g();if(q)o.push(q)}return o};
+ return[...take(some('land',CS),3),...take(some('calc',[10,20,30,35,40]),3),...shuf([...take(some('first',[10,15,20,25,35,40]),3),...take(some('tips',[30,35,40]),1)])]}
+const ASK={land:q=>`계산값 ${q.c}${ro(q.c)} 치면 어느 날에 떨어질까요?`,calc:q=>`날 ${q.n}에 떨어뜨리려면 계산값은?`,first:q=>`날 ${q.n}에 떨어뜨릴 1쿠션은?`,tips:()=>'1쿠션이 0(코너)입니다. 몇 팁으로 칠까요?'};
+const SUB={land:q=>`${side(q.s)}의 출발 ${q.s}, 1쿠션 ${q.f}`,calc:()=>'계산값은 출발수에서 1쿠션수를 뺀 값입니다',first:q=>`${side(q.s)}의 출발 ${q.s}`,tips:q=>`출발 ${q.s}, 계산값 ${q.c}, 2시 반`};
+const way=c=>c<35?'35보다 작으면 계산보다 길게 떨어집니다.':c>35?'35보다 크면 계산보다 짧게 떨어집니다.':'35는 계산한 그대로 떨어집니다.';
+const WHY={land:q=>`${way(q.c)} 계산값 ${q.c}의 날은 ${q.n}입니다.`,calc:q=>`${way(q.c)} 날 ${q.n}의 계산값은 ${q.c}입니다.`,first:q=>`날 ${q.n}의 계산값은 ${q.c}, 그래서 ${q.s} − ${q.c} = ${q.f}입니다.`,tips:()=>'코너에서는 두 쿠션을 잇달아 맞아 회전이 늘어납니다. 반 팁 줄이면 같은 날에 떨어집니다.'};
+const mine=(q,a)=>q.kind==='land'?q.ok:q.kind==='calc'?shoot(q.s,q.s-a):q.kind==='first'?shoot(q.s,a):shoot(q.s,q.f,a);
 registerSystem({
- id:ID,group:'파이브 앤 하프 배우기',name:'3단계 · 당점으로 날 맞추기',
- mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;d.s=d.s||50;d.T=d.T||20;this.q=null;this.seen={};this.run=(this.run||0)+1;this.setup();
+ id:ID,group:'파이브 앤 하프 배우기',name:'3단계 · 계산값과 떨어지는 날',
+ mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;if(d.v!==2){for(const k of Object.keys(d))delete d[k];d.v=2}d.s=d.s||50;d.c=d.c||20;this.q=null;this.run=(this.run||0)+1;this.setup();
   strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
-  strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset,z=this.q;
-   if(a.s||a.t){if(a.s)d.s=+a.s;if(a.t)d.T=+a.t;this.stop();this.seen={};this.setup();api.save();this.show()}
-   else if(a.k)z?this.answer(a.k):this.play(a.k);
-   else if(a.w)this.answer(a.w);
-   else if(a.go==='all'){this.stop();for(const t of TIPS)if(this.L[t.k])this.seen[t.k]=1;this.last=null;this.show()}
+  strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+   if(a.s||a.c){this.stop();if(a.s){d.s=+a.s;this.setup(true)}else{d.c=+a.c;this.setup()}api.save();this.show()}
+   else if(a.a)this.answer(+a.a);
+   else if(a.go==='hit'){const p=this.L[d.s];if(p){this.roll(p.path,()=>{this.seen[d.s]=1;this.show()});this.show()}}
+   else if(a.go==='all'){this.stop();for(const s of SS)if(this.L[s])this.seen[s]=1;this.show()}
    else if(a.go==='quiz'){this.stop();this.q={list:deal(),i:0,ok:0,res:null,wrong:[],end:false};this.show()}
    else if(a.go==='learn'){this.stop();this.q=null;this.show()}
    else if(a.go==='step4')FHU.go('fh-four');
    else if(a.go==='next')this.next()};
   this.show()},
  stop(){this.run++;this.api.stopAnim()},
- setup(){const d=this.d;this.b=ballAt(d.s,d.T,.16)||ballAt(d.s,d.T,.25);this.L=all(this.b,d.s-d.T);this.last=null},
+ // 같은 계산값을 여러 출발에서 친 길. 출발만 바꾸면 이미 친 길은 남겨 견주어 본다
+ setup(keep){const d=this.d;if(d.c>d.s)d.s=50;if(!keep){this.L=Object.fromEntries(SS.map(s=>[s,shoot(s,s-d.c)]));this.seen={}}},
  roll(path,done){const me=++this.run;this.api.stopAnim();this.api.animPath(path,()=>{if(me===this.run&&curSys()===this)done()})},
- play(k){const p=this.L[k];if(!p)return;this.last=k;this.roll(p.path,()=>{this.seen[k]=1;this.show()});this.show()},
- answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],k=q.kind==='pick'?a:q.k,ok=q.kind==='pick'?Math.abs(q.L[a].n-q.T)<=TOL:a===q.ans;
-  z.res={a,k,ok,roll:true};this.roll(q.L[k].path,()=>{z.res.roll=false;if(ok)z.ok++;else z.wrong.push(q);this.show()});if(z.res.roll)this.show()},
+ answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=a===q.ans,shot=mine(q,a);if(ok)z.ok++;else z.wrong.push(q);
+  z.res={a,ok,shot,roll:!!shot};if(shot)this.roll(shot.path,()=>{z.res.roll=false;this.show()});this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res||z.res.roll)return;z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}this.show()},
  guide(){this.body.innerHTML=`
-   <div class="box"><h3>기준 당점 (모두 3팁)</h3><ul>
-    <li><b class="c-cyan">3쿠션 30 이하</b>: 1시 반</li><li><b class="c-cyan">3쿠션 35 근처</b>: 2시 반</li><li><b class="c-cyan">3쿠션 40 이상</b>: 3시</li>
-    <li>3시 쪽으로 갈수록 옆 회전이 많아져 길게 떨어집니다.</li>
-    <li>30은 2시 반을 권하는 자료도 있고, 출발 70 이상은 기준이 달라 문제에 넣지 않았습니다.</li></ul></div>
+   <div class="box"><h3>당점은 하나</h3><div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center"><canvas width="168" height="168" id="fhTip" style="width:84px;height:84px" role="img" aria-label="2시 반 3팁"></canvas><ul style="margin:0"><li>출발이 어디든 <b>2시 반 3팁</b>으로 칩니다.</li><li>1쿠션이 0, 곧 코너일 때만 <b>2팁 반</b>으로 줄입니다.</li></ul></div></div>
+   <div class="box"><h3>계산값과 떨어지는 날</h3>
+    <div style="display:grid;grid-template-columns:auto repeat(${FHR.LAND.length},minmax(0,1fr));gap:4px 2px;text-align:center;font-size:15px"><span>계산</span>${FHR.LAND.map(p=>`<span>${p[0]}</span>`).join('')}<b class="c-cyan">날</b>${FHR.LAND.map(p=>`<b class="c-cyan">${p[1]}</b>`).join('')}</div>
+    <ul style="margin:8px 0 0"><li>계산은 포인트 숫자로 하고, 떨어지는 자리는 그 포인트 바로 앞의 날에서 봅니다.</li><li>35가 기준입니다. 35보다 작으면 길게, 크면 짧게 떨어집니다.</li><li>이 차이는 출발이 바뀌어도 거의 같습니다.</li><li>날 20에 맞추려면 17, 날 10은 6, 날 40은 45로 계산합니다.</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}
-   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 물리 엔진으로 계산한 값입니다(테이블 보통, 중간 세기). 실제 당구대에서는 천과 쿠션에 따라 조금씩 다릅니다.</p></div>`},
+   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">기준은 야매당구쫑프로의 「쫑프로식 파이브앤하프시스템 통합본」입니다. 영상의 당점은 2팁 반이고, 앱에서는 3팁으로 통일했습니다. 공의 길은 물리 엔진으로 계산한 값이라(테이블 보통, 중간 세기) 기준과 1에서 2쯤 다를 수 있습니다. 치시는 당구대가 길면 당점을 조금 안쪽으로, 짧으면 바깥쪽으로 옮겨 맞춥니다.</p></div>`;
+  drawTipBall(el('fhTip'),COL.w,...TIP())},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;
-  this.api.setHead('파이브 앤 하프 <b>3단계</b>','겨냥은 그대로 두고 당점으로 날에 맞춥니다.');
-  const seg=(at,vs,now,pre)=>`<div class="seg" role="group" aria-label="${pre}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}">${v}</button>`).join('')}</div>`;
-  const tips=(sub,on,dis)=>`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">${TIPS.map(t=>`<button class="sbtn" data-k="${t.k}" ${dis?'disabled':''} aria-pressed="${on===t.k}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;padding:4px;opacity:1;border-bottom:4px solid ${t.col==='#ffffff'?'#9aa3ad':t.col}"><canvas width="112" height="112" data-c="${t.k}" style="width:48px;height:48px;flex:none" aria-hidden="true"></canvas><span style="white-space:nowrap"><b style="font-size:16px">${t.t}</b>${sub(t.k)}</span></button>`).join('')}</div>`;
-  const gap=(n,T)=>{const e=r1(n)-T;return Math.abs(e)<=1?'목표에 맞습니다':`목표보다 ${Math.abs(e)} ${e>0?'깁니다':'짧습니다'}`};
-  if(!z){const f=d.s-d.T,L=this.L,rule=FHR.tip(d.s,d.T),l=this.last;
-   box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 14px;font-size:14px;font-weight:700">${[['c-gold','출발',seg('s',[40,50,60],d.s,'출발수')],['c-cyan','3쿠션',seg('t',[10,20,30,35,40].filter(t=>d.s-t>=5),d.T,'3쿠션 목표')]].map(([c,t,h])=>`<div style="display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center"><span class="${c}">${t}</span>${h}</div>`).join('')}</div>
-    ${tips(k=>this.seen[k]&&L[k]?`<br><span style="font-size:13px">${r1(L[k].n)} 도착</span>`:'',l)}
-    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>출발 ${d.s} − 1쿠션 ${f} = 3쿠션 ${d.T}</b>${l&&this.seen[l]?`${by(l).t} 3팁은 ${r1(L[l].n)}에 떨어져 ${gap(L[l].n,d.T)}. ${l===rule?'이 자리의 기준 당점입니다.':`기준 당점은 ${by(rule).t}입니다.`}`:'당점을 누르면 공이 구릅니다.'}</div>
-    <div class="g2" style="margin-top:0"><button class="sbtn" data-go="all">세 당점 모두 보기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
+  this.api.setHead('파이브 앤 하프 <b>3단계</b>','당점은 하나, 떨어지는 날을 외웁니다.');
+  const seg=(at,vs,now,pre)=>`<div class="seg" role="group" aria-label="${pre}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}" style="padding-left:2px;padding-right:2px">${v}</button>`).join('')}</div>`;
+  if(!z){const f=d.s-d.c,p=this.L[d.s],n=r1(FHR.land(d.c)),got=SS.filter(s=>this.seen[s]&&this.L[s]);
+   box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 14px;font-size:14px;font-weight:700">${[['c-gold','출발',seg('s',SS.filter(s=>s>=d.c),d.s,'출발수')],['','계산값',seg('c',CS,d.c,'계산값')]].map(([c,t,h])=>`<div style="display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center"><span class="${c}">${t}</span>${h}</div>`).join('')}</div>
+    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>출발 ${d.s} − 1쿠션 ${f} = 계산값 ${d.c}, <span class="c-cyan">날 ${n}</span></b>${tipName(FHR.tips(f))}. ${got.length>1?`출발 ${got.join(', ')}에서 쳐도 모두 날 ${n} 가까이 떨어집니다.`:this.seen[d.s]&&p?`이 공은 날 ${r1(p.n)}에 떨어졌습니다.`:way(d.c)}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><button class="sbtn" data-go="hit" ${p?'':'disabled'}>치기</button><button class="sbtn" data-go="all">모든 출발 비교</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
    box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${z.list.length}문제 중 ${z.ok}개</b>${ok?'3단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
-    ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>출발 ${q.s}, 3쿠션 ${q.T}: 기준 당점 <b>${by(q.rule).t}</b>${q.kind==='where'&&q.k!==q.rule?`, ${by(q.k).t}${q.k==='3:00'?'로':'으로'} 치면 ${r1(q.L[q.k].n)}`:''}</li>`).join('')}</ul>`:''}
-    <div class="g2"><button class="sbtn" data-go="learn">당점 비교</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step4" ${PRI.replace('style="','style="margin-top:6px;')}>4단계 4쿠션 라인과 보정</button>`:''}`}
-  else{const q=z.list[z.i],r=z.res,done=r&&!r.roll,n=done?q.L[r.k].n:0;
-   const ask=q.kind==='pick'?`3쿠션 ${q.T}에 떨어뜨릴 당점은?`:`${by(q.k).t} 3팁으로 치면 3쿠션 ${q.T}보다?`;
-   box.innerHTML=`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${z.list.length}</span><div class="res" style="color:var(--ink,inherit)"><b>${ask}</b>${side(q.s)}의 출발 ${q.s}, 1쿠션 ${q.s-q.T}</div><span>맞힘 ${z.ok}</span></div>
-    ${q.kind==='pick'?tips(k=>done?`<br><span style="font-size:13px">${r1(q.L[k].n)} 도착</span>`:'',r&&r.a,!!r):`<div style="display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;align-items:center"><canvas width="112" height="112" data-c="${q.k}" style="width:48px;height:48px" aria-hidden="true"></canvas>${WH.map(([w,t])=>`<button class="sbtn" data-w="${w}" ${r?'disabled':''} style="font-size:17px;min-height:48px;${done&&w===q.ans?'opacity:1;background:#1f8a4c;color:#fff':done&&w===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${t}</button>`).join('')}</div>`}
-    <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':r.roll?'공이 구르는 중입니다.':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':q.kind==='pick'?`기준은 ${by(q.rule).t}입니다`:`정답은 「${WH.find(w=>w[0]===q.ans)[1]}」입니다`}</b>${by(r.k).t}${r.k==='3:00'?'로':'으로'} 치면 ${r1(n)}에 떨어져 ${gap(n,q.T)}.${r.k!==q.rule?` 기준 당점 ${by(q.rule).t}${q.rule==='3:00'?'는':'은'} ${r1(q.L[q.rule].n)}에 떨어집니다.`:''}`}</div>
+    ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${WHY[q.kind](q)}</li>`).join('')}</ul>`:''}
+    <div class="g2"><button class="sbtn" data-go="learn">길 비교</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step4" ${PRI.replace('style="','style="margin-top:6px;')}>4단계 4쿠션 라인과 보정</button>`:''}`}
+  else{const q=z.list[z.i],r=z.res,done=r&&!r.roll,lab=v=>q.kind==='tips'?tipName(v).slice(5):v;
+   box.innerHTML=`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${z.list.length}</span><div class="res" style="color:var(--ink)"><b>${ASK[q.kind](q)}</b>${SUB[q.kind](q)}</div><span>맞힘 ${z.ok}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:18px;font-weight:700;min-height:48px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${lab(v)}</button>`).join('')}</div>
+    <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':`정답은 ${lab(q.ans)}입니다`}</b>${WHY[q.kind](q)}${done&&!r.ok&&q.kind!=='land'&&r.shot?` ${lab(r.a)}${q.kind==='tips'?'으로':ro(r.a)} 치면 날 ${r1(r.shot.n)}에 떨어집니다.`:''}`}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${done?PRI:'disabled'}>다음</button></div>`}
-  box.querySelectorAll('canvas[data-c]').forEach(c=>drawTipBall(c,COL.w,...off(by(c.dataset.c))));
-  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>3단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 목표와 ${TOL} 이내로 떨어지면 맞은 것으로 봅니다.</p>`;
+  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>3단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
- draw(g,h){if(!this.d)return;const{X,Y,k}=h,z=this.q;if(z&&z.end)return;
-  const q=z?z.list[z.i]:{s:this.d.s,T:this.d.T,b:this.b,L:this.L},{pill,nose,line,startBand,startTag}=FHU.paint(g,h),f=q.s-q.T,me=read(q.b,f),r=z&&z.res;
-  startBand(true);line([me.q,me.a],'rgba(255,255,255,.3)',1.6,[6,6]);startTag(me,q.b);
-  pill(inv.start(q.s),String(q.s),G.sl.col,'#15171a',true);pill({g:'f',p:inv.first(f)},String(f),G.f.col,'#15171a',true);
-  const tq={g:'t',p:inv.third(q.T)};nose(tq);
-  const show=z?(r&&!r.roll?[...new Set([q.rule,r.k])]:[]):TIPS.map(t=>t.k).filter(k=>this.seen[k]&&(!h.anim||k!==this.last));
-  for(const kk of show){const p=q.L[kk],c=by(kk).col;line(p.path.map(([x,y])=>({x,y})),c,kk===(z?r.k:this.last)?3:1.8)}
-  for(const kk of show){const p=q.L[kk];g.fillStyle=by(kk).col;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(p.x),Y(H),6,0,7);g.fill();g.stroke()}
-  pill(tq,String(q.T),G.t.col,'#15171a',true);
-  const b=h.anim||q.b;drawBall(g,X(b.x),Y(b.y),Math.max(R*k,7),COL.w)},
- _t:{deal,all,ballAt}
+ draw(g,h){if(!this.d||!this.L)return;const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const{pill,nose,line,startBand,startTag}=FHU.paint(g,h);
+  const dot=(p,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(p.x),Y(H),6,0,7);g.fill();g.stroke()};
+  const path=(p,c,w,dash)=>{line(p.path.map(([x,y])=>({x,y})),c,w,dash);dot(p,c)};
+  const goal=n=>{const t={g:'t',p:inv.third(n),out:true},a=G.t.at(t.p);nose(t);g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(t,String(n),G.t.col,'#15171a',true)};
+  const nums=(s,f,bg,fg)=>{pill(inv.start(s),String(s),G.sl.col,'#15171a',true);if(f!=null)pill({g:'f',p:inv.first(f)},String(f),bg||G.f.col,fg||'#15171a',true)};
+  const aim=(b,s,f)=>{const me=read(b,f);if(me){line([me.q,me.a],'rgba(255,255,255,.35)',1.6,[6,6]);startTag(me,b)}};
+  startBand(true);let b;
+  if(!z){const d=this.d,p=this.L[d.s],f=d.s-d.c;b=p?p.b:place(d.s,f);aim(b,d.s,f);
+   SS.forEach((s,i)=>{if(this.seen[s]&&this.L[s]&&!(h.anim&&s===d.s))path(this.L[s],COLS[i],s===d.s?3:1.8)});nums(d.s,f);goal(r1(FHR.land(d.c)))}
+  else{const q=z.list[z.i],r=z.res,done=r&&!r.roll;b=r&&r.shot?r.shot.b:q.ok.b;
+   if(q.kind==='land'||q.kind==='tips'||r)aim(b,q.s,r&&r.shot?r.shot.f:q.f);
+   if(done){if(!r.ok&&r.shot&&q.kind!=='land')path(r.shot,'#ff6a5c',2,[9,6]);path(q.ok,'#5fe08a',3)}
+   if(r&&!r.ok&&r.shot&&r.shot.f!==q.f)pill({g:'f',p:inv.first(r.shot.f)},String(r.shot.f),'#d42a20','#fff',true);
+   nums(q.s,q.kind==='land'||q.kind==='tips'||r?q.f:null,r&&'#1f8a4c',r&&'#fff');if(q.kind!=='land'||r)goal(q.n)}
+  const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w)},
+ _t:{deal,shoot,SS,CS}
 });
 })();

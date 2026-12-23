@@ -1,9 +1,9 @@
 // ===== 파이브 앤 하프 배우기 · 4단계: 4쿠션 라인과 보정 =====
-// 1쿠션수 = 출발 − 4쿠션 라인 + 보정(FHR.aim4, 자료). 공의 길은 물리 엔진(2시 반 3팁, 테이블 보통, 중간 세기)이고, 출발 50의 길을 기준으로 비교한다.
+// 1쿠션수 = 출발 − 4쿠션 라인 + 보정(FHR.aim4, 자료). 공의 길은 물리 엔진(2시 반 3팁, 코너는 2팁 반, 테이블 보통, 중간 세기)이고, 출발 50의 길을 기준으로 비교한다.
 (()=>{
 const ID='fh-four',N=10,PASS=8,SS=[30,40,50,60,70,80,90],LS=[20,30,40,50];
 const{G,say,inv,el,PRI,aimPt,read,side,ballOn}=FHU;
-const V=SPEEDS[2],A0=130,TIP=[3*Math.sin(2.5/6*Math.PI),3*Math.cos(2.5/6*Math.PI)];
+const V=SPEEDS[2],A0=130;
 const pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const raw=(s,L)=>s-L,aim=(s,L)=>FHR.aim4(s,L),fix=FHR.fix4,sg=n=>n>0?'+'+n:n<0?'−'+-n:'0';
 const eq=(s,L)=>`출발 ${s} − 라인 ${L}${raw(s,L)===0||s===50?'':` ${fix(s)>0?'+':'−'} 보정 ${Math.abs(fix(s))}`} = 1쿠션 ${aim(s,L)}`;
@@ -12,7 +12,7 @@ const has=(s,L)=>raw(s,L)>=0&&aim(s,L)>=0;
 const US=Array.from({length:40},(_,i)=>.04+i*.01);
 const place=(s,f)=>{for(const u of US){const b=ballOn(s,f,u);if(b)return b}return null};
 // 수구에서 1쿠션 f로 친 길을 4쿠션까지 (p: 왼쪽 위 코너에서 단쿠션으로 내려온 칸 수, 음수면 위 장쿠션에 먼저 닿음)
-function shoot(b,f){const a=aimPt(f),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,TIP[0],3-TIP[1],[],A0,true,true),e=1.5;
+function shoot(b,f){const a=aimPt(f),[sd,vn]=FHU.TIP(FHR.tips(f)),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,sd,3-vn,[],A0,true,true),e=1.5;
  if(!r||!r.path||r.rails.slice(0,3).join('')!=='012'||![0,3].includes(r.rails[3]))return null;let low=false;
  for(let i=1;i<r.path.length;i++){const[x,y]=r.path[i];if(!low){low=y>H-R-e&&x<W-R-e*4;continue}
   if(x<R+e||y<R+e)return{path:r.path.slice(0,i+1),p:x<R+e?y/D:-x/D,x,y}}return null}
@@ -27,9 +27,9 @@ function deal(){const l=shuf([...LS]).slice(0,2).map(L=>({kind:'line',s:50,L,ans
  const n=(s,L)=>{const c=aim(s,L),r=raw(s,L),k=Math.abs(fix(s))||2.5;return{kind:'aim',s,L,ans:c,o:opts(c,r===0?[k,2*k,10,15]:s===50?[c+5,c-5,c+2.5,c+10]:[r,r-fix(s),r+2*fix(s),c+10,c+5])}};
  const c=pick([[30,30],[40,40]]);
  return[...l,...f,...shuf([n(50,pick([20,30,40])),n(...c),n(60,pick(LS)),n(70,pick(LS)),n(40,pick([20,30])),n(80,pick(LS))])]}
-const WHY=q=>q.kind==='line'?`${q.L===20?`${say('왼쪽 위 코너')}가 20 라인입니다.`:`코너에서 ${{30:'1포인트',40:'1과 3분의 2포인트쯤',50:'2포인트'}[q.L]} 떨어진 자리가 ${q.L} 라인입니다.`} 출발 50에서는 1쿠션 ${50-q.L}입니다.`
+const WHY=q=>q.kind==='line'?`${q.L===20?`${say('왼쪽 위 코너')}가 20 라인입니다.`:`코너에서 ${{30:'1포인트',40:'1과 3분의 1포인트쯤',50:'2포인트'}[q.L]} 떨어진 자리가 ${q.L} 라인입니다.`} 출발 50에서는 1쿠션 ${50-q.L}입니다.`
  :q.kind==='fix'?`50에서 ${Math.abs(q.s-50)} 떨어져 있으니 2.5씩 ${Math.abs(q.s-50)/10}번, ${q.s>50?'더합니다':'뺍니다'}.`
- :raw(q.s,q.L)===0?'1쿠션이 코너(0)일 때는 보정하지 않습니다.':q.s===50?'출발 50은 기준이라 보정이 없습니다.':`출발이 50보다 ${q.s>50?'크면 길어지므로 더합니다':'작으면 짧아지므로 뺍니다'}.`;
+ :raw(q.s,q.L)===0?'1쿠션이 코너(0)일 때는 보정하지 않고 2팁 반으로 칩니다.':q.s===50?'출발 50은 기준이라 보정이 없습니다.':`출발이 50보다 ${q.s>50?'크면 길어지므로 더합니다':'작으면 짧아지므로 뺍니다'}.`;
 // 기준 길과의 차이를 말로
 const gap=(r,o)=>{if(!r||r.p==null||!o)return'';const d=r.p-o.p;return Math.abs(d)<.15?'기준과 거의 같은 자리에 닿습니다':`기준보다 ${Math.abs(d).toFixed(1)}칸 ${d>0?'길게':'짧게'} 닿습니다`};
 registerSystem({
@@ -55,12 +55,12 @@ registerSystem({
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}this.show()},
  guide(){this.rot=!!geo.rot;this.body.innerHTML=`
    <div class="box"><h3>1쿠션을 정하는 순서</h3><ol>
-    <li><b style="color:light-dark(#7a3fb0,#e3b8ff)">4쿠션 라인</b>을 읽습니다. ${say('왼쪽 위 코너')}가 20, 1포인트가 30, 2포인트가 50입니다. 40은 그 사이, 2포인트에 가까운 쪽입니다.</li>
+    <li><b style="color:light-dark(#7a3fb0,#e3b8ff)">4쿠션 라인</b>을 읽습니다. ${say('왼쪽 위 코너')}가 20, 1포인트가 30, 2포인트가 50입니다. 40은 그 사이, 1포인트에 가까운 쪽입니다.</li>
     <li><b class="c-gold">출발수</b>에서 라인을 뺍니다.</li>
     <li>출발이 50에서 10 멀어질 때마다 2.5씩 보정합니다. 50보다 크면 더하고, 작으면 뺍니다.</li>
-    <li>뺀 값이 0이면 코너를 치는 것이라 보정하지 않습니다.</li></ol>
+    <li>뺀 값이 0이면 코너를 치는 것입니다. 보정하지 않고 당점을 2팁 반으로 줄입니다.</li></ol>
     <div style="display:grid;grid-template-columns:repeat(${SS.length},minmax(0,1fr));text-align:center;font-size:14px;margin-top:6px">${SS.map(s=>`<div><b class="c-gold">${s}</b><br>${sg(fix(s))}</div>`).join('')}</div></div>
-   <div class="box"><h3>3쿠션과 다른 점</h3><ul><li>당점은 <b>2시 반 3팁</b> 하나로 칩니다.</li><li>보정은 4쿠션을 볼 때만 씁니다. 3쿠션은 3단계처럼 당점으로 맞춥니다.</li><li>출발 80 이상은 자료마다 보정이 조금씩 다릅니다(80은 7~10).</li></ul></div>
+   <div class="box"><h3>3쿠션과 다른 점</h3><ul><li>당점은 3쿠션과 같이 <b>2시 반 3팁</b>입니다.</li><li>출발 보정은 4쿠션 가까이 있는 공을 맞힐 때 씁니다. 3쿠션 가까이면 보정하지 않고, 그 중간이면 1에서 2만 보정합니다.</li><li>출발 80 이상은 자료마다 보정이 조금씩 다릅니다(80은 7~10).</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}
    <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 물리 엔진으로 계산한 값입니다(테이블 보통, 중간 세기). 공 크기 때문에 코너 라인도 코너보다 조금 안쪽에 닿습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`},
@@ -69,14 +69,14 @@ registerSystem({
   const seg=(at,vs,now,name)=>`<div class="seg" role="group" aria-label="${name}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}" style="padding-left:2px;padding-right:2px">${v}</button>`).join('')}</div>`;
   if(!z){const{s,L}=d,C=this.C,same=aim(s,L)===raw(s,L),l=this.last,t=l&&this.seen[l]?C[l]:null;
    box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 14px;font-size:14px;font-weight:700">${[['c-gold','출발',seg('s',SS,s,'출발수')],['','라인',seg('l',LS.filter(v=>has(s,v)),L,'4쿠션 라인')]].map(([c,n,h])=>`<div style="display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center"><span class="${c}">${n}</span>${h}</div>`).join('')}</div>
-    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>${eq(s,L)}</b>${t?(s===50?'이 길이 기준입니다.':`${l==='ok'?(same?'이 겨냥은':'보정하면'):'보정하지 않으면'} ${gap(t,C.ref)}.`):s===50?'출발 50의 길이 기준입니다.':same?'1쿠션이 코너(0)라서 보정하지 않습니다.':'보정이 있을 때와 없을 때를 쳐서 비교해 보세요.'}</div>
+    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>${eq(s,L)}</b>${t?(s===50?'이 길이 기준입니다.':`${l==='ok'?(same?'이 겨냥은':'보정하면'):'보정하지 않으면'} ${gap(t,C.ref)}.`):s===50?'출발 50의 길이 기준입니다.':same?'1쿠션이 코너(0)라서 보정하지 않고 2팁 반으로 칩니다.':'보정이 있을 때와 없을 때를 쳐서 비교해 보세요.'}</div>
     <div style="display:grid;grid-template-columns:repeat(${same?2:3},minmax(0,1fr));gap:6px">${same?`<button class="sbtn" data-k="ok">1쿠션 ${aim(s,L)} 치기</button>`:`<button class="sbtn" data-k="no" style="border-bottom:4px solid #ffb347">보정 없이 ${raw(s,L)}</button><button class="sbtn" data-k="ok" style="border-bottom:4px solid #5fe08a">보정해서 ${aim(s,L)}</button>`}<button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
    box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'4단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
     ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.kind==='line'?WHY(q):q.kind==='fix'?`출발 ${q.s}의 보정은 ${sg(q.ans)}`:eq(q.s,q.L)}</li>`).join('')}</ul>`:''}
     <div class="g2"><button class="sbtn" data-go="learn">길 비교</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step5" ${PRI.replace('style="','style="margin-top:6px;')}>5단계 실전 배치</button>`:''}`}
   else{const q=z.list[z.i],r=z.res,ask=q.kind==='line'?'표시한 4쿠션 자리는 몇 라인인가요?':q.kind==='fix'?`출발 ${q.s}의 보정은 얼마인가요?`:`4쿠션 라인 ${q.L}으로 보내는 1쿠션수는?`;
-   const sub=q.kind==='line'?`${say('왼쪽 단쿠션')}에서 읽습니다`:q.kind==='fix'?'4쿠션을 볼 때 1쿠션수에 더하거나 빼는 값':`${side(q.s)}의 출발 ${q.s}, 2시 반 3팁`;
+   const sub=q.kind==='line'?`${say('왼쪽 단쿠션')}에서 읽습니다`:q.kind==='fix'?'4쿠션을 볼 때 1쿠션수에 더하거나 빼는 값':`${side(q.s)}의 출발 ${q.s}, 2시 반`;
    box.innerHTML=`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><div class="res" style="color:var(--ink)"><b>${ask}</b>${sub}</div><span>맞힘 ${z.ok}</span></div>
     <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:18px;font-weight:700;min-height:48px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.kind==='fix'?sg(v):v}</button>`).join('')}</div>
     <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}${q.kind==='aim'?`: ${eq(q.s,q.L)}`:''}</b>${WHY(q)}${!r.ok&&q.kind==='aim'&&!r.roll&&r.shot&&Math.abs(r.shot.p-ref(q.L).p)>=.15?` 1쿠션 ${r.a}${r.a%10?'로':'으로'} 치면 ${gap(r.shot,ref(q.L))}.`:''}`}</div>
