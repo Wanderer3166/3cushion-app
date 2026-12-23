@@ -16,7 +16,15 @@ const G={
   tip:'40까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'}};
 // 숫자 → 칸 수 (FHR의 반대 방향)
 const inv={first:f=>f<=50?f/10:5+(f-50)/20,third:t=>t<=40?t/10:4+(t-40)/20,start:s=>s<=50?{g:'sl',p:(50-s)/5}:{g:'ss',p:s<=70?(s-50)/10:2+(s-70)/20}};
-const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],[null,'당점으로 날 맞추기'],[null,'4쿠션 라인과 보정'],[null,'실전 배치']];
+// 출발수와 1쿠션수는 날에서 DF 바깥인 프레임 포인트 줄에서 읽는다
+const aimPt=f=>({x:W-inv.first(f)*D,y:-DF});
+const startPt=s=>s===50?{x:-DF/2,y:H+DF/2}:s<50?{x:inv.start(s).p*D,y:H+DF}:{x:-DF,y:H-inv.start(s).p*D};
+// 1쿠션 겨냥 f에서 수구를 지나 뒤로 그은 선이 만나는 출발 자리와 숫자 (코너 구간은 50)
+function read(b,f){const a=aimPt(f),dx=b.x-a.x,dy=b.y-a.y;if(dy<=0)return null;let u=(H+DF-a.y)/dy,q={x:a.x+dx*u,y:H+DF},s;
+ if(q.x<-DF){u=(-DF-a.x)/dx;q={x:-DF,y:a.y+dy*u};s=FHR.startShort(Math.max(0,(H-q.y)/D))}else s=FHR.startLong(Math.max(0,q.x/D));
+ return{a,q,s,f,t:s-f}}
+const side=s=>say(s>50?'왼쪽 단쿠션':'아래 장쿠션'); // 출발수를 읽는 쿠션
+const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','당점으로 날 맞추기'],[null,'4쿠션 라인과 보정'],[null,'실전 배치']];
 const go=id=>{const s=el('sysSel');s.value=id;s.dispatchEvent(new Event('change'))};
 const steps=now=>`<div class="box"><h3>배우는 순서</h3><ol>${STEPS.map(([id,t])=>`<li>${id===now?`<b>${t}</b>`:id?`<button class="sbtn" style="min-height:34px;padding:2px 10px" onclick="FHU.go('${id}')">${t}</button>`:`${t} (준비 중)`}${id&&(st.sd[id]||{}).passed?' ✓':''}</li>`).join('')}</ol></div>`;
 const PRI='style="background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;width:100%"';
@@ -33,5 +41,16 @@ function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAl
  const board=gs=>{for(const n of gs)for(const p of[0,...G[n].ps])nose({g:n,p}); // 날 표시를 먼저 그려 틀 숫자를 가리지 않게
   for(const n of gs)for(const p of[0,...G[n].ps])if(!(n==='ss'&&p===0&&gs.includes('sl')))pill({g:n,p},String(G[n].num(p)),'rgba(12,16,24,.86)',G[n].col)};
  const line=(P,col,w,dash)=>{g.save();g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';if(dash)g.setLineDash(dash);g.beginPath();P.forEach((a,i)=>i?g.lineTo(X(a.x),Y(a.y)):g.moveTo(X(a.x),Y(a.y)));g.stroke();g.restore()};
- return{fs,pill,nose,board,line}}
-return{G,say,inv,go,steps,PRI,noTip,paint,el}})();
+ // 출발수를 읽는 쪽: 왼쪽 아래 코너(50)에서 장쿠션과 단쿠션으로 이어지는 노란 띠, 선이 시작되는 자리에는 「출발」과 진행 방향
+ const startBand=mark=>{const o=h.fr*.5,x0=X(0)-o,y0=Y(H)+o;g.save();g.strokeStyle='rgba(255,216,77,.62)';g.lineWidth=h.fr*.5;g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.moveTo(x0,Y(H-3*D));g.lineTo(x0,y0);g.lineTo(X(7*D),y0);g.stroke();g.restore();if(mark)pill({g:'sl',p:0},'50','rgba(12,16,24,.86)',G.sl.col)};
+ const startTag=(r,ball)=>{const x0=X(r.q.x),y0=Y(r.q.y),x1=X(r.a.x),y1=Y(r.a.y),L=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/L,uy=(y1-y0)/L,s=fs*.75;
+  const bd=Math.hypot(X(ball.x)-x0,Y(ball.y)-y0),m=bd>h.fr+fs*5?(bd+h.fr)*.55:bd+fs*2.4,ax=x0+ux*m,ay=y0+uy*m; // 화살촉은 공과 겹치지 않게
+  g.fillStyle=G.sl.col;g.beginPath();g.moveTo(ax+ux*s,ay+uy*s);g.lineTo(ax-ux*s-uy*s*.8,ay-uy*s+ux*s*.8);g.lineTo(ax-ux*s+uy*s*.8,ay-uy*s-ux*s*.8);g.fill();
+  // 글자는 선의 오른쪽(1쿠션을 볼 때)에 붙인다
+  const e=h.fr+fs*2.2,at=o=>[x0+ux*e-uy*o,Math.min(y0+uy*e+ux*o,Y(H)-fs*(geo.rot?1.7:.9))],hit=([x,y])=>Math.hypot(x-X(ball.x),y-Y(ball.y))<fs*2.4;
+  let l=at(fs*2.3);if(hit(l))l=at(-fs*2.3);const[lx,ly]=l; // 공을 가리면 선의 반대쪽
+  g.save();g.translate(lx,ly);if(geo.rot)g.rotate(-Math.PI/2);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;
+  g.fillStyle=G.sl.col;g.beginPath();g.roundRect?g.roundRect(-w/2,-fs*.75,w,fs*1.5,fs*.4):g.rect(-w/2,-fs*.75,w,fs*1.5);g.fill();g.fillStyle='#15171a';g.fillText('출발',0,fs*.04);g.restore()};
+ return{fs,pill,nose,board,line,startBand,startTag}}
+return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side}})();
