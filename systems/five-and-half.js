@@ -7,7 +7,7 @@
 const SD=3,VN=0,VT=VLV.indexOf(VN),V0=SPEEDS[2];
 // 기준 당점(사용자 기준 12-21): 2시 반 3팁 → 물리 엔진 비교용
 const CK=2.5/12*2*Math.PI,SD2=3*Math.sin(CK),VN2=3*Math.cos(CK);
-// 일반 보정치(3C 69 CLUB): 수구수 50 기준, 50보다 1포인트(10) 클 때마다 3쿠션 +5(길어짐), 작을 때마다 −2.5(짧아짐).
+/* v1.51까지 3쿠션에 쓰던 보정(지금은 안 씀): 수구수 50 기준 위 +5/10, 아래 −2.5/10 */
 // 보정율: 수구가 1쿠션 진로의 앞쪽(쿠션 가까이)일수록 100%, 뒤로 갈수록 90·80·70%
 const corrRaw=C=>C>=50?0.5*(C-50):-0.25*(50-C);
 const corrRate=u=>u<0.25?1:u<0.5?0.9:u<0.75?0.8:0.7;
@@ -32,7 +32,7 @@ const along=(q,a,p)=>Math.hypot(p.x-q.x,p.y-q.y)/Math.max(1,Math.hypot(a.x-q.x,a
 // 실제 도착(보정 반영) = 수구수 − 1쿠션수 + 보정
 /* v1.51: OPT.off = 3시 하나로 칠 때 1쿠션에 더하는 값(5), OPT.m4 = 4쿠션(포인트 기준) — 3쿠션 보정 대신 (출발−50)÷OPT.div */
 const OPT={off:0,m4:false,div:4};
-function arrive(p,f){const q=backHit(f,p);if(!q)return null;const c=cueNumAt(q);if(OPT.m4){const k=(c-50)/OPT.div;return{C:c,q,k,n:c-f+k}}const k=corrRaw(c)*corrRate(along(q,firstPos(f),p));return{C:c,q,k,n:c-(f-OPT.off)+k}}
+function arrive(p,f){const q=backHit(f,p);if(!q)return null;const c=cueNumAt(q);if(OPT.m4){const k=(c-50)/OPT.div;return{C:c,q,k,n:c-f+k}}/* v1.52: 날 기준 3쿠션은 보정 없이 당점으로 조절(3c-master·inprod: 출발별 보정은 4쿠션 기준선용) */const k=0;return{C:c,q,k,n:c-(f-OPT.off)}}
 function solveF(p,T){
  if(OPT.m4)return solveF4(p,T);
  let prev=null;
@@ -133,14 +133,14 @@ registerSystem({
     <button class="sbtn" id="zreset" style="margin-top:6px">자료값으로 되돌리기</button>
     <p style="font-size:12px;color:var(--mute);margin-top:6px">입사각 = 1쿠션 장쿠션과 겨냥선이 이루는 각. 근거: <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수(3쿠션 날 기준·당점 구역)</a>, <a href="https://www.manualfactory.net/14039">파이브 앤 하프 시스템(4쿠션 보정 (50−출발)÷4)</a></p></div>
    <div class="box"><h3><i>⑤</i>보정 메모</h3><ul>
-    <li><b>이 화면의 정답·경로에 넣은 보정</b>(일반 보정치): 수구수 50 기준. 50보다 1포인트(10) 클 때마다 3쿠션이 5 길어지고, 작을 때마다 2.5 짧아집니다. 수구가 1쿠션 진로 앞쪽(쿠션 가까이)일수록 100%, 뒤로 갈수록 90·80·70%만 적용합니다.</li>
-    <li>예: 수구수 60, 목표 30 → 보정 5×0.8=4 → 시스템 목표 26 → 1쿠션 34.</li>
+    <li><b>3쿠션(날 기준)</b>: 보정 없이 수구수 − 1쿠션수 = 3쿠션수. 출발 위치에 따른 차이는 당점(③ 구역 규칙)으로 맞춥니다.</li>
+    <li><b>4쿠션(포인트 기준)</b>: 출발 50을 기준선으로, 50보다 크면 길어지고 작으면 짧아집니다. 보정 = (출발 − 50) ÷ 4 (예: 70 → +5, 80 → +7.5, 30 → −5).</li>
     <li><b>3쿠션 40 이후</b>: 3쿠션 숫자 간격이 반으로 줄어듭니다. 실제 도착은 30→약 29, 40→약 37, 50→약 44.</li>
     <li><b>얇은 두께로 회전이 풀릴 때</b>: 3쿠션이 약 5 길어집니다.</li>
     <li><b>테이블 상태</b>: 무거운 테이블은 짧게, 빠른 테이블은 길게 갑니다.</li>
-    <li><b>이 화면의 ‘치기’ 경로</b>: 위 보정을 넣은 시스템 경로입니다. 결과 칸의 ‘물리 엔진’ 값은 같은 겨냥을 실전 게임의 물리 엔진(Mathavan 쿠션 모델, 2시 반 3팁)으로 친 결과로, 참고용입니다. 엔진은 출발 위치에 따른 길어짐·짧아짐을 아직 다 담지 못합니다.</li>
+    <li><b>이 화면의 ‘치기’ 경로</b>: 시스템 계산 경로입니다. 결과 칸의 ‘물리 엔진’ 값은 같은 겨냥을 실전 게임의 물리 엔진(Mathavan 쿠션 모델, 2시 반 3팁)으로 친 결과로, 참고용입니다. 엔진은 출발 위치에 따른 길어짐·짧아짐을 아직 다 담지 못합니다.</li>
     </ul>
-    <p style="font-size:13px;color:var(--mute);margin-top:6px">참고: <a href="https://m.cafe.daum.net/billiusclub/SzaS/1">3C 69 CLUB 파이브 앤 하프 개요</a>, <a href="https://m.cafe.daum.net/billiusclub/SzaS/5">트랙선 보정</a>, <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수 정리</a></p></div>`;
+    <p style="font-size:13px;color:var(--mute);margin-top:6px">참고: <a href="https://m.cafe.daum.net/billiusclub/SzaS/1">3C 69 CLUB 파이브 앤 하프 개요</a>, <a href="https://3c-master.com/systems/five-and-half">3C-Master 파이브앤하프</a>, <a href="https://inprod.co.kr/%EA%B5%AD%EC%A0%9C%EC%8B%9D%EB%8C%80%EB%8C%80-3%EC%BF%A0%EC%85%98-%EB%8B%B9%EA%B5%AC-%ED%8C%8C%EC%9D%B4%EB%B8%8C%EC%95%A4%ED%95%98%ED%94%84-%EC%8B%9C%EC%8A%A4%ED%85%9C-4/">INPROD 파이브앤하프 (4)</a>, <a href="https://windcjg.blogspot.com/2017/04/3.html">파이브 앤 하프 큐볼수·수구수 정리</a></p></div>`;
   const $=i=>document.getElementById(i);
   strip.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{d.F=Math.max(0,Math.min(90,(d.F??30)+ +b.dataset.df));d.shot=null;this.show()});
   $('fhShoot').onclick=()=>this.shoot();
@@ -186,14 +186,14 @@ registerSystem({
   $('fhT').textContent=m4?d.T4:d.T;$('fhF').textContent=d.F;
   [['fhLc','c'],['fhLf','f'],['fhLt','t']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',d.show[k]));
   const s=d.shot,a=d.ans;
-  $('fhRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':m4?(s.land4?`<b class="c-cyan">4쿠션 ${f1(r5(s.land4.n4))}</b>목표 ${d.T4} · 차이 ${f1(s.land4.n4-d.T4)}<br><small>3쿠션 ${f1(r5(s.land.n))} 거침 · 보정 ${s.land.k>=0?'+':''}${f1(s.land.k)}${s.phys&&s.phys.land4?` · 물리 엔진 ${f1(r5(s.phys.land4.n4))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):'<b>4쿠션까지 못 감</b><br><small>3쿠션 뒤 위 장쿠션으로 감</small>'):s.land?`<b class="c-cyan">3쿠션 ${f1(r5(s.land.n))}</b>목표 ${d.T} · 차이 ${f1(s.land.n-d.T)}<br><small>보정 ${s.land.k>=0?'+':''}${f1(s.land.k)} 포함${s.phys&&s.phys.land?` · 물리 엔진 ${f1(r5(s.phys.land.n))}`:''}<br>출발 ${f1(s.land.C)} − 1쿠션 ${f1(d.F-OPT.off)} ${s.land.k>=0?'+':'−'} 보정 ${f1(Math.abs(s.land.k))} = ${f1(s.land.n)}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):`<b>경로 이탈</b>${s.rails.length}쿠션: ${s.rails.map(r=>RS[r]).join('→')}`;
+  $('fhRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':m4?(s.land4?`<b class="c-cyan">4쿠션 ${f1(r5(s.land4.n4))}</b>목표 ${d.T4} · 차이 ${f1(s.land4.n4-d.T4)}<br><small>3쿠션 ${f1(r5(s.land.n))} 거침 · 보정 ${s.land.k>=0?'+':''}${f1(s.land.k)}${s.phys&&s.phys.land4?` · 물리 엔진 ${f1(r5(s.phys.land4.n4))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):'<b>4쿠션까지 못 감</b><br><small>3쿠션 뒤 위 장쿠션으로 감</small>'):s.land?`<b class="c-cyan">3쿠션 ${f1(r5(s.land.n))}</b>목표 ${d.T} · 차이 ${f1(s.land.n-d.T)}<br><small>출발 ${f1(s.land.C)} − 1쿠션 ${f1(d.F-OPT.off)} = ${f1(s.land.n)} (보정 없음, 당점으로 조절)${s.phys&&s.phys.land?` · 물리 엔진 ${f1(r5(s.phys.land.n))}`:''}</small>`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:''):`<b>경로 이탈</b>${s.rails.length}쿠션: ${s.rails.map(r=>RS[r]).join('→')}`;
   const st=d.stats,rate=st.n?Math.round(st.ok/st.n*100):0;
   $('fhStat').innerHTML=`<div><b>${st.n}</b><span>푼 문제</span></div><div><b>${st.ok}</b><span>계산 정답</span></div><div><b>${rate}%</b><span>정답률</span></div><div><b>${st.last.length?st.last.map(v=>v?'●':'○').join(''):'–'}</b><span>최근</span></div>`;
   if(!a){$('fhCalc').innerHTML='<p>이 위치에서는 시스템 경로가 나오지 않습니다. 수구를 옮기거나 새 문제를 누르세요.</p>'}
   else if(m4&&!d.reveal){$('fhCalc').innerHTML=`<ol><li>목표 4쿠션수(왼쪽 단쿠션 포인트, 아래 코너 0): <b class="c-cyan">${d.T4}</b></li><li>4쿠션에 닿는 3쿠션 지점을 트랙선으로 찾고, 수구수를 읽습니다.</li><li>1쿠션 = 수구수 − 3쿠션수 + (수구수 − 50) ÷ ${OPT.div}. 3쿠션 보정은 섞지 않습니다.</li></ol><p style="font-size:13px;color:var(--mute)">‘정답 보기’를 누르면 단계별 값이 나옵니다.</p>`}
   else if(m4){$('fhCalc').innerHTML=`<ol><li>목표 4쿠션수: <b class="c-cyan">${d.T4}</b></li><li>트랙선 → 거쳐 갈 3쿠션 약 <b>${f1(r5(a.n3))}</b></li><li>겨냥선 연장 → 수구수 <b class="c-red">${f1(a.C)}</b></li><li>4쿠션 보정 (${f1(a.C)} − 50) ÷ ${OPT.div} = ${a.k>=0?'+':''}${f1(a.k)}</li><li>${f1(a.C)} − ${f1(r5(a.n3))} ${a.k>=0?'+':'−'} ${f1(Math.abs(a.k))} = 1쿠션수 <b class="c-gold">${f1(a.F)}</b></li>${d.ansShot&&d.ansShot.phys&&d.ansShot.phys.land4?`<li>같은 겨냥을 물리 엔진(${HN[TIPH]} 3팁)으로 치면: 4쿠션 ${f1(r5(d.ansShot.phys.land4.n4))}</li>`:''}</ol>`}
   else if(!d.reveal){$('fhCalc').innerHTML=`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>수구를 지나는 겨냥선을 뒤로 연장해 수구수를 읽습니다.</li><li>수구수 − ${d.T} = 1쿠션수. 겨냥선이 같은 쿠션 숫자를 지나도록 맞추세요.</li></ol><p style="font-size:13px;color:var(--mute)">‘정답 보기’를 누르면 단계별 값이 나옵니다.</p>`}
-  else{$('fhCalc').innerHTML=`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>겨냥선 연장 → 수구수 <b class="c-red">${f1(a.C)}</b></li><li>보정(수구수 ${f1(a.C)}${a.C>=50?': 50보다 크면 길어짐':': 50보다 작으면 짧아짐'}) ${a.k>=0?'+':''}${f1(a.k)} → 시스템 목표 ${f1(d.T-a.k)}</li><li>${f1(a.C)} − ${f1(d.T-a.k)} = 1쿠션수 ${OPT.off?`${f1(a.F-OPT.off)} → 3시 하나로 치기 +${OPT.off} = `:''}<b class="c-gold">${f1(a.F)}</b></li><li>당점: <b>${HN[TIPH]} 3팁</b> — ${zoneTip(d,d.cb,a).why}</li>${d.ansShot&&d.ansShot.phys&&d.ansShot.phys.land?`<li>같은 겨냥을 물리 엔진(${HN[TIPH]} 3팁)으로 치면: 3쿠션 ${f1(r5(d.ansShot.phys.land.n))}</li>`:''}</ol>`}
+  else{$('fhCalc').innerHTML=`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>겨냥선 연장 → 수구수 <b class="c-red">${f1(a.C)}</b></li><li>${f1(a.C)} − ${d.T} = 1쿠션수 ${OPT.off?`${f1(a.F-OPT.off)} → 3시 하나로 치기 +${OPT.off} = `:''}<b class="c-gold">${f1(a.F)}</b></li><li>당점: <b>${HN[TIPH]} 3팁</b> — ${zoneTip(d,d.cb,a).why}</li>${d.ansShot&&d.ansShot.phys&&d.ansShot.phys.land?`<li>같은 겨냥을 물리 엔진(${HN[TIPH]} 3팁)으로 치면: 3쿠션 ${f1(r5(d.ansShot.phys.land.n))}</li>`:''}</ol>`}
   api.render();
  },
  drag:{
