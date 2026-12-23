@@ -4,8 +4,8 @@
 (()=>{
 const ID='fh-real',N=10,PASS=7,TOL=1.5;
 const{G,say,inv,el,PRI,aimPt,read,TIP}=FHU;
-// 종류: v = 세기(SPEEDS 번호), four = 4쿠션 라인 문제, ob = 빨간 공을 먼저 맞히는 문제(−1 뒤돌리기, 1 옆돌리기)
-const KIND=[{t:'빈쿠션',v:2},{t:'빈쿠션 4쿠션',v:2,four:true},{t:'옆돌리기',v:3,ob:1},{t:'뒤돌리기',v:1,ob:-1}];
+// 종류: v = 세기(SPEEDS 번호), sp = 세기(mm/s, 4쿠션에서 엔진의 길이 자료의 라인에 가장 가까운 값), four = 4쿠션 라인 문제, ob = 빨간 공을 먼저 맞히는 문제(−1 뒤돌리기, 1 옆돌리기)
+const KIND=[{t:'빈쿠션',v:2},{t:'빈쿠션 4쿠션',sp:3800,four:true},{t:'옆돌리기',v:3,ob:1},{t:'뒤돌리기',v:1,ob:-1}];
 // [종류, 수구x,y, 빨간 공x,y, 노란 공x,y, 정답(떨어뜨릴 날 또는 4쿠션 라인), 보기]
 const SET=[
 [0,662,1237,2298,1217,2268,1303,10,[5,10,25,30]],
@@ -28,21 +28,23 @@ const SET=[
 [0,192,1079,1412,1344,1502,1318,35,[20,25,35,40]],
 [0,1036,727,1177,1205,1203,1061,35,[15,20,35,45]],
 [0,803,949,1421,1341,1478,1265,35,[15,20,25,35]],
-[1,890,787,49,401,170,418,30,[20,30,40,50]],
-[1,974,785,253,250,163,217,30,[20,30,40,50]],
-[1,417,443,61,406,195,421,30,[20,30,40,50]],
-[1,1181,1020,35,530,208,481,30,[20,30,40,50]],
-[1,305,811,319,316,218,249,30,[20,30,40,50]],
-[1,475,1274,160,666,134,511,40,[20,30,40,50]],
-[1,360,1342,81,639,88,549,40,[20,30,40,50]],
-[1,581,1147,211,345,349,418,40,[20,30,40,50]],
-[1,560,1210,257,301,354,302,40,[20,30,40,50]],
-[1,1972,269,45,511,146,525,40,[20,30,40,50]],
-[1,614,1177,137,601,45,627,40,[20,30,40,50]],
-[1,1758,285,129,543,209,595,50,[20,30,40,50]],
-[1,175,1003,243,508,299,594,50,[20,30,40,50]],
-[1,741,711,174,723,83,710,50,[20,30,40,50]],
-[1,365,578,38,780,157,759,50,[20,30,40,50]],
+[1,796,1326,104,392,146,504,30,[20,30,40,50]],
+[1,1414,822,392,573,254,598,30,[20,30,40,50]],
+[1,1006,965,256,588,243,490,30,[20,30,40,50]],
+[1,335,1252,374,626,462,599,30,[20,30,40,50]],
+[1,122,634,385,583,330,679,30,[20,30,40,50]],
+[1,1089,1233,48,438,126,343,30,[20,30,40,50]],
+[1,770,1029,315,662,123,733,40,[20,30,40,50]],
+[1,353,1305,74,619,81,501,40,[20,30,40,50]],
+[1,1665,444,241,698,208,609,40,[20,30,40,50]],
+[1,601,1241,304,621,331,730,40,[20,30,40,50]],
+[1,745,1131,283,603,228,678,40,[20,30,40,50]],
+[1,493,650,176,822,232,744,50,[20,30,40,50]],
+[1,909,411,214,786,125,858,50,[20,30,40,50]],
+[1,1328,515,309,889,254,743,50,[20,30,40,50]],
+[1,1748,303,216,758,193,847,50,[20,30,40,50]],
+[1,72,1011,170,717,198,814,50,[20,30,40,50]],
+[1,652,810,383,919,310,747,50,[20,30,40,50]],
 [2,363,727,447,358,2263,1329,15,[5,10,15,35]],
 [2,409,877,560,295,2255,1303,15,[15,20,25,35]],
 [2,938,1345,1055,698,1682,1103,20,[5,20,30,35]],
@@ -61,9 +63,7 @@ const SET=[
 [2,851,1246,1591,262,1195,1275,40,[20,25,35,40]],
 [2,746,935,1254,262,1048,1206,40,[20,25,35,40]],
 [3,473,1330,1506,842,1494,1115,25,[25,35,40,45]],
-[3,516,829,1667,489,1596,1287,30,[15,30,35,40]],
 [3,409,1202,1386,886,1365,1093,30,[15,20,25,30]],
-[3,278,1009,1281,762,1464,1220,30,[15,20,25,30]],
 [3,647,971,1650,632,1495,1212,30,[10,30,35,45]],
 [3,827,937,1816,579,1475,1195,30,[10,15,20,30]],
 [3,375,1140,1409,792,1351,1134,30,[30,35,40,45]],
@@ -74,6 +74,7 @@ const SET=[
 [3,848,972,1570,818,1412,1264,35,[15,20,35,40]],
 [3,1034,1019,1337,982,1233,1163,35,[20,25,35,45]],
 ];
+const speed=q=>q.K.sp||SPEEDS[q.K.v];
 const pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},r1=n=>Math.round(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const unpack=(a,i)=>({i,k:a[0],K:KIND[a[0]],w:{x:a[1],y:a[2]},r:{x:a[3],y:a[4]},y:{x:a[5],y:a[6]},T:a[7],o:a[8]});
 const need=(q,s,c)=>q.K.four?FHR.aim4(s,c):s-c; // 출발 s에서 계산값(4쿠션은 라인) c로 치는 1쿠션수
@@ -81,7 +82,7 @@ const need=(q,s,c)=>q.K.four?FHR.aim4(s,c):s-c; // 출발 s에서 계산값(4쿠
 function solve(q,b,c){let lo=q.K.four?5:0,hi=85;const v=f=>{const r=read(b,f);return r?need(q,r.s,c)-f:NaN};if(!(v(lo)>=0&&v(hi)<=0))return null;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(v(m)>0)lo=m;else hi=m}return(lo+hi)/2}
 // 빨간 공을 맞은 뒤의 길: want(맞는 순간의 수구 자리) = 가야 할 1쿠션수. 두께(3/4보다 얇게)를 훑어 그 선으로 나가는 겨냥각을 찾는다
 function viaBall(q,want){const[sd,vn]=TIP(),o=q.r,p=q.w,a=Math.atan2(o.y-p.y,o.x-p.x),d=Math.hypot(o.x-p.x,o.y-p.y);
- const at=c=>{const ang=a+Math.asin(c*2*R/d),r=fast(p,ang,SPEEDS[q.K.v],sd,3-vn,[o],130,true,true);if(!r||r.first!==0||r.info.cushBefore||r.rails[0]!==0)return null;
+ const at=c=>{const ang=a+Math.asin(c*2*R/d),r=fast(p,ang,speed(q),sd,3-vn,[o],130,true,true);if(!r||r.first!==0||r.info.cushBefore||r.rails[0]!==0)return null;
   const g={x:r.info.ghost[0],y:r.info.ghost[1]};if((g.y-o.y)*q.K.ob<=0)return null;const f=want(g);if(f==null)return null;let hit=null,on=false;
   for(const[x,y]of r.path){if(!on){on=Math.hypot(x-g.x,y-g.y)<1;continue}if(y<R+1.5){hit=x;break}}if(hit==null)return null;
   const m=aimPt(f);return{e:hit-(g.x+(m.x-g.x)*(g.y-R)/(g.y-m.y)),ang,g,f}};
@@ -92,7 +93,7 @@ function line1(q,f){if(q.K.ob)return viaBall(q,()=>f);const a=aimPt(f);return{an
 function planC(q,c){const want=b=>solve(q,b,c);if(q.K.ob){const z=viaBall(q,want);return z&&{f:z.f,s:read(z.g,z.f).s,g:z.g,ang:z.ang}}
  const f=want(q.w);return f==null?null:{f,s:read(q.w,f).s,g:q.w,ang:line1(q,f).ang}}
 const toC=(q,T)=>q.K.four?T:FHR.calc(T),plan=(q,T)=>planC(q,toC(q,T)); // T(떨어뜨릴 날)로 보내는 시스템 정답
-const hitAll=(q,ang,f)=>{const[sd,vn]=TIP(FHR.tips(f));return full({w:q.w,r:q.r,y:q.y},'w',ang,SPEEDS[q.K.v],sd,3-vn,130)};
+const hitAll=(q,ang,f)=>{const[sd,vn]=TIP(FHR.tips(f));return full({w:q.w,r:q.r,y:q.y},'w',ang,speed(q),sd,3-vn,130)};
 const score=r=>r.ok&&r.second;
 // 화면에 적는 숫자: 출발은 1, 보정은 0.5 단위로 반올림해 식이 딱 맞게
 const show=(q,s,C)=>{const S=r1(s),c=q.K.four?r1(FHR.fix4(S)*2)/2:0;return{S,c,F:S-C+c}};
@@ -195,6 +196,6 @@ registerSystem({
   else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
   const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
   ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]))},
- _t:{SET,KIND,unpack,plan,line1,hitAll,score,deal,planC}
+ _t:{speed,SET,KIND,unpack,plan,line1,hitAll,score,deal,planC}
 });
 })();

@@ -1,20 +1,18 @@
 // ===== 파이브 앤 하프 배우기 · 3단계: 계산값과 떨어지는 날 =====
-// 당점은 2시 반 3팁 하나로 두고, 계산값(출발 − 1쿠션)과 실제로 떨어지는 날의 차이(FHR.land, 자료)를 익힌다. 공의 길은 물리 엔진(테이블 보통, 중간 세기).
+// 당점은 2시 반 3팁 하나로 두고, 계산값(출발 − 1쿠션)과 실제로 떨어지는 날의 차이(FHR.land, 자료)를 익힌다. 길은 물리 엔진의 모양을 자료의 날에 맞춘 것(FHU.sysPath).
 (()=>{
 const ID='fh-tip',N=10,PASS=8,SS=[40,50,60,70],CS=[10,20,30,35,40,45],COLS=['#ffb347','#ffffff','#7dffa8','#ff9de0'];
-const{G,inv,el,PRI,aimPt,read,side,ballOn,TIP,tipName}=FHU;
+const{G,inv,el,PRI,read,side,ballOn,TIP,tipName}=FHU;
 const r1=n=>Math.round(n),pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const V=SPEEDS[2],A0=130,ro=n=>n%10===0||[1,3,6,7,8].includes(n%10)?'으로':'로';
+const ro=n=>n%10===0||[1,3,6,7,8].includes(n%10)?'으로':'로';
 const place=(s,f)=>ballOn(s,f,.16)||ballOn(s,f,.25)||ballOn(s,f,.35);
 // 출발 s에서 1쿠션 f로 n팁을 주고 친 길을 3쿠션까지 (n: 떨어진 날). 1·2·3쿠션 순서로 못 가면 null
-function shoot(s,f,tips=FHR.tips(f)){const b=f>=0&&place(s,f);if(!b)return null;const a=aimPt(f),[sd,vn]=TIP(tips),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,sd,3-vn,[],A0,true,true),e=1.5;
- if(!r||!r.path||r.rails.slice(0,3).join('')!=='012')return null;
- for(let i=1;i<r.path.length;i++){const[x,y]=r.path[i];if(y>H-R-e&&x<W-R-e*4)return{b,s,f,path:r.path.slice(0,i+1),n:FHR.third((W-x)/D),x}}return null}
+function shoot(s,f,tips=FHR.tips(f)){const b=f>=0&&place(s,f),r=b&&FHU.sysPath(b,s,f,tips);return r?{...r,path:r.path.slice(0,r.low)}:null}
 const opts=(ans,more)=>{const o=[ans];for(const v of more)if(o.length<4&&v>=0&&!o.includes(v))o.push(v);return o.sort((a,b)=>a-b)};
-// 문제: 떨어지는 날 3, 계산값 3, 1쿠션 3, 코너의 팁 수 1. 물리 엔진의 길이 자료와 가까운 자리만 낸다
+// 문제: 떨어지는 날 3, 계산값 3, 1쿠션 3, 코너의 팁 수 1.
 function item(kind,v){for(let i=0;i<40;i++){const s=kind==='tips'?v:rnd(40,62),c=kind==='land'||kind==='tips'?v:FHR.calc(v),n=kind==='land'||kind==='tips'?r1(FHR.land(v)):v,f=s-c;
-  if(kind!=='tips'&&f<4)continue;const ok=shoot(s,f);if(!ok||Math.abs(ok.n-n)>2.2)continue;const q={kind,s,c,n,f,ok};
+  if(kind!=='tips'&&f<4)continue;const ok=shoot(s,f);if(!ok)continue;const q={kind,s,c,n,f,ok};
   if(kind==='land')return{...q,ans:n,o:opts(n,[c,2*c-n,n+4,n-4,n+8])};
   if(kind==='calc')return{...q,ans:c,o:opts(c,[n,2*n-c,c-4,c+4,c+8])};
   if(kind==='first')return{...q,ans:f,o:opts(f,[s-n,s-2*n+c,f+5,f-5,f+10,f+15,f+8])};
@@ -55,14 +53,14 @@ registerSystem({
     <ul style="margin:8px 0 0"><li>계산은 포인트 숫자로 하고, 떨어지는 자리는 그 포인트 바로 앞의 날에서 봅니다.</li><li>35가 기준입니다. 35보다 작으면 길게, 크면 짧게 떨어집니다.</li><li>이 차이는 출발이 바뀌어도 거의 같습니다.</li><li>날 20에 맞추려면 17, 날 10은 6, 날 40은 45로 계산합니다.</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}
-   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">기준은 야매당구쫑프로의 「쫑프로식 파이브앤하프시스템 통합본」입니다. 영상의 당점은 2팁 반이고, 앱에서는 3팁으로 통일했습니다. 공의 길은 물리 엔진으로 계산한 값이라(테이블 보통, 중간 세기) 기준과 1에서 2쯤 다를 수 있습니다. 치시는 당구대가 길면 당점을 조금 안쪽으로, 짧으면 바깥쪽으로 옮겨 맞춥니다.</p></div>`;
+   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">기준은 야매당구쫑프로의 「쫑프로식 파이브앤하프시스템 통합본」입니다. 영상의 당점은 2팁 반이고, 앱에서는 3팁으로 통일했습니다. 공의 길은 이 기준의 날에 맞춰 그렸고, 휘는 모양만 물리 엔진을 따랐습니다. 치시는 당구대가 길면 당점을 조금 안쪽으로, 짧으면 바깥쪽으로 옮겨 맞춥니다.</p></div>`;
   drawTipBall(el('fhTip'),COL.w,...TIP())},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;
   this.api.setHead('파이브 앤 하프 <b>3단계</b>','당점은 하나, 떨어지는 날을 외웁니다.');
   const seg=(at,vs,now,pre)=>`<div class="seg" role="group" aria-label="${pre}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}" style="padding-left:2px;padding-right:2px">${v}</button>`).join('')}</div>`;
   if(!z){const f=d.s-d.c,p=this.L[d.s],n=r1(FHR.land(d.c)),got=SS.filter(s=>this.seen[s]&&this.L[s]);
    box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 14px;font-size:14px;font-weight:700">${[['c-gold','출발',seg('s',SS.filter(s=>s>=d.c),d.s,'출발수')],['','계산값',seg('c',CS,d.c,'계산값')]].map(([c,t,h])=>`<div style="display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center"><span class="${c}">${t}</span>${h}</div>`).join('')}</div>
-    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>출발 ${d.s} − 1쿠션 ${f} = 계산값 ${d.c}, <span class="c-cyan">날 ${n}</span></b>${tipName(FHR.tips(f))}. ${got.length>1?`출발 ${got.join(', ')}에서 쳐도 모두 날 ${n} 가까이 떨어집니다.`:this.seen[d.s]&&p?`이 공은 날 ${r1(p.n)}에 떨어졌습니다.`:way(d.c)}</div>
+    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>출발 ${d.s} − 1쿠션 ${f} = 계산값 ${d.c}, <span class="c-cyan">날 ${n}</span></b>${tipName(FHR.tips(f))}. ${got.length>1?`출발 ${got.join(', ')}에서 쳐도 모두 날 ${n}에 떨어집니다.`:this.seen[d.s]&&p?`이 공은 날 ${r1(p.n)}에 떨어졌습니다.`:way(d.c)}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><button class="sbtn" data-go="hit" ${p?'':'disabled'}>치기</button><button class="sbtn" data-go="all">모든 출발 비교</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
    box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${z.list.length}문제 중 ${z.ok}개</b>${ok?'3단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>

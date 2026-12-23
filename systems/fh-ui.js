@@ -14,7 +14,7 @@ const G={
   tip:'50까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'},
  t:{name:'3쿠션수',set:'t',where:'아래 장쿠션',from:'오른쪽 아래 코너',base:0,col:'#8be9ff',edge:'b',frame:false,num:FHR.third,ps:[1,2,3,4,4.5,5],at:p=>({x:W-p*D,y:H}),
   tip:'40까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'},
- l:{name:'4쿠션 라인',where:'왼쪽 단쿠션',col:'#e3b8ff',edge:'l',frame:false,ps:[1,5/3,2],num:p=>+Object.keys(FHR.line4).find(n=>Math.abs(FHR.line4[n]-p)<.01),at:p=>({x:0,y:p*D})}};
+ l:{name:'4쿠션 라인',where:'왼쪽 단쿠션',col:'#e3b8ff',edge:'l',frame:false,ps:Object.values(FHR.line4).filter(p=>p>0),num:p=>+Object.keys(FHR.line4).find(n=>Math.abs(FHR.line4[n]-p)<.01),at:p=>({x:0,y:p*D})}};
 // 숫자 → 칸 수 (FHR의 반대 방향)
 const inv={first:f=>f<=50?f/10:5+(f-50)/20,third:t=>t<=40?t/10:4+(t-40)/20,start:s=>s<=50?{g:'sl',p:(50-s)/5}:{g:'ss',p:s<=70?(s-50)/10:2+(s-70)/20}};
 // 출발수와 1쿠션수는 날에서 DF 바깥인 프레임 포인트 줄에서 읽는다
@@ -29,6 +29,18 @@ const ballOn=(s,f,u)=>{const q=startPt(s),a=aimPt(f),b={x:q.x+(a.x-q.x)*u,y:q.y+
 const side=s=>say(s>50?'왼쪽 단쿠션':'아래 장쿠션'); // 출발수를 읽는 쿠션
 // 당점은 언제나 2시 반. n = 팁 수, 돌려주는 값 = 좌우·상하 팁 수
 const TIP=(n=3)=>[n*Math.sin(2.5/6*Math.PI),n*Math.cos(2.5/6*Math.PI)],tipName=n=>`2시 반 ${n===2.5?'2팁 반':n+'팁'}`;
+// 수구 b에서 출발 s, 1쿠션 f로 친 길. 모양(휘는 정도, 2쿠션)은 물리 엔진이고, 3쿠션과 4쿠션에 닿는 자리는 자료 값(FHR.land, FHR.spot4)에 맞춘다.
+// 엔진만으로는 4쿠션이 자료보다 최대 0.8칸 길게 나와 라인과 어긋나기 때문. n: 떨어진 날, p: 4쿠션 자리(칸), low: 3쿠션까지의 점 수
+const engine=(b,f,tips)=>{const a=aimPt(f),[sd,vn]=TIP(tips),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),SPEEDS[2],sd,3-vn,[],130,true,true),e=1.5;
+ if(!r||!r.path||r.rails.slice(0,3).join('')!=='012')return null;const P=r.path,at=(from,ok)=>{for(let i=from;i<P.length;i++)if(ok(P[i][0],P[i][1]))return i;return-1};
+ const i2=at(1,x=>x>W-R-e),i3=i2<0?-1:at(i2+1,(x,y)=>y>H-R-e),i4=i3<0?-1:at(i3+1,(x,y)=>x<R+e||y<R+e);return i3<0?null:{P,i2,i3,i4,n:FHR.third((W-P[i3][0])/D)}};
+function sysPath(b,s,f,tips=FHR.tips(f)){const E=engine(b,f,tips);if(!E)return null;const{P,i2,i3,i4}=E;let n=FHR.land(s-f);
+ if(tips!==FHR.tips(f)){const o=engine(b,f,FHR.tips(f));if(o)n+=E.n-o.n} // 팁 수를 달리 친 만큼은 엔진의 차이로
+ const keep=v=>Math.max(R,v),low=[W-inv.third(n)*D,P[i3][1]],p=i4<0?null:FHR.spot4(FHR.lineOf(s,f)),end=p==null?null:p>=0?[R,keep(p*D)]:[keep(-p*D),R];
+ const leg=(i,j,d0,d1)=>{const l=[0];for(let k=i+1;k<=j;k++)l.push(l[k-i-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));const T=l[j-i]||1;
+  return P.slice(i,j+1).map(([x,y],k)=>{const t=l[k]/T;return[x+d0[0]*(1-t)+d1[0]*t,y+d0[1]*(1-t)+d1[1]*t]})};
+ const d3=[low[0]-P[i3][0],0],path=[...P.slice(0,i2),...leg(i2,i3,[0,0],d3)],cut=path.length;
+ if(end)path.push(...leg(i3,i4,d3,[end[0]-P[i4][0],end[1]-P[i4][1]]).slice(1));return{b,s,f,n,p,path,low:cut}}
 const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','계산값과 떨어지는 날'],['fh-four','4쿠션 라인과 보정'],['fh-real','실전 배치']];
 const go=id=>{const s=el('sysSel');s.value=id;s.dispatchEvent(new Event('change'))};
 const steps=now=>`<div class="box"><h3>배우는 순서</h3><ol>${STEPS.map(([id,t])=>`<li>${id===now?`<b>${t}</b>`:id?`<button class="sbtn" style="min-height:34px;padding:2px 10px" onclick="FHU.go('${id}')">${t}</button>`:`${t} (준비 중)`}${id&&(st.sd[id]||{}).passed?' ✓':''}</li>`).join('')}</ol></div>`;
@@ -44,8 +56,8 @@ function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAl
  const pill=(q,t,bg,fg,big)=>{const f=big?fs*1.2:fs;g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,s=spot(q,(G[q.g].edge==='l')!==!!geo.rot?w/2:hh/2);
   g.save();g.translate(s.x,s.y);if(geo.rot)g.rotate(-Math.PI/2);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()};
  const nose=q=>{const c=G[q.g];if(c.frame)return;const a=c.at(q.p);g.strokeStyle=c.col;g.lineWidth=2.5;g.beginPath();if(c.edge==='l'){g.moveTo(X(a.x)-2,Y(a.y));g.lineTo(X(a.x)+fs*.45,Y(a.y))}else{g.moveTo(X(a.x),Y(a.y)-fs*.45);g.lineTo(X(a.x),Y(a.y)+2)}g.stroke()};
- const board=gs=>{for(const n of gs)for(const p of[0,...G[n].ps])nose({g:n,p}); // 날 표시를 먼저 그려 틀 숫자를 가리지 않게
-  for(const n of gs)for(const p of[0,...G[n].ps])if(!(n==='ss'&&p===0&&gs.includes('sl')))pill({g:n,p},String(G[n].num(p)),'rgba(12,16,24,.86)',G[n].col)};
+ const board=(gs,skip)=>{for(const n of gs)for(const p of[0,...G[n].ps])nose({g:n,p}); // 날 표시를 먼저 그려 틀 숫자를 가리지 않게
+  for(const n of gs)for(const p of[0,...G[n].ps])if(G[n].num(p)!==skip&&!(n==='ss'&&p===0&&gs.includes('sl')))pill({g:n,p},String(G[n].num(p)),'rgba(12,16,24,.86)',G[n].col)};
  const line=(P,col,w,dash)=>{g.save();g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';if(dash)g.setLineDash(dash);g.beginPath();P.forEach((a,i)=>i?g.lineTo(X(a.x),Y(a.y)):g.moveTo(X(a.x),Y(a.y)));g.stroke();g.restore()};
  // 출발수를 읽는 쪽: 왼쪽 아래 코너(50)에서 장쿠션과 단쿠션으로 이어지는 노란 띠, 선이 시작되는 자리에는 「출발」과 진행 방향
  const startBand=mark=>{const o=h.fr*.5,x0=X(0)-o,y0=Y(H)+o;g.save();g.strokeStyle='rgba(255,216,77,.62)';g.lineWidth=h.fr*.5;g.lineCap='round';g.lineJoin='round';
@@ -59,4 +71,4 @@ function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAl
   g.save();g.translate(lx,ly);if(geo.rot)g.rotate(-Math.PI/2);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;
   g.fillStyle=G.sl.col;g.beginPath();g.roundRect?g.roundRect(-w/2,-fs*.75,w,fs*1.5,fs*.4):g.rect(-w/2,-fs*.75,w,fs*1.5);g.fill();g.fillStyle='#15171a';g.fillText('출발',0,fs*.04);g.restore()};
  return{fs,pill,nose,board,line,startBand,startTag}}
-return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName}})();
+return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,sysPath}})();
