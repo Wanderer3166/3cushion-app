@@ -3,7 +3,7 @@
 // 배치는 시스템대로 치면 득점하는 것만 미리 골라 두었다(만들기·검사: /mnt/project-files/five-and-half/makereal.js).
 (()=>{
 const ID='fh-real',N=10,PASS=7,TOL=1.5;
-const{G,say,inv,el,PRI,aimPt,read,TIP}=FHU;
+const{G,say,inv,el,PRI,aimPt,read,TIP,firstNum,startNum,onFirst,onStart,aimFrom,grab}=FHU;
 // 종류: v = 세기(SPEEDS 번호), sp = 세기(mm/s, 4쿠션에서 엔진의 길이 자료의 라인에 가장 가까운 값), four = 4쿠션 라인 문제, ob = 빨간 공을 먼저 맞히는 문제(−1 뒤돌리기, 1 옆돌리기)
 const KIND=[{t:'빈쿠션',v:2},{t:'빈쿠션 4쿠션',sp:3800,four:true},{t:'옆돌리기',v:3,ob:1},{t:'뒤돌리기',v:1,ob:-1}];
 // [종류, 수구x,y, 빨간 공x,y, 노란 공x,y, 정답(떨어뜨릴 날 또는 4쿠션 라인), 보기]
@@ -110,7 +110,7 @@ registerSystem({
   strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.kind){d.k=+a.kind;this.stop();this.demo(d.k);api.save();this.show()}
-   else if(a.t)this.setT(+a.t);else if(a.df)this.move(+a.df);else if(a.c)this.setC(+a.c);
+   else if(a.t)this.setT(+a.t);else if(a.c)this.setC(+a.c);
    else if(a.go==='fresh'){this.stop();this.demo(d.k||0);this.show()}
    else if(a.go==='demo'){const q=this.ex;this.roll(q,q.A.ang,q.A.f,()=>{this.shown=true;this.show()});this.show()}
    else if(a.go==='quiz'){this.stop();this.q={list:deal(d.miss),i:0,ok:0,end:false,err:{read:0,calc:0,line:0}};this.begin();this.show()}
@@ -134,14 +134,16 @@ registerSystem({
  setC(c){const z=this.q,q=this.cur();if(!z||(z.step!=='calc'&&!q.K.four))return;z.c=c;z.step='line';z.my=planC(q,c);z.note=z.my?'':NOLINE;const f=(z.my||q.A).f;
   z.f=null;for(const v of shuf([14,-14]).concat(shuf([10,-10]),[7,-7,4,-4,0]))if(f+v>=2&&f+v<=80){const L=line1(q,Math.round((f+v)*2)/2);if(L){z.f=L.f;z.L=L;break}}this.show()},
  setF(f){const z=this.q,q=this.cur();f=clamp(Math.round(f*2)/2,0,80);const L=line1(q,f);z.note=L?(z.my?'':NOLINE):'빨간 공을 맞고 그 선으로는 나갈 수 없습니다.';if(L){z.f=f;z.L=L}},
- move(v){const z=this.q;if(!z||z.step!=='line')return;this.setF(z.f+v);this.show()},
+ // 출발을 옮기면 그 자리에서 수구(적구 먼저면 맞는 자리)를 지나는 선으로 바꾼다
+ setS(s){const z=this.q,q=this.cur(),f=q.K.ob?null:aimFrom(q.w,s),L=q.K.ob?viaBall(q,g=>aimFrom(g,s)):f!=null&&f<=80?line1(q,f):null;if(L&&L.f<=80){z.f=L.f;z.L=L;z.note=z.my?'':NOLINE}else z.note=q.K.ob?'빨간 공을 맞고 그 선으로는 나갈 수 없습니다.':'그 출발에서는 이 수구를 지나 1쿠션으로 갈 수 없습니다.'},
+ pull(p){const o=this.hold;if(o.k==='s')this.setS(clamp(startNum(p)+o.off,15,90));else this.setF(firstNum(p)+o.off);this.show()},
  shoot(){const z=this.q;if(!z||z.step!=='line')return;const q=this.cur();z.step='roll';z.note='';
   z.part={read:z.T===q.T,calc:q.K.four||z.c===FHR.calc(z.T),line:!z.my||Math.abs(z.f-z.my.f)<=TOL} /* 고른 값으로 가는 선이 없으면 선은 따지지 않는다 */;
   this.roll(q,z.L.ang,z.f,r=>{z.res={ok:score(r)};z.step='done';const d=this.d;if(z.res.ok){z.ok++;d.miss=d.miss.filter(i=>i!==q.i)}else if(!d.miss.includes(q.i))d.miss.push(q.i);
    for(const[p]of PART)if(!z.part[p]){z.err[p]++;d.err[p]++}this.api.save();this.show()});this.show()},
  next(){const z=this.q,d=this.d;if(!z||z.step!=='done')return;this.stop();if(z.i+1>=z.list.length){z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}else{z.i++;this.begin()}this.show()},
- tap(p){const z=this.q;if(!z||z.end||z.step!=='line'||p.y>D*1.1)return false;this.setF(FHR.first(clamp((W-p.x)/D,0,8)));this.show();return true},
- drag:{get(){return null},set(p){const s=curSys(),z=s.q;if(!z||z.step!=='line')return;s.setF(FHR.first(clamp((W-p.x)/D,0,8)));s.show()},done(){curSys().show()}},
+ tap(p){const z=this.q;if(!z||z.end||z.step!=='line')return false;const m=read(z.L.g,z.f);if(onStart(p))this.hold=grab('s',m&&m.s,startNum(p));else if(onFirst(p))this.hold=grab('f',z.f,firstNum(p));else return false;this.pull(p);return true},
+ drag:{get(){return null},set(p){const s=curSys(),z=s.q;if(!z||z.step!=='line')return;s.pull(p)},done(){curSys().show()}},
  guide(){this.rot=!!geo.rot;this.body.innerHTML=`
    <div class="box"><h3>실전에서 푸는 순서</h3><ol>
     <li><b class="c-cyan">읽기</b>: 두 번째로 맞힐 공을 보고, 3쿠션 어느 날(또는 4쿠션 몇 라인)에 떨어뜨릴지 정합니다.</li>
@@ -170,10 +172,9 @@ registerSystem({
     <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin:8px 0">${q.o.map(v=>`<button class="sbtn" data-t="${v}" style="font-size:18px;font-weight:700;min-height:48px">${v}</button>`).join('')}</div>${quit}`;
   else if(z.step==='calc')box.innerHTML=top(`날 ${z.T}에 떨어지는 계산값은?`,'출발수에서 1쿠션수를 뺀 값입니다')+`
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0">${opts(z.T).map(v=>`<button class="sbtn" data-c="${v}" style="font-size:18px;font-weight:700;min-height:48px">${v}</button>`).join('')}</div>${quit}`;
-  else if(z.step==='line'){const[L,Rr]=geo.rot?['▲','▼']:['◀','▶'];
-   box.innerHTML=top(q.K.four?`4쿠션 ${z.T} 라인으로 가는 선을 맞추세요`:`계산값 ${z.c}이 나오는 선을 맞추세요`,z.note||(q.K.four?'출발에 따른 보정까지 넣습니다':'출발수에서 1쿠션수를 뺀 값입니다'))+`
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0">${[[5,L+' 5'],[1,L+' 1'],[-1,'1 '+Rr],[-5,'5 '+Rr]].map(([v,t])=>`<button class="sbtn" data-df="${v}" aria-label="1쿠션수 ${v>0?'+':'−'}${Math.abs(v)}">${t}</button>`).join('')}</div>
-    <div class="g2" style="margin-top:0">${quit}<button class="sbtn" data-go="line" ${PRI}>이 선으로 치기</button></div>`}
+  else if(z.step==='line'){
+   box.innerHTML=top(q.K.four?`4쿠션 ${z.T} 라인으로 가는 선을 맞추세요`:`계산값 ${z.c}이 나오는 선을 맞추세요`,z.note||(q.K.four?'출발에 따른 보정까지 넣습니다.':'출발수에서 1쿠션수를 뺀 값입니다.')+' 출발이나 1쿠션의 세모를 끌어 옮깁니다.')+`
+    <div class="g2" style="margin-top:8px">${quit}<button class="sbtn" data-go="line" ${PRI}>이 선으로 치기</button></div>`}
   else if(z.step==='roll')box.innerHTML=top('공이 구르는 중입니다','2시 반 3팁')+`<div style="margin-top:8px">${quit}</div>`;
   else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,!z.my?'고른 값으로 가는 선이 없는 배치':P.read&&P.calc?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
    box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
@@ -182,18 +183,17 @@ registerSystem({
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;
+  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;
   const goal=(T,bg,fg)=>{const c=q.K.four?G.l:G.t,t=q.K.four?{g:'l',p:FHR.line4[T],out:true}:{g:'t',p:inv.third(T),out:true},a=c.at(t.p);g.strokeStyle=c.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(t);pill(t,String(T),bg||c.col,fg||'#15171a',true)};
   const num=(s,f,bg,fg)=>{const v=show(q,s,toC(q,q.T));pill(inv.start(s),String(v.S),bg||G.sl.col,fg||'#15171a',true);pill({g:'f',p:inv.first(f)},String(v.F),bg||G.f.col,fg||'#15171a',true)};
   const aimLine=(L,f,col)=>{const m=read(L.g,f);if(!m)return null;line([m.q,L.g],'rgba(255,255,255,.4)',1.6,[6,6]);line([L.g,m.a],col,2.6);if(q.K.ob){line([q.w,L.g],col,2.6);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.arc(X(L.g.x),Y(L.g.y),R*k,0,7);g.stroke()}startTag(m,L.g,[q.w,q.r,q.y]);return m};
-  const handle=(f,col)=>{const x=X(W-inv.first(f)*D),y=Y(0);g.fillStyle=col;g.beginPath();g.moveTo(x,y+1);g.lineTo(x-8,y+15);g.lineTo(x+8,y+15);g.fill()};
   const way=(r,to,col)=>line(r.frames.slice(0,to+1).map(f=>({x:f[0][0],y:f[0][1]})),col,2.4);
   this.avoid=q.K.four?Object.values(FHR.line4).map(p=>({x:X(0)+20,y:Y(p*D)})):[];
   startBand(true);if(!pl&&this.trail)way(this.trail.r,this.trail.i,'rgba(255,255,255,.4)');
   if(pl)way(pl.r,pl.i,'rgba(255,255,255,.75)');
   else if(!z){aimLine(A,A.f,'#fff');num(A.s,A.f);goal(q.T)}
   else if(z.step==='calc')goal(z.T);
-  else if(z.step==='line'){aimLine(z.L,z.f,'#fff');handle(z.f,G.f.col);goal(z.T)}
+  else if(z.step==='line'){const m=aimLine(z.L,z.f,'#fff');grip({g:'f',p:inv.first(z.f)});if(m)grip(inv.start(m.s));goal(z.T)}
   else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
   const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
   ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]));
