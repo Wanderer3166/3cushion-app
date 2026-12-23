@@ -27,7 +27,10 @@ function read(b,f){const a=aimPt(f),dx=b.x-a.x,dy=b.y-a.y;if(dy<=0)return null;l
 // 출발 s에서 1쿠션 f로 가는 선 위의 수구 (u = 출발 쪽에서 간 비율). 당구대 안이 아니면 null
 const ballOn=(s,f,u)=>{const q=startPt(s),a=aimPt(f),b={x:q.x+(a.x-q.x)*u,y:q.y+(a.y-q.y)*u};return b.x>R+6&&b.x<W-R-6&&b.y>R+6&&b.y<H-R-6?b:null};
 const side=s=>say(s>50?'왼쪽 단쿠션':'아래 장쿠션'); // 출발수를 읽는 쿠션
-const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','당점으로 날 맞추기'],['fh-four','4쿠션 라인과 보정'],[null,'실전 배치']];
+// 당점 (모두 3팁). off = 좌우·상하 팁 수
+const TIPS=[{h:1.5,k:'1:30',t:'1시 반',col:'#ffb347'},{h:2.5,k:'2:30',t:'2시 반',col:'#ffffff'},{h:3,k:'3:00',t:'3시',col:'#7dffa8'}];
+const by=k=>TIPS.find(t=>t.k===k),off=t=>[3*Math.sin(t.h/6*Math.PI),3*Math.cos(t.h/6*Math.PI)];
+const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','당점으로 날 맞추기'],['fh-four','4쿠션 라인과 보정'],['fh-real','실전 배치']];
 const go=id=>{const s=el('sysSel');s.value=id;s.dispatchEvent(new Event('change'))};
 const steps=now=>`<div class="box"><h3>배우는 순서</h3><ol>${STEPS.map(([id,t])=>`<li>${id===now?`<b>${t}</b>`:id?`<button class="sbtn" style="min-height:34px;padding:2px 10px" onclick="FHU.go('${id}')">${t}</button>`:`${t} (준비 중)`}${id&&(st.sd[id]||{}).passed?' ✓':''}</li>`).join('')}</ol></div>`;
 const PRI='style="background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;width:100%"';
@@ -35,9 +38,10 @@ const noTip=()=>{document.querySelector('.box.tipw').style.display='none'}; // �
 // h = draw(g,h)에서 받은 것
 function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAlign='center';g.textBaseline='middle';
  // 틀에서 읽는 숫자는 틀 위에, 날에서 읽는 숫자는 쿠션 날 안쪽에
- const spot=(q,ext)=>{const c=G[q.g],a=c.at(q.p),fo=Math.min(fr*.5,fr-ext-2),o=c.frame?-fo:Math.max(ext+6,3*ext+6-fr);let x=X(a.x),y=Y(a.y);
+ // (out: 날에서 읽는 숫자도 공을 가리지 않게 틀 위에)
+ const spot=(q,ext)=>{const c=G[q.g],a=c.at(q.p),fo=Math.min(fr*.5,fr-ext-2),o=c.frame||q.out?-fo:Math.max(ext+6,3*ext+6-fr);let x=X(a.x),y=Y(a.y);
   if(c.edge==='b')y-=o;else if(c.edge==='t')y+=o;else x+=o;
-  if(q.p===0&&c.edge==='b'&&c.frame)x-=fr*.5;if(q.p===0&&!c.frame){if(c.edge==='b')x-=fs*.8;else y+=fs*.9}return{x,y}};
+  if(q.p===0&&c.edge==='b'&&c.frame)x-=fr*.5;if(q.p===0&&!c.frame&&!q.out){if(c.edge==='b')x-=fs*.8;else y+=fs*.9}return{x,y}};
  const pill=(q,t,bg,fg,big)=>{const f=big?fs*1.2:fs;g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,s=spot(q,(G[q.g].edge==='l')!==!!geo.rot?w/2:hh/2);
   g.save();g.translate(s.x,s.y);if(geo.rot)g.rotate(-Math.PI/2);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()};
  const nose=q=>{const c=G[q.g];if(c.frame)return;const a=c.at(q.p);g.strokeStyle=c.col;g.lineWidth=2.5;g.beginPath();if(c.edge==='l'){g.moveTo(X(a.x)-2,Y(a.y));g.lineTo(X(a.x)+fs*.45,Y(a.y))}else{g.moveTo(X(a.x),Y(a.y)-fs*.45);g.lineTo(X(a.x),Y(a.y)+2)}g.stroke()};
@@ -47,13 +51,13 @@ function paint(g,h){const{X,Y,fr}=h,fs=Math.max(12,Math.min(17,fr*.62));g.textAl
  // 출발수를 읽는 쪽: 왼쪽 아래 코너(50)에서 장쿠션과 단쿠션으로 이어지는 노란 띠, 선이 시작되는 자리에는 「출발」과 진행 방향
  const startBand=mark=>{const o=h.fr*.5,x0=X(0)-o,y0=Y(H)+o;g.save();g.strokeStyle='rgba(255,216,77,.62)';g.lineWidth=h.fr*.5;g.lineCap='round';g.lineJoin='round';
   g.beginPath();g.moveTo(x0,Y(H-3*D));g.lineTo(x0,y0);g.lineTo(X(7*D),y0);g.stroke();g.restore();if(mark)pill({g:'sl',p:0},'50','rgba(12,16,24,.86)',G.sl.col)};
- const startTag=(r,ball)=>{const x0=X(r.q.x),y0=Y(r.q.y),x1=X(r.a.x),y1=Y(r.a.y),L=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/L,uy=(y1-y0)/L,s=fs*.75;
+ const startTag=(r,ball,more=[])=>{const x0=X(r.q.x),y0=Y(r.q.y),x1=X(r.a.x),y1=Y(r.a.y),L=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/L,uy=(y1-y0)/L,s=fs*.75;
   const bd=Math.hypot(X(ball.x)-x0,Y(ball.y)-y0),m=bd>h.fr+fs*5?(bd+h.fr)*.55:bd+fs*2.4,ax=x0+ux*m,ay=y0+uy*m; // 화살촉은 공과 겹치지 않게
   g.fillStyle=G.sl.col;g.beginPath();g.moveTo(ax+ux*s,ay+uy*s);g.lineTo(ax-ux*s-uy*s*.8,ay-uy*s+ux*s*.8);g.lineTo(ax-ux*s+uy*s*.8,ay-uy*s-ux*s*.8);g.fill();
   // 글자는 선의 오른쪽(1쿠션을 볼 때)에 붙인다
-  const e=h.fr+fs*2.2,at=o=>[x0+ux*e-uy*o,Math.min(y0+uy*e+ux*o,Y(H)-fs*(geo.rot?1.7:.9))],hit=([x,y])=>Math.hypot(x-X(ball.x),y-Y(ball.y))<fs*2.4;
+  const e=h.fr+fs*2.2,at=o=>[x0+ux*e-uy*o,Math.min(y0+uy*e+ux*o,Y(H)-fs*(geo.rot?1.7:.9))],hit=([x,y])=>[ball,...more].some(b=>Math.hypot(x-X(b.x),y-Y(b.y))<fs*2.4);
   let l=at(fs*2.3);if(hit(l))l=at(-fs*2.3);const[lx,ly]=l; // 공을 가리면 선의 반대쪽
   g.save();g.translate(lx,ly);if(geo.rot)g.rotate(-Math.PI/2);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;
   g.fillStyle=G.sl.col;g.beginPath();g.roundRect?g.roundRect(-w/2,-fs*.75,w,fs*1.5,fs*.4):g.rect(-w/2,-fs*.75,w,fs*1.5);g.fill();g.fillStyle='#15171a';g.fillText('출발',0,fs*.04);g.restore()};
  return{fs,pill,nose,board,line,startBand,startTag}}
-return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn}})();
+return{G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIPS,by,off}})();

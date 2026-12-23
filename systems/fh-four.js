@@ -42,6 +42,7 @@ registerSystem({
    else if(a.a)this.answer(+a.a);
    else if(a.go==='quiz'){this.stop();this.q={list:deal(),i:0,ok:0,res:null,wrong:[],end:false};this.show()}
    else if(a.go==='learn'){this.stop();this.q=null;this.show()}
+   else if(a.go==='step5')FHU.go('fh-real');
    else if(a.go==='next')this.next()};
   this.show()},
  stop(){this.run++;this.api.stopAnim()},
@@ -71,9 +72,9 @@ registerSystem({
     <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>${eq(s,L)}</b>${t?(s===50?'이 길이 기준입니다.':`${l==='ok'?(same?'이 겨냥은':'보정하면'):'보정하지 않으면'} ${gap(t,C.ref)}.`):s===50?'출발 50의 길이 기준입니다.':same?'1쿠션이 코너(0)라서 보정하지 않습니다.':'보정이 있을 때와 없을 때를 쳐서 비교해 보세요.'}</div>
     <div style="display:grid;grid-template-columns:repeat(${same?2:3},minmax(0,1fr));gap:6px">${same?`<button class="sbtn" data-k="ok">1쿠션 ${aim(s,L)} 치기</button>`:`<button class="sbtn" data-k="no" style="border-bottom:4px solid #ffb347">보정 없이 ${raw(s,L)}</button><button class="sbtn" data-k="ok" style="border-bottom:4px solid #5fe08a">보정해서 ${aim(s,L)}</button>`}<button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
-   box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'4단계를 통과했습니다. 5단계는 준비 중입니다.':`${PASS}개부터 통과입니다.`}</div>
+   box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'4단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
     ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.kind==='line'?WHY(q):q.kind==='fix'?`출발 ${q.s}의 보정은 ${sg(q.ans)}`:eq(q.s,q.L)}</li>`).join('')}</ul>`:''}
-    <div class="g2"><button class="sbtn" data-go="learn">길 비교</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
+    <div class="g2"><button class="sbtn" data-go="learn">길 비교</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step5" ${PRI.replace('style="','style="margin-top:6px;')}>5단계 실전 배치</button>`:''}`}
   else{const q=z.list[z.i],r=z.res,ask=q.kind==='line'?'표시한 4쿠션 자리는 몇 라인인가요?':q.kind==='fix'?`출발 ${q.s}의 보정은 얼마인가요?`:`4쿠션 라인 ${q.L}으로 보내는 1쿠션수는?`;
    const sub=q.kind==='line'?`${say('왼쪽 단쿠션')}에서 읽습니다`:q.kind==='fix'?'4쿠션을 볼 때 1쿠션수에 더하거나 빼는 값':`${side(q.s)}의 출발 ${q.s}, 2시 반 3팁`;
    box.innerHTML=`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><div class="res" style="color:var(--ink)"><b>${ask}</b>${sub}</div><span>맞힘 ${z.ok}</span></div>

@@ -2,9 +2,7 @@
 // 숫자(출발 − 1쿠션 = 3쿠션)는 그대로 두고 당점만 바꿔 3쿠션 날에 맞춘다. 기준 당점은 FHR.tip(자료), 공의 길은 물리 엔진(테이블 보통, 중간 세기).
 (()=>{
 const ID='fh-tip',N=10,PASS=8,TOL=2;
-const{G,inv,el,PRI,aimPt,read,side}=FHU;
-const TIPS=[{h:1.5,k:'1:30',t:'1시 반',col:'#ffb347'},{h:2.5,k:'2:30',t:'2시 반',col:'#ffffff'},{h:3,k:'3:00',t:'3시',col:'#7dffa8'}];
-const by=k=>TIPS.find(t=>t.k===k),off=t=>[3*Math.sin(t.h/6*Math.PI),3*Math.cos(t.h/6*Math.PI)];
+const{G,inv,el,PRI,aimPt,read,side,TIPS,by,off}=FHU;
 const r1=n=>Math.round(n),pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const V=SPEEDS[2],A0=130;
