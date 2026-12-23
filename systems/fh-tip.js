@@ -2,14 +2,14 @@
 // 숫자(출발 − 1쿠션 = 3쿠션)는 그대로 두고 당점만 바꿔 3쿠션 날에 맞춘다. 기준 당점은 FHR.tip(자료), 공의 길은 물리 엔진(테이블 보통, 중간 세기).
 (()=>{
 const ID='fh-tip',N=10,PASS=8,TOL=2;
-const{G,inv,el,PRI,aimPt,startPt,read,side}=FHU;
+const{G,inv,el,PRI,aimPt,read,side}=FHU;
 const TIPS=[{h:1.5,k:'1:30',t:'1시 반',col:'#ffb347'},{h:2.5,k:'2:30',t:'2시 반',col:'#ffffff'},{h:3,k:'3:00',t:'3시',col:'#7dffa8'}];
 const by=k=>TIPS.find(t=>t.k===k),off=t=>[3*Math.sin(t.h/6*Math.PI),3*Math.cos(t.h/6*Math.PI)];
 const r1=n=>Math.round(n),pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const V=SPEEDS[2],A0=130;
 // 출발 s, 1쿠션 s−T 선 위에 수구 (u = 출발 쪽에서 간 비율)
-function ballAt(s,T,u){const q=startPt(s),a=aimPt(s-T),b={x:q.x+(a.x-q.x)*u,y:q.y+(a.y-q.y)*u};return b.x>R+6&&b.x<W-R-6&&b.y>R+6&&b.y<H-R-6?b:null}
+const ballAt=(s,T,u)=>FHU.ballOn(s,s-T,u);
 // 그 당점으로 친 길을 3쿠션까지 (path: 공 중심, n: 떨어진 3쿠션수). 1·2·3쿠션 순서로 못 가면 null
 function shoot(b,f,t){const a=aimPt(f),[sd,vn]=off(t),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,sd,3-vn,[],A0,true,true),e=1.5;
  if(!r||!r.path||r.rails.slice(0,3).join('')!=='012')return null;
@@ -33,6 +33,7 @@ registerSystem({
    else if(a.go==='all'){this.stop();for(const t of TIPS)if(this.L[t.k])this.seen[t.k]=1;this.last=null;this.show()}
    else if(a.go==='quiz'){this.stop();this.q={list:deal(),i:0,ok:0,res:null,wrong:[],end:false};this.show()}
    else if(a.go==='learn'){this.stop();this.q=null;this.show()}
+   else if(a.go==='step4')FHU.go('fh-four');
    else if(a.go==='next')this.next()};
   this.show()},
  stop(){this.run++;this.api.stopAnim()},
@@ -62,9 +63,9 @@ registerSystem({
     <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>출발 ${d.s} − 1쿠션 ${f} = 3쿠션 ${d.T}</b>${l&&this.seen[l]?`${by(l).t} 3팁은 ${r1(L[l].n)}에 떨어져 ${gap(L[l].n,d.T)}. ${l===rule?'이 자리의 기준 당점입니다.':`기준 당점은 ${by(rule).t}입니다.`}`:'당점을 누르면 공이 구릅니다.'}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="all">세 당점 모두 보기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
-   box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${z.list.length}문제 중 ${z.ok}개</b>${ok?'3단계를 통과했습니다. 4단계는 준비 중입니다.':`${PASS}개부터 통과입니다.`}</div>
+   box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${z.list.length}문제 중 ${z.ok}개</b>${ok?'3단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
     ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>출발 ${q.s}, 3쿠션 ${q.T}: 기준 당점 <b>${by(q.rule).t}</b>${q.kind==='where'&&q.k!==q.rule?`, ${by(q.k).t}${q.k==='3:00'?'로':'으로'} 치면 ${r1(q.L[q.k].n)}`:''}</li>`).join('')}</ul>`:''}
-    <div class="g2"><button class="sbtn" data-go="learn">당점 비교</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
+    <div class="g2"><button class="sbtn" data-go="learn">당점 비교</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step4" ${PRI.replace('style="','style="margin-top:6px;')}>4단계 4쿠션 라인과 보정</button>`:''}`}
   else{const q=z.list[z.i],r=z.res,done=r&&!r.roll,n=done?q.L[r.k].n:0;
    const ask=q.kind==='pick'?`3쿠션 ${q.T}에 떨어뜨릴 당점은?`:`${by(q.k).t} 3팁으로 치면 3쿠션 ${q.T}보다?`;
    box.innerHTML=`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${z.list.length}</span><div class="res" style="color:var(--ink,inherit)"><b>${ask}</b>${side(q.s)}의 출발 ${q.s}, 1쿠션 ${q.s-q.T}</div><span>맞힘 ${z.ok}</span></div>
