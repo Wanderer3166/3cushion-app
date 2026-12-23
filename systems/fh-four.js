@@ -1,9 +1,8 @@
 // ===== 파이브 앤 하프 배우기 · 4단계: 4쿠션 라인과 보정 =====
-// 1쿠션수 = 출발 − 4쿠션 라인 + 보정(FHR.aim4, 자료). 공의 길은 물리 엔진(2시 반 3팁, 코너는 2팁 반, 테이블 보통, 중간 세기)이고, 출발 50의 길을 기준으로 비교한다.
+// 1쿠션수 = 출발 − 4쿠션 라인 + 보정(FHR.aim4, 자료). 공의 길은 자료의 3쿠션 날과 4쿠션 라인 자리에 맞춘 것(FHU.sysPath)이고, 출발 50의 길을 기준으로 비교한다.
 (()=>{
 const ID='fh-four',N=10,PASS=8,SS=[30,40,50,60,70,80,90],LS=[20,30,40,50];
-const{G,say,inv,el,PRI,aimPt,read,side,ballOn}=FHU;
-const V=SPEEDS[2],A0=130;
+const{G,say,inv,el,PRI,read,side,ballOn}=FHU;
 const pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const raw=(s,L)=>s-L,aim=(s,L)=>FHR.aim4(s,L),fix=FHR.fix4,sg=n=>n>0?'+'+n:n<0?'−'+-n:'0';
 const eq=(s,L)=>`출발 ${s} − 라인 ${L}${raw(s,L)===0||s===50?'':` ${fix(s)>0?'+':'−'} 보정 ${Math.abs(fix(s))}`} = 1쿠션 ${aim(s,L)}`;
@@ -11,14 +10,9 @@ const has=(s,L)=>raw(s,L)>=0&&aim(s,L)>=0;
 // 수구는 출발 쿠션 바로 앞에 놓는다(출발마다 조건이 같아야 비교가 된다)
 const US=Array.from({length:40},(_,i)=>.04+i*.01);
 const place=(s,f)=>{for(const u of US){const b=ballOn(s,f,u);if(b)return b}return null};
-// 수구에서 1쿠션 f로 친 길을 4쿠션까지 (p: 왼쪽 위 코너에서 단쿠션으로 내려온 칸 수, 음수면 위 장쿠션에 먼저 닿음)
-function shoot(b,f){const a=aimPt(f),[sd,vn]=FHU.TIP(FHR.tips(f)),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),V,sd,3-vn,[],A0,true,true),e=1.5;
- if(!r||!r.path||r.rails.slice(0,3).join('')!=='012'||![0,3].includes(r.rails[3]))return null;let low=false;
- for(let i=1;i<r.path.length;i++){const[x,y]=r.path[i];if(!low){low=y>H-R-e&&x<W-R-e*4;continue}
-  if(x<R+e||y<R+e)return{path:r.path.slice(0,i+1),p:x<R+e?y/D:-x/D,x,y}}return null}
 // 같은 출발 자리에서 겨냥만 바꾼 길: 보정한 길(ok), 보정하지 않은 길(no), 출발 50의 기준 길(ref)
-const refs={},ref=L=>refs[L]||(refs[L]=shoot(place(50,50-L),50-L));
-const from=(s,f)=>{const b=place(s,f);return b&&{b,...shoot(b,f)}};
+const refs={},ref=L=>refs[L]||(refs[L]=from(50,50-L));
+const from=(s,f)=>{const b=place(s,f),r=b&&FHU.sysPath(b,s,f);return b&&{b,...(r&&r.p!=null?r:{})}};
 const calc=(s,L)=>({ok:from(s,aim(s,L)),no:from(s,raw(s,L)),ref:ref(L)});
 const opts=(right,wrong)=>{const o=[right];for(const w of wrong)if(o.length<4&&w>=0&&!o.includes(w))o.push(w);return o.sort((a,b)=>a-b)};
 // 라인 자리 2, 보정량 2, 1쿠션수 6 (기준 1, 코너 1, 보정 4)
@@ -31,7 +25,7 @@ const WHY=q=>q.kind==='line'?`${q.L===20?`${say('왼쪽 위 코너')}가 20 라�
  :q.kind==='fix'?`50에서 ${Math.abs(q.s-50)} 떨어져 있으니 2.5씩 ${Math.abs(q.s-50)/10}번, ${q.s>50?'더합니다':'뺍니다'}.`
  :raw(q.s,q.L)===0?'1쿠션이 코너(0)일 때는 보정하지 않고 2팁 반으로 칩니다.':q.s===50?'출발 50은 기준이라 보정이 없습니다.':`출발이 50보다 ${q.s>50?'크면 길어지므로 더합니다':'작으면 짧아지므로 뺍니다'}.`;
 // 기준 길과의 차이를 말로
-const gap=(r,o)=>{if(!r||r.p==null||!o)return'';const d=r.p-o.p;return Math.abs(d)<.15?'기준과 거의 같은 자리에 닿습니다':`기준보다 ${Math.abs(d).toFixed(1)}칸 ${d>0?'길게':'짧게'} 닿습니다`};
+const gap=(r,o)=>{if(!r||r.p==null||!o)return'';const d=r.p-o.p;return Math.abs(d)<.15?'기준과 같은 자리에 닿습니다':`기준보다 ${Math.abs(d).toFixed(1)}칸 ${d>0?'길게':'짧게'} 닿습니다`};
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'4단계 · 4쿠션 라인과 보정',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;d.s=d.s||70;d.L=d.L||30;this.q=null;this.run=(this.run||0)+1;this.setup();
@@ -63,7 +57,7 @@ registerSystem({
    <div class="box"><h3>3쿠션과 다른 점</h3><ul><li>당점은 3쿠션과 같이 <b>2시 반 3팁</b>입니다.</li><li>출발 보정은 4쿠션 가까이 있는 공을 맞힐 때 씁니다. 3쿠션 가까이면 보정하지 않고, 그 중간이면 1에서 2만 보정합니다.</li><li>출발 80 이상은 자료마다 보정이 조금씩 다릅니다(80은 7~10).</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}
-   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 물리 엔진으로 계산한 값입니다(테이블 보통, 중간 세기). 공 크기 때문에 코너 라인도 코너보다 조금 안쪽에 닿습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`},
+   <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 자료의 라인 자리에 맞춰 그렸고, 휘는 모양만 물리 엔진을 따랐습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;
   this.api.setHead('파이브 앤 하프 <b>4단계</b>','라인을 빼고, 출발에 따라 보정합니다.');
   const seg=(at,vs,now,name)=>`<div class="seg" role="group" aria-label="${name}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}" style="padding-left:2px;padding-right:2px">${v}</button>`).join('')}</div>`;
@@ -93,7 +87,7 @@ registerSystem({
   const hideLine=q.kind==='line'&&!r; // 라인 문제에서는 숫자를 숨기고 자리만 보인다
   const goal=()=>{const a=G.l.at(lq.p);g.strokeStyle=G.l.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();if(!hideLine)pill(lq,String(q.L),G.l.col,'#15171a',true)};
   // 단쿠션 출발은 수구와 라인 숫자가 겹치므로 고른 라인만 적고 나머지는 눈금만
-  if(!hideLine){if(q.s<=50)board(['l']);else for(const n of LS)nose({g:'l',p:FHR.line4[n]})}
+  if(!hideLine){if(q.s<=50)board(['l'],q.L);else for(const n of LS)nose({g:'l',p:FHR.line4[n]})}
   let b=null;
   if(q.kind==='learn'){const C=this.C,l=this.last;b=(l==='no'?C.no:C.ok).b;
    if(q.s!==50)way(C.ref,'rgba(255,255,255,.5)',1.6,[7,6]);

@@ -39,7 +39,7 @@ registerSystem({
     <li>그 숫자가 나오는 선을 두 개 떠올립니다. 3쿠션 20이면 50에서 30, 45에서 25입니다.</li>
     <li>수구가 두 선 사이 어디에 걸리는지 보고, 그만큼 옮긴 선을 찾습니다.</li>
     <li>선을 뒤로 이어 <b class="c-gold">노란 띠</b>와 만나는 곳이 출발수입니다. ${say('왼쪽 아래 코너')}가 50이고, 50보다 작으면 ${say('아래 장쿠션')}, 크면 ${say('왼쪽 단쿠션')}에서 읽습니다.</li>
-    <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol><p style="margin:6px 0 0">뺀 값은 계산값입니다. 실제로 떨어지는 날은 몇 숫자 다를 수 있고, 그 차이는 3단계에서 익힙니다.</p></div>
+    <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol><p style="margin:6px 0 0">숫자는 모두 틀의 포인트에서 읽습니다. 공은 그 포인트에 닿기 전에 쿠션 날에 먼저 닿으므로 실제로 떨어지는 날은 몇 숫자 다를 수 있고, 그 차이는 3단계에서 익힙니다.</p></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
    ${FHU.steps(ID)}`},
  cur(){const z=this.q,d=this.d;return z?{b:z.list[z.i].b,T:z.list[z.i].T,f:z.f}:{b:d.b,T:d.T,f:d.f}},
@@ -65,7 +65,7 @@ registerSystem({
   else if(z.end){const ok=z.ok>=PASS;
    box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'2단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
     ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${eq({s:q.s,f:q.f})}</li>`).join('')}</ul>`:''}
-    <div class="g2"><button class="sbtn" data-go="learn">선 보기</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step3" ${PRI.replace('style="','style="margin-top:6px;')}>3단계 당점으로 날 맞추기</button>`:''}`}
+    <div class="g2"><button class="sbtn" data-go="learn">선 보기</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step3" ${PRI.replace('style="','style="margin-top:6px;')}>3단계 계산값과 떨어지는 날</button>`:''}`}
   else{const q=z.list[z.i],r=z.res,me=read(q.b,z.f),off=z.f-q.f;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div>
     <div class="res" style="margin-top:4px"><b>${q.known?`${side(q.s)}의 출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}으로 보내는 선을 찾으세요`}</b></div>
@@ -74,14 +74,14 @@ registerSystem({
   el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
   this.api.render()},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q,{pill,nose,board,line,startBand,startTag}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
+  const{X,Y,k}=h,z=this.q,{pill,board,line,startBand,startTag}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
   const sq=s=>s<=50?{g:'sl',p:inv.start(s).p}:inv.start(s),fq=f=>({g:'f',p:inv.first(f)});
   const shot=(r,col,dash)=>{line([r.q,r.a],col,3,dash)};
   // 1쿠션 뒤의 길(설명용): 2쿠션 자리는 대략의 위치
-  const after=(r,col)=>{const T=clamp(r.t,0,80),y2=clamp(.1+r.f*.0098,.1,.7)*H;line([{x:W-inv.first(r.f)*D,y:0},{x:W,y:y2},{x:W-inv.third(T)*D,y:H}],col,1.8,[7,6])};
+  const after=(r,col)=>{const T=clamp(r.t,0,80),y2=clamp(.1+r.f*.0098,.1,.7)*H;line([{x:W-inv.first(r.f)*D,y:0},{x:W,y:y2},{x:W-inv.third(T)*D,y:H+DF}],col,1.8,[7,6])};
   const ball=()=>drawBall(g,X(c.b.x),Y(c.b.y),Math.max(R*k,7),COL.w);
   const handle=(f,col)=>{const a=aimPt(f),x=X(W-inv.first(f)*D),y=Y(0);g.fillStyle=col;g.beginPath();g.moveTo(x,y+1);g.lineTo(x-8,y+15);g.lineTo(x+8,y+15);g.fill()};
-  const goal=()=>{const a=G.t.at(tq.p);g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(tq);pill(tq,String(c.T),G.t.col,'#15171a',true)};
+  const goal=()=>{const a={x:G.t.at(tq.p).x,y:H+DF}; /* 계산은 틀의 포인트로 한다. 떨어지는 날은 3단계 */g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(tq,String(c.T),G.t.col,'#15171a',true)};
   const me=read(c.b,c.f);
   if(!z){ // 보기: 숫자판과 기준 선
    if(d.guide)for(const s of[40,45,50,60])if(s-c.T>=3){const a=aimPt(s-c.T);line([startPt(s),a],'rgba(255,255,255,.38)',1.6)}
