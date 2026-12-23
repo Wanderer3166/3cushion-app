@@ -39,7 +39,7 @@ body.game{height:100dvh;overflow:hidden;background:#101214}
 #home .hb button.c3{border-color:#7ad7ff;box-shadow:0 4px 16px rgba(122,215,255,.22)}#home .hb button.c3 b{color:#a8e6ff}
 #home{padding-bottom:var(--pb,0px);box-sizing:border-box}#home .hm{max-height:100%;overflow:auto}
 @media (max-height:600px){#home h1{font-size:22px}#home p{margin-bottom:8px}#home .hb{gap:8px}#home .hb button{min-height:56px!important;padding:6px 12px}#home .hb b{font-size:17px}#home .hb span{font-size:12px}}
-#home .cred{margin-top:12px;text-align:center;font-size:15px;font-weight:700;letter-spacing:.08em;color:#ffe8b0;opacity:1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#home .cred{margin-top:12px;text-align:center;font-size:15px;font-weight:700;letter-spacing:.08em;color:#ffe8b0;opacity:1;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 #home button:disabled{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
 #mSys:disabled{opacity:.45}
 @keyframes hmIn{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:none}}
@@ -532,11 +532,14 @@ let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden
  g2.fillStyle='#f3ead8';for(let i=1;i<8;i++){const x=fr+(L-2*fr)*i/8;[fr*0.3,Sh-fr*0.3].forEach(y=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}for(let i=1;i<4;i++){const y=fr+(Sh-2*fr)*i/4;[fr*0.3,L-fr*0.3].forEach(x=>{g2.beginPath();g2.arc(x,y,2.2,0,7);g2.fill()})}
  {const br=Math.max(6,Sh*0.035);[[0.06,0.22,COL.w],[0.94,0.78,COL.y],[0.93,0.2,COL.r]].forEach(([u,v,col])=>drawBall(g2,fr+(L-2*fr)*u,fr+(Sh-2*fr)*v,br,col))}}
 /* v1.56(사용자: 시스템 연습은 문제가 많아 일반 사용자에게 막고, 개발자만 보며 고치기): 「제작 : 이철성」을 길게(2초) 누르면 개발자 모드 켜기/끄기, 기기에 기억 */
-const DEV=()=>{try{return localStorage.getItem('cushion3-dev')==='1'}catch(e){return false}};
+/* v1.60(사용자: 개발자 모드 진입이 안 됨): 아티팩트 안에서는 localStorage가 막힐 수 있어 앱 저장값 st.dev에도 기억. 손가락이 조금 움직여도(pointerleave) 끊지 않고, 5번 빠르게 눌러도 켜짐 */
+const DEV=()=>{if(st.dev===1)return true;if(st.dev===0)return false;try{return localStorage.getItem('cushion3-dev')==='1'}catch(e){return false}};
+function setDev(on){st.dev=on?1:0;try{localStorage.setItem('cushion3-dev',on?'1':'0')}catch(e){}try{save()}catch(e){}}
 function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=!on;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기':'준비 중';$('mSys').disabled=!on;$('mSys').textContent=on?'시스템 연습':'시스템 연습 (준비 중)'}
-{const c=document.querySelector('#home .cred');let t=null;const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent='제작 : 이철성',1600)};
- c.addEventListener('pointerdown',()=>{clearTimeout(t);t=setTimeout(()=>{try{localStorage.setItem('cushion3-dev',DEV()?'0':'1')}catch(e){}applyDev();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');navigator.vibrate&&navigator.vibrate(40)},2000)});
- ['pointerup','pointerleave','pointercancel'].forEach(ev=>c.addEventListener(ev,()=>clearTimeout(t)));c.addEventListener('contextmenu',e=>e.preventDefault())}
+{const c=document.querySelector('#home .cred');let t=null,taps=[];const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent='제작 : 이철성',1800)};
+ const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
+ c.addEventListener('pointerdown',e=>{clearTimeout(t);t=setTimeout(flip,2000);const n=Date.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=5)flip()});
+ /* 안드로이드는 길게 누르는 중 pointercancel을 보내므로 손을 뗄 때만 취소 */['pointerup','touchend'].forEach(ev=>c.addEventListener(ev,()=>{clearTimeout(t);t=null}));c.addEventListener('contextmenu',e=>e.preventDefault())}
 $('home').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;$('home').hidden=true;setMode(b.dataset.m)});
 // v1.38: 당구대 오른쪽 아래 떠 있는 '해법 찾기', 오른쪽 위 소리 단추(실전 게임과 같은 설정을 씀)
 // v1.40: 두 단추는 끌어서 옮길 수 있고(자리 기억, 당구대 안 비율), 공이 단추 밑에 오면 공에서 가장 먼 빈 구석으로 잠깐 비켜남
