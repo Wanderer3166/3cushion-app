@@ -107,7 +107,7 @@ const PART=[['read','읽기'],['calc','계산값'],['line','선']],BACK={read:['
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'5단계 · 실전 배치',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;if(d.v!==2){for(const k of Object.keys(d))delete d[k];d.v=2}d.miss=d.miss||[];d.err=d.err||{read:0,calc:0,line:0};this.q=null;this.stop();this.demo(d.k||0);
-  strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.kind){d.k=+a.kind;this.stop();this.demo(d.k);api.save();this.show()}
    else if(a.t)this.setT(+a.t);else if(a.c)this.setC(+a.c);
@@ -153,7 +153,6 @@ registerSystem({
    ${FHU.tipBox()}
    <div class="box"><h3>적구를 먼저 맞힐 때</h3><ul><li>빨간 공에 맞는 순간의 수구 자리를 새 출발점으로 봅니다. 그 자리와 1쿠션을 잇는 선을 뒤로 늘려 출발수를 읽습니다.</li><li>두께는 고른 선에 맞춰 앱이 정합니다.</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}
    <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">시스템대로 치면 물리 엔진에서 득점하는 배치만 골랐습니다(테이블 보통). 세기는 빈쿠션 중간, 옆돌리기는 세게, 뒤돌리기는 조금 약하게 맞춰 두었습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`;FHU.drawTip()},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;const q=this.cur();
   this.api.setHead('파이브 앤 하프 <b>5단계</b>','읽고, 계산값으로 바꾸고, 선을 찾아 칩니다.');
@@ -180,7 +179,7 @@ registerSystem({
    box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
     <div style="font-size:14px;line-height:1.5;margin:4px 0">${parts(q).map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${quit}<button class="sbtn" data-go="right" ${this.play?'disabled':''}>정답대로 치기</button><button class="sbtn" data-go="next" ${PRI}>${z.i+1<N?'다음':'결과 보기'}</button></div>`}
-  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
+  FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;

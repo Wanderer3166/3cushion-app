@@ -27,7 +27,7 @@ const mine=(q,a)=>q.kind==='land'?q.ok:q.kind==='calc'?shoot(q.s,q.s-a):q.kind==
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'3단계 · 계산값과 떨어지는 날',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;if(d.v!==2){for(const k of Object.keys(d))delete d[k];d.v=2}d.s=d.s||50;d.c=d.c||20;this.q=null;this.run=(this.run||0)+1;this.setup();
-  strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.c){this.stop();d.c=+a.c;this.setup();api.save();this.show()}
    else if(a.a)this.answer(+a.a);
@@ -57,7 +57,6 @@ registerSystem({
     <div style="display:grid;grid-template-columns:auto repeat(${FHR.LAND.length},minmax(0,1fr));gap:4px 2px;text-align:center;font-size:15px"><span>계산</span>${FHR.LAND.map(p=>`<span>${p[0]}</span>`).join('')}<b class="c-cyan">날</b>${FHR.LAND.map(p=>`<b class="c-cyan">${p[1]}</b>`).join('')}</div>
     <ul style="margin:8px 0 0"><li>계산은 포인트 숫자로 하고, 떨어지는 자리는 그 포인트 바로 앞의 날에서 봅니다.</li><li>35가 기준입니다. 35보다 작으면 길게, 크면 짧게 떨어집니다.</li><li>이 차이는 출발이 바뀌어도 거의 같습니다.</li><li>날 20에 맞추려면 17, 날 10은 6, 날 40은 45로 계산합니다.</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}
    <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">기준은 야매당구쫑프로의 「쫑프로식 파이브앤하프시스템 통합본」입니다. 영상의 당점은 2팁 반이고, 앱에서는 3팁으로 통일했습니다. 공의 길은 이 기준의 날에 맞춰 그렸고, 휘는 모양만 물리 엔진을 따랐습니다. 치시는 당구대가 길면 당점을 조금 안쪽으로, 짧으면 바깥쪽으로 옮겨 맞춥니다.</p></div>`;
   FHU.drawTip()},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;
@@ -76,7 +75,7 @@ registerSystem({
     <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:18px;font-weight:700;min-height:48px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${lab(v)}</button>`).join('')}</div>
     <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':`정답은 ${lab(q.ans)}입니다`}</b>${WHY[q.kind](q)}${done&&!r.ok&&q.kind!=='land'&&r.shot?` ${lab(r.a)}${q.kind==='tips'?'으로':ro(r.a)} 치면 날 ${r1(r.shot.n)}에 떨어집니다.`:''}`}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${done?PRI:'disabled'}>다음</button></div>`}
-  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>3단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
+  FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>3단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){if(!this.d||!this.L)return;const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h);this.avoid=[];
   const dot=(p,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(p.x),Y(H),6,0,7);g.fill();g.stroke()};

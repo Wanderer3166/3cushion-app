@@ -50,9 +50,11 @@ function sysPath(b,s,f,tips=FHR.tips(f)){const E=engine(b,f,tips);if(!E)return n
   return P.slice(i,j+1).map(([x,y],k)=>{const t=l[k]/T;return[x+d0[0]*(1-t)+d1[0]*t,y+d0[1]*(1-t)+d1[1]*t]})};
  const d3=[low[0]-P[i3][0],0],path=[...P.slice(0,i2),...leg(i2,i3,[0,0],d3)],cut=path.length;
  if(end)path.push(...leg(i3,i4,d3,[end[0]-P[i4][0],end[1]-P[i4][1]]).slice(1));return{b,s,f,n,p,path,low:cut}}
-const STEPS=[['fh-learn','숫자 자리 익히기'],['fh-line','빼기와 선 찾기'],['fh-tip','계산값과 떨어지는 날'],['fh-four','4쿠션 라인과 보정'],['fh-real','실전 배치']];
+const STEPS=[['fh-learn','숫자 자리'],['fh-line','선 찾기'],['fh-tip','계산값'],['fh-four','4쿠션'],['fh-real','실전 배치']];
 const go=id=>{const s=el('sysSel');s.value=id;s.dispatchEvent(new Event('change'))};
-const steps=now=>`<div class="box"><h3>배우는 순서</h3><ol>${STEPS.map(([id,t])=>`<li>${id===now?`<b>${t}</b>`:id?`<button class="sbtn" style="min-height:34px;padding:2px 10px" onclick="FHU.go('${id}')">${t}</button>`:`${t} (준비 중)`}${id&&(st.sd[id]||{}).passed?' ✓':''}</li>`).join('')}</ol></div>`;
+// 배우는 순서: 당구대 바로 아래에 늘 보이는 줄. 지금 단계는 네모 테두리, 통과한 단계는 ✓
+const BOX='<nav id="fhNav" aria-label="배우는 순서" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px"></nav><div class="box grow" id="fhBox"></div>';
+const nav=now=>{const e=el('fhNav');if(!e)return;const one=innerWidth>=600&&!document.body.classList.contains('wide'),t=STEPS.map(([id,n],i)=>{const on=id===now,ok=(st.sd[id]||{}).passed?' ✓':'';return`<button ${on?'aria-current="step"':''} onclick="FHU.go('${id}')" style="min-height:${one?32:44}px;padding:0;border-radius:8px;border:${on?'3px solid var(--acc)':'1px solid transparent'};background:${on?'var(--card,transparent)':'transparent'};color:${on?'var(--ink)':'var(--mute)'};font-size:13px;line-height:1.3;letter-spacing:-.03em;font-weight:${on?800:600};white-space:nowrap;cursor:pointer">${one?`${i+1}단계 ${n}${ok}`:`<span style="display:block;font-size:12px">${i+1}단계${ok}</span>${n}`}</button>`}).join('');if(e.was!==t){e.was=t;e.innerHTML=t}};
 const PRI='style="background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;width:100%"';
 const noTip=()=>{document.querySelector('.box.tipw').style.display='none'}; // 당점이 없는 단계
 // 설명 칸: 모든 단계에 같은 당점 설명을 넣고, 넣은 뒤 drawTip으로 공을 그린다
@@ -110,4 +112,4 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
  // 끌어 옮길 수 있는 자리 표시: 쿠션 날 바로 안쪽의 세모
  const grip=(q,col)=>{const c=G[q.g],a=c.at(q.p),x=X(a.x),y=Y(a.y),[dx,dy]=c.edge==='t'?[0,1]:c.edge==='b'?[0,-1]:[1,0],e=Math.max(1,((c.edge==='l')!==!!geo.rot?fs*1.15:fs*.85)-fr*.5+2)/* 숫자 칸을 덮지 않게 */;g.fillStyle=col||c.col;g.beginPath();g.moveTo(x+dx*e,y+dy*e);g.lineTo(x+dx*(e+14)-dy*8,y+dy*(e+14)-dx*8);g.lineTo(x+dx*(e+14)+dy*8,y+dy*(e+14)+dx*8);g.fill()};
  return{fs,grip,pill,nose,board,line,startBand,startTag,tipBall}}
-return{firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,steps,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,sysPath,tipBox,drawTip}})();
+return{firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,sysPath,tipBox,drawTip}})();

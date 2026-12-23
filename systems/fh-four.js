@@ -29,7 +29,7 @@ const gap=(r,o)=>{if(!r||r.p==null||!o)return'';const d=r.p-o.p;return Math.abs(
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'4단계 · 4쿠션 라인과 보정',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;d.s=d.s||70;d.L=d.L||30;this.q=null;this.run=(this.run||0)+1;this.setup();
-  strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.l){d.L=+a.l;this.stop();this.setup();api.save();this.show()}
    else if(a.k)this.play(a.k);
@@ -62,7 +62,6 @@ registerSystem({
    ${FHU.tipBox()}
    <div class="box"><h3>3쿠션과 다른 점</h3><ul><li>당점은 3쿠션과 같이 <b>2시 반 3팁</b>입니다.</li><li>출발 보정은 4쿠션 가까이 있는 공을 맞힐 때 씁니다. 3쿠션 가까이면 보정하지 않고, 그 중간이면 1에서 2만 보정합니다.</li><li>출발 80 이상은 자료마다 보정이 조금씩 다릅니다(80은 7~10).</li></ul></div>
    <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}
    <div class="box"><p style="font-size:13px;color:var(--mute);margin:0">공의 길은 자료의 라인 자리에 맞춰 그렸고, 휘는 모양만 물리 엔진을 따랐습니다. 실제 당구대와는 조금 다를 수 있습니다.</p></div>`;FHU.drawTip()},
  show(){const d=this.d,z=this.q,box=el('fhBox');if(!box)return;
   this.api.setHead('파이브 앤 하프 <b>4단계</b>','라인을 빼고, 출발에 따라 보정합니다.');
@@ -81,7 +80,7 @@ registerSystem({
     <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:18px;font-weight:700;min-height:48px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.kind==='fix'?sg(v):v}</button>`).join('')}</div>
     <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}${q.kind==='aim'?`: ${eq(q.s,q.L)}`:''}</b>${WHY(q)}${!r.ok&&q.kind==='aim'&&!r.roll&&r.shot&&Math.abs(r.shot.p-ref(q.L).p)>=.15?` 1쿠션 ${r.a}${r.a%10?'로':'으로'} 치면 ${gap(r.shot,ref(q.L))}.`:''}`}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?PRI:'disabled'}>다음</button></div>`}
-  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>4단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
+  FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>4단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){if(!this.d||!this.C)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;this.avoid=z&&z.end?[]:LS.map(n=>({x:X(0)+20,y:Y(FHR.line4[n]*D)}));if(z&&z.end)return;

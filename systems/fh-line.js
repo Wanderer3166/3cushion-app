@@ -21,7 +21,7 @@ const eq=r=>`출발 ${r1(r.s)} − 1쿠션 ${r1(r.f)} = 3쿠션 ${r1(r.s)-r1(r.f
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'2단계 · 빼기와 선 찾기',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;this.q=null;d.T=d.T||20;if(!d.b||solve(d.b,d.T)==null)this.fresh();if(d.f==null)d.f=30;d.guide=d.guide!==false;
-  strip.innerHTML='<div class="box grow" id="fhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.t){d.T=+a.t;api.save();this.show()}
    else if(a.go==='lines'){d.guide=!d.guide;api.save();this.show()}
@@ -40,8 +40,7 @@ registerSystem({
     <li>선을 뒤로 이어 <b class="c-gold">노란 띠</b>와 만나는 곳이 출발수입니다. ${say('왼쪽 아래 코너')}가 50이고, 50보다 작으면 ${say('아래 장쿠션')}, 크면 ${say('왼쪽 단쿠션')}에서 읽습니다.</li>
     <li><b class="c-gold">출발수</b>에서 3쿠션수를 뺀 값이 <b class="c-red">1쿠션수</b>인지 확인합니다.</li></ol><p style="margin:6px 0 0">숫자는 모두 틀의 포인트에서 읽습니다. 공은 그 포인트에 닿기 전에 쿠션 날에 먼저 닿으므로 실제로 떨어지는 날은 몇 숫자 다를 수 있고, 그 차이는 3단계에서 익힙니다.</p></div>
    ${FHU.tipBox()}
-   <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>
-   ${FHU.steps(ID)}`;FHU.drawTip()},
+   <div class="box"><h3>내 기록</h3><div id="fhRec"></div></div>`;FHU.drawTip()},
  cur(){const z=this.q,d=this.d;return z?{b:z.list[z.i].b,T:z.list[z.i].T,f:z.f}:{b:d.b,T:d.T,f:d.f}},
  setF(f){f=clamp(Math.round(f*2)/2,0,80);if(this.q)this.q.f=f;else this.d.f=f},
  // 출발을 옮기면 수구를 지나는 선이 돌아 1쿠션도 함께 바뀐다
@@ -72,7 +71,7 @@ registerSystem({
     <div class="res" style="margin-top:4px"><b>${q.known?`${side(q.s)}의 출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}으로 보내는 선을 찾으세요`}</b></div>
     ${r?`<div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}: ${eq({s:q.s,f:q.f})}</b>${r.ok?(Math.abs(off)<.75?'정확합니다.':`1쿠션수 차이 ${r1(Math.abs(off))}, 허용 범위 안입니다.`):`내 선은 ${to(r1(me.s)-r1(me.f))} 갑니다. 1쿠션을 ${say(off<0?'왼쪽':'오른쪽')}으로 ${r1(Math.abs(off))}만큼 옮겨야 합니다.`}</div>`:'<p style="margin:6px 0 8px;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>'}
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${r?'next':'check'}" ${PRI}>${r?'다음':'확인'}</button></div>`}
-  el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
+  FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
   this.api.render()},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q,{grip,pill,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
