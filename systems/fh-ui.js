@@ -59,7 +59,11 @@ const PRI='style="background:var(--acc);border-color:var(--acc);color:#fff;font-
 const noTip=()=>{document.querySelector('.box.tipw').style.display='none'}; // 당점이 없는 단계
 // 설명 칸: 모든 단계에 같은 당점 설명을 넣고, 넣은 뒤 drawTip으로 공을 그린다
 const tipBox=(more='')=>`<div class="box"><h3>당점</h3><div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center"><canvas width="216" height="216" id="fhTip" style="width:108px;height:108px" role="img" aria-label="수구의 2시 반 3팁 자리"></canvas><ul style="margin:0"><li>출발이 어디든 수구의 <b>2시 반 3팁</b>을 칩니다.</li><li>2시 반은 공을 시계로 볼 때 3시보다 조금 위입니다.</li><li>3팁은 가운데에서 바깥으로 셋째 원, 칠 수 있는 거의 끝입니다.</li><li>1쿠션이 0, 곧 코너일 때만 <b>2팁 반</b>으로 줄입니다.</li>${more}</ul></div><p style="margin:6px 0 0">당구대를 반대 방향으로 돌릴 때는 거울처럼 9시 반 3팁입니다.</p></div>`;
-const drawTip=()=>{const c=el('fhTip');if(c)drawTipBall(c,COL.w,...TIP())};
+// 당점 표시(그림만, v1.70 사용자 요청): 시침 각도 15도로 찍으면 2시 45분처럼 낮아 보여 21도로 올리고, 점은 큐팁보다 작게 가운데만 찍는다.
+// 길 계산에 쓰는 당점은 TIP 그대로다. (x,y) 공 가운데, r 공 반지름, n 팁 수
+const TIPUP=21*Math.PI/180;
+const tipDot=(g,x,y,r,n)=>{const d=n*r*TIPVIS/R;g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x+d*Math.cos(TIPUP),y-d*Math.sin(TIPUP),Math.max(2.8,r*.13),0,7);g.fill();g.stroke()};
+const drawTip=()=>{const c=el('fhTip');if(c){drawTipBall(c,COL.w);tipDot(c.getContext('2d'),c.width/2,c.height/2,c.width*.42,3)}};
 // h = draw(g,h)에서 받은 것
 const ball0=drawBall; // 그리는 동안 바뀌는 window.drawBall 대신 원래 것(단추가 피할 공으로 적히지 않게)
 function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g.textAlign='center';g.textBaseline='middle';
@@ -82,7 +86,7 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
    at=sys.tipAt={...best,key:k2,z,pose}}
   const{x,y}=at;g.save();g.translate(x,y);if(geo.rot)g.rotate(-Math.PI/2);g.translate(0,-h0/2+r+2);
   ball0(g,0,0,r,COL.w);const u=r*TIPVIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
-  if(o.tips){const[sd,vn]=TIP(o.tips);g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(sd*u,-vn*u,Math.max(4,r*(TIPD/2)/R),0,7);g.fill();g.stroke()}
+  if(o.tips)tipDot(g,0,0,r,o.tips);
   g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const tw=g.measureText(t).width+f*.9;g.fillStyle='rgba(12,16,24,.8)';g.beginPath();g.roundRect?g.roundRect(-tw/2,r+4,tw,f*1.5,f*.45):g.rect(-tw/2,r+4,tw,f*1.5);g.fill();g.fillStyle='#fff';g.fillText(t,0,r+4+f*.78);g.restore();
   const A=[];for(let a=-w/2;a<=w/2+1;a+=w/3)for(let b=-hh/2;b<=hh/2+1;b+=hh/3)A.push({x:x+a,y:y+b});return A};
  // 틀에서 읽는 숫자는 틀 위에, 날에서 읽는 숫자는 쿠션 날 안쪽에
