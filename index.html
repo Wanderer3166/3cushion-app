@@ -277,7 +277,7 @@ function render(fp){
  if(!geo.w)return;
  if(st.mode==='game'){GAME.draw();if(!GAME.busy)placeFl();return}
  if(st.mode==='sys'){drawBase(false);const s=curSys();if(s){/* v1.41: 시스템이 그린 공 자리를 기억해 떠 있는 단추가 피하게 */const rec=[],dB=window.drawBall;window.drawBall=function(g,x,y,...a){if(g===ctx)rec.push({x,y});return dB.call(this,g,x,y,...a)};try{s.draw(ctx,{X,Y,text,k:geo.k,fr:geo.fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB}sysBalls=rec.concat(s.avoid||[]);if(!sysAnim)placeFl()}return}
- drawBase(true);if(!fp&&!busy)placeFl();
+ drawBase(true);if(HAND.on()){HAND.draw();return}if(!fp&&!busy)placeFl();
  const k=geo.k,s=sols[sel];
  if(s&&showLine){
   const p=s.f.path;ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineJoin='round';
@@ -533,14 +533,14 @@ function pick(i,play=true){sel=i;stopAnim();show();if(!play)return;const fr=sols
  const go=t=>{if(t-last>=16){last=t;n++}for(;ei<evs.length&&evs[ei].f<=n;ei++)GAME.snd(evs[ei].k,evs[ei].v);if(n>=fr.length){lastFrame=null;render();anim=null;return}lastFrame=fr[n];render(fr[n]);anim=requestAnimationFrame(go)};
  anim=requestAnimationFrame(go);
 }
-function stopAnim(){if(anim)cancelAnimationFrame(anim);anim=null;lastFrame=null}
+function stopAnim(){HAND.stop();if(anim)cancelAnimationFrame(anim);anim=null;lastFrame=null}
 function random(){
  const ks=['w','y','r'],m=R+40;
  for(let t=0;t<500;t++){const p=ks.map(()=>({x:m+Math.random()*(W-2*m),y:m+Math.random()*(H-2*m)}));
   if(p.every((a,i)=>p.every((b,j)=>i===j||Math.hypot(a.x-b.x,a.y-b.y)>R*5))){ks.forEach((k,i)=>st.balls[k]=p[i]);break}}
  clearSol();save();
 }
-function clearSol(){stopAnim();sols=[];sel=-1;show();setSolveLabel();$('msg').textContent='공을 끌어 옮길 수 있습니다. 준비되면 ‘해법 찾기’를 누르세요.'}
+function clearSol(){stopAnim();HAND.clear();sols=[];sel=-1;show();setSolveLabel();$('msg').textContent='공을 끌어 옮길 수 있습니다. 준비되면 ‘해법 찾기’를 누르세요.'}
 function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=(geo.sw||999)<260?(sols.length?'굴리기':'해법'):$('solve').textContent}
 // v1.40: 첫 화면 — 빈 당구대 + 세 가지 고르기
 let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;applyDev();if(homeIntro){homeIntro=false;h.classList.add('intro');setTimeout(()=>h.classList.remove('intro'),4000)}const g=st.game;$('homeG').textContent=g&&g.balls&&(g.score||g.inning>1||(g.hist&&g.hist.length))?'저장된 판 이어하기':'혼자 또는 둘이 치기';if(window.U2&&U2.live){U2.home(c);return}
@@ -604,7 +604,7 @@ $('cw').onclick=()=>{if(busy)return;setCue('w');clearSol();save()};
 $('cy').onclick=()=>{if(busy)return;setCue('y');clearSol();save()};
 
 // ===== 입력: 공 끌기 (모드별) =====
-let drag=null;
+let drag=null,tapAt=null;
 function pt(e){const r=cv.getBoundingClientRect();let u=e.clientX-r.left,v=e.clientY-r.top;
  if(e.target===cv&&e.offsetX!=null){u=e.offsetX;v=e.offsetY} // 화면 고정(회전 보정) 중에도 캔버스 안 좌표
  if(geo.rot){const t=u;u=v;v=geo.sw-t}return{x:(u-geo.fr)/geo.k,y:(v-geo.fr)/geo.k}}
@@ -612,16 +612,21 @@ const clampB=p=>({x:Math.min(W-R,Math.max(R,p.x)),y:Math.min(H-R,Math.max(R,p.y)
 cv.addEventListener('pointerdown',e=>{if(busy)return;const p=pt(e);
  if(st.mode==='game'){if(GAME.down(p)){drag='game';cv.setPointerCapture(e.pointerId)}return}
  if(st.mode==='sys'){const s=curSys();if(s&&s.tap){if(s.tap(p)){drag='sys';cv.setPointerCapture(e.pointerId)}return}if(!s||!s.drag||API.animating)return;const b=s.drag.get();if(b&&Math.hypot(b.x-p.x,b.y-p.y)<R*5){drag='sys';cv.setPointerCapture(e.pointerId)}return}
- let best=null,bd=R*5;
+ const hd=window.U2&&U2.live;let best=null,bd=R*5;
  for(const k in st.balls){const d=Math.hypot(st.balls[k].x-p.x,st.balls[k].y-p.y);if(d<bd){bd=d;best=k}}
+ if(hd){/* v1.85: 새 화면은 6px 넘게 움직여야 공을 옮기고, 그냥 누르면 겨냥할 공 고르기. 빈 곳은 그 방향으로 겨냥 */stopAnim();cv.setPointerCapture(e.pointerId);if(best){drag=best;tapAt={x:e.clientX,y:e.clientY}}else{drag='hand';HAND.aimAt(p)}return}
  if(best){drag=best;cv.setPointerCapture(e.pointerId);stopAnim();sel=-1;render()}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);
  if(drag==='game'){GAME.move(p);return}
  if(drag==='sys'){curSys().drag.set(clampB(p));render();return}
+ if(drag==='hand'){HAND.aimAt(p);return}
+ if(tapAt){if(Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)<6)return;tapAt=null;HAND.clear();sel=-1}
  let x=Math.min(W-R,Math.max(R,p.x)),y=Math.min(H-R,Math.max(R,p.y));
  for(const k in st.balls){if(k===drag)continue;const o=st.balls[k],d=Math.hypot(x-o.x,y-o.y);if(d<2*R+1){const f=(2*R+1)/(d||1);x=o.x+(x-o.x)*f;y=o.y+(y-o.y)*f}}
  st.balls[drag]=clampB({x,y});render()});
-cv.addEventListener('pointerup',()=>{if(!drag)return;if(drag==='game'){drag=null;GAME.up();return}if(drag==='sys'){drag=null;curSys().drag.done();save();return}drag=null;clearSol();save()});
+cv.addEventListener('pointerup',()=>{if(!drag)return;if(drag==='game'){drag=null;GAME.up();return}if(drag==='sys'){drag=null;curSys().drag.done();save();return}
+ if(drag==='hand'){drag=null;return}if(tapAt){const b=drag;tapAt=drag=null;if(b===st.cue)U2.tapCue();else HAND.target(b);return}
+ drag=null;clearSol();save()});
 
 // ===== 모드·시스템 전환 =====
 function setMode(m){
@@ -674,6 +679,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/plus-two.js"></script>
 <script src="systems/no-english.js"></script>
 <script src="modes/game.js"></script>
+<script src="modes/hand.js"></script>
 <script src="ui2.js"></script>
 <script>
 {
