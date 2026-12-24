@@ -51,7 +51,7 @@ body.u2 #gUI{z-index:30}
 #u2d.sys.full .bx{display:none}#u2d.sys .wg button{font-size:13px;word-break:keep-all}#u2d.sys .go{padding:0 12px}#u2d.sys.full.r .go{font-size:14px;white-space:normal}
 #u2d.sys.b.big:not(.tall):not(.full){grid-template:"bx nav" 46px "bx wg" minmax(0,1fr) / minmax(0,1fr) 190px}#u2d.sys.b.big:not(.tall) .nav button{flex:1 1 0!important}
 /* 시스템 연습, 가로로 든 휴대폰: 좁은 띠에 식·보기·단추만 남기고 긴 설명은 「설명」 판에서 본다 */
-#u2d.sys.r.slim{grid-template:"bx bx" minmax(0,1fr) "nav wg" 36px / 2fr minmax(0,1fr);gap:4px;padding:4px}#u2d.slim .nav{gap:4px}#u2d.slim .nav button{height:auto}#u2d.slim [data-a=full],#u2d.slim .go{display:none!important}#u2d.sys.r.slim .wg button{font-size:13px}
+#u2d.sys.r.slim{grid-template:"bx bx" minmax(0,1fr) "nav wg" 36px / 2fr minmax(0,1fr);gap:4px;padding:4px}#u2d.slim .nav{gap:4px}#u2d.slim .nav button{height:auto}#u2d.sys.r.slim.sp{grid-template:"bx" minmax(0,1fr) "wg" 40px "nav" 42px / minmax(0,1fr)}#u2d.xs .wg .t{font-size:calc(11px/var(--tz,1));letter-spacing:-.08em}#u2d.slim [data-a=full],#u2d.slim .go{display:none!important}#u2d.sys.r.slim .wg button{font-size:13px}
 #u2d.slim .bx #sysS{gap:4px}#u2d.slim .bx #sysS>*{flex:1 1 100%;min-width:0}#u2d.slim .bx #sysS .box{background:none;padding:0;border-radius:0}#u2d.slim #dhNav,#u2d.slim .bx p,#u2d.slim .bx ul,#u2d.slim .bx .stat{display:none!important}
 #u2d.slim .bx .res{font-size:0;margin:4px 0!important;min-height:0!important;line-height:1.25;cursor:pointer}#u2d.slim .bx .res b,#u2d.slim .bx .res b.big{font-size:14px;font-weight:800;line-height:1.25}#u2d.slim .bx .res b span{display:inline-block;white-space:nowrap}#u2d.slim .bx .res>span{font-size:12px}#u2d.slim .bx .big{font-size:20px}#u2d.slim .bx h4{font-size:12px;margin:0;text-align:center}
 #u2d.slim .bx [style*="space-between"],#u2d.slim .bx [style*="auto minmax(0,1fr) auto"]{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:0 6px!important;font-size:12px!important}#u2d.slim .bx [style*="auto minmax(0,1fr) auto"]>.res{order:3;flex:1 1 100%}
@@ -186,8 +186,8 @@ function tick(now){hraf=0;if(!live||q('home').hidden){shown=false;return}if(!hv)
 const BM=92,RM=88;
 function size(){
  const AW=app.clientWidth,AH=app.clientHeight,mode=st.mode,port=AH>AW,dir=st.u2dir||'auto',low=mode==='sys'&&!port&&AH<460;
- // 세로 화면에서 당구대를 세울지: 게임은 큰 쪽, 연습은 폴드 접은 화면처럼 넓적하면 눕히고(12-24 사용자 요청 유지) 일반 휴대폰이면 세운다
- const rots=!port?[false]:dir==='v'?[true]:dir==='h'?[false]:mode==='game'?[true,false]:AH/AW<1.75?[false]:[true];
+ // 세로 화면에서 당구대를 세울지: 게임은 큰 쪽, 연습은 폴드 접은 화면(폭 416, 비율 1.26~1.58)처럼 넓적하면 눕히고(12-24 사용자 요청 유지) 일반 휴대폰이면 세운다. 주소창이 보이는 브라우저는 360x620, 393x660쯤이라 1.75로 나누면 휴대폰도 눕혀져 당구대가 작아졌다(v1.92)
+ const rots=!port?[false]:dir==='v'?[true]:dir==='h'?[false]:mode==='game'?[true,false]:AH/AW<(AW<400?1.3:1.6)?[false]:[true];
  const sys=mode==='sys',flat=port&&!rots[0],full=!!st.u2full&&!low&&!flat, /* 눕힌 당구대는 이미 폭을 꽉 채워 「크게」가 소용없다 */
   narrow=sys&&!full&&(low||port),bm=sys?(full?54:Math.round(Math.max(190,Math.min(250,AH*.29)))):BM,rm=narrow?112:sys&&!full?Math.max(172,Math.min(250,AW*.28)):RM;
  let best=null;for(const rot of rots)for(const side of['b','r']){const aw=AW-(side==='r'?rm:0),ah=AH-(side==='b'?bm:0),lw=rot?ah:aw,sh=rot?aw:ah,k=Math.min(lw/(W+2*TBL.RIM),sh/(H+2*TBL.RIM)),f=TBL.RIM*k; // 테두리도 실제 대대 비율
@@ -200,10 +200,10 @@ function size(){
  const dk=side==='b'?{l:0,t:sh,w:AW,h:AH-sh}:{l:sw,t:0,w:AW-sw,h:AH};
  Object.assign(d.style,{left:dk.l+'px',top:dk.t+'px',width:dk.w+'px',height:dk.h+'px'});
  const tall=side==='b'&&dk.h>=260,big=side==='b'?dk.h>=150&&(dk.w>=600||tall):dk.h>=600;
- d.className=[side,mode,big&&'big',tall&&'tall',mode==='free'&&side==='b'&&(tall||dk.w>=600)&&'chips',sys&&full&&'full',slim&&'slim',sys&&!slim&&side==='b'&&'snug',flat&&'flat',slim&&dk.h<275&&'tight',side==='r'&&dk.h<340&&'short',side==='r'&&mode==='free'&&dk.h<290&&'low'].filter(Boolean).join(' ');
+ d.className=[side,mode,big&&'big',tall&&'tall',mode==='free'&&side==='b'&&(tall||dk.w>=600)&&'chips',sys&&full&&'full',slim&&'slim',slim&&port&&'sp',AW<380&&side==='b'&&'xs',sys&&!slim&&side==='b'&&'snug',flat&&'flat',slim&&dk.h<275&&'tight',side==='r'&&dk.h<340&&'short',side==='r'&&mode==='free'&&dk.h<290&&'low'].filter(Boolean).join(' ');
 
  // 휴대폰의 글자 크기 설정이 크면 좁은 띠에서 글자가 잘리므로, 띠 안에서는 조금만 커지게 한다
- const z=textZoom();d.style.setProperty('--fz',Math.min(1,1.12/z));d.style.setProperty('--sz',slim?1:side==='r'?Math.min(1,Math.max(.72,dk.w/(215*z))):Math.min(1,1.15/z));
+ const z=textZoom();d.style.setProperty('--tz',z);d.style.setProperty('--fz',Math.min(1,1.12/z));d.style.setProperty('--sz',slim?1:side==='r'?Math.min(1,Math.max(.72,dk.w/(215*z))):Math.min(1,1.15/z));
  d.slim=slim;d.flat=flat&&sys;d.snug=sys&&!slim&&side==='b';d.big=big;d.tall=tall;d.side=side;d.dh=dk.h;d.dw=dk.w;
  s.classList.toggle('side',!port);m.classList.toggle('side',!port);
  build();placePad();render(lastFrame);up()}
