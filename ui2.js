@@ -103,10 +103,10 @@ body.u2 #home .c1{--d:.4s}body.u2 #home .c2{--d:.54s}body.u2 #home .c3{--d:.68s}
 `;
 let live=false,d,p,s,m,pad=null,vis='',fsTried=false;
 const app=document.querySelector('.app'),q=i=>document.getElementById(i),mk=(id,h,o={})=>{const e=document.createElement('div');e.id=id;e.innerHTML=h;Object.assign(e,o);app.appendChild(e);return e};
-const on=()=>DEV()&&st.ui2!==0,U=()=>GAME.u;
+const on=()=>st.ui2!==0,U=()=>GAME.u;
 const hdr=t=>`<div class="hdr"><span>${t}</span><button data-x aria-label="닫기">${ic('x')}</button></div>`;
-// 「지금 앱 화면으로 보기」를 고른 뒤 돌아오는 단추: 개발자 모드일 때만 첫 화면에 나온다
-function backBtn(){let b=q('u2back');const need=DEV()&&st.ui2===0;if(!need){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='u2back';b.textContent='새 화면 시험하기';b.style.cssText='display:block;margin:10px auto 0;padding:10px 18px;min-height:44px;border:1px solid #fff;border-radius:10px;background:#14171a;color:#fff;font:700 15px/1.2 "Noto Sans KR",system-ui,sans-serif;cursor:pointer';
+// 「예전 화면으로 보기」를 고른 뒤 돌아오는 단추: 첫 화면에 나온다
+function backBtn(){let b=q('u2back');const need=st.ui2===0;if(!need){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='u2back';b.textContent='새 화면으로 보기';b.style.cssText='display:block;margin:10px auto 0;padding:10px 18px;min-height:44px;border:1px solid #fff;border-radius:10px;background:#14171a;color:#fff;font:700 15px/1.2 "Noto Sans KR",system-ui,sans-serif;cursor:pointer';
  b.onclick=()=>setUI(1);document.querySelector('#home .hm').append(b)}
 // 켜고 끄기: 원래 요소를 옮겨 쓰고, 끄면 제자리로 돌려놓는다
 function sync(){const want=on();backBtn();if(want===live)return live;live=want;const strip=document.querySelector('.strip'),C=q('colC');
@@ -229,11 +229,11 @@ function paintPad(){const u=U(),i=u&&u.info();if(!pad||!i)return;const v=p.query
  if(c){if(pad==='th'){fitC(c,198,110);u.paintTh(c)}else{fitC(c,130,130);u.paintTp(c)}}const r=p.querySelector('input');if(r)r.value=i.pw}
 // ----- 메뉴 -----
 function openMenu(){const g=st.game||{},o=(a,t,on)=>`<button data-a="${a}"${on==null?'':` aria-pressed="${on}"`}>${t}</button>`,port=app.clientHeight>app.clientWidth,dir=st.u2dir||'auto';s.hidden=true;closePad();m.hidden=false;
- m.innerHTML=hdr(`메뉴 <small style="font-size:12px;font-weight:500">v${GAME.ver} · 새 화면 시험 중</small>`)+`<div class="g g3">${o('m-free','자유 해법',st.mode==='free')}${o('m-game','실전 게임',st.mode==='game')}${o('m-sys','시스템 연습',st.mode==='sys')}</div>
+ m.innerHTML=hdr(`메뉴 <small style="font-size:12px;font-weight:500">v${GAME.ver}</small>`)+`<div class="g g3">${o('m-free','자유 해법',st.mode==='free')}${o('m-game','실전 게임',st.mode==='game')}${o('m-sys','시스템 연습',st.mode==='sys')}</div>
  ${port?`<div class="lb">세로 화면에서 당구대 방향</div><div class="g g3">${o('d-auto','알아서',dir==='auto')}${o('d-v','세우기',dir==='v')}${o('d-h','눕히기',dir==='h')}</div>`:''}
  <label>공·쿠션 소리<input type="range" id="u2vol" min="0" max="100" step="5" value="${g.vol!=null?g.vol:70}"></label><label>배경 음악<select id="u2bgm">${['끔','조용히','보통'].map((t,i)=>`<option value="${i}"${i===(g.bgm||0)?' selected':''}>${t}</option>`).join('')}</select></label>
  <label>화면 아래 여백 <small>(아래 단추가 잘릴 때)</small><select id="u2pad">${[[-1,'자동'],[0,'없음'],[24,'조금'],[56,'보통'],[90,'많이']].map(([v,t])=>`<option value="${v}"${v===(g.padB==null?-1:g.padB)?' selected':''}>${t}</option>`).join('')}</select></label>
- <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('line','경로 선',showLine)+o('more','해법 자세히·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('old','지금 앱 화면으로 보기')}</div>`;
+ <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('line','경로 선',showLine)+o('more','해법 자세히·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('old','예전 화면으로 보기')}</div>`;
  m.querySelector('#u2vol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;save()};m.querySelector('#u2vol').onchange=()=>GAME.snd('b',2600);
  m.querySelector('#u2pad').onchange=e=>{const v=+e.target.value;st.game=st.game||{};st.game.padB=v<0?undefined:v;save();window.size()};
  m.querySelector('#u2bgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()}}

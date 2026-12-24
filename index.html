@@ -233,7 +233,7 @@ const API={
 
 // ---- 당구대 ----
 function size(){
- const u2=!!window.U2&&U2.sync(); /* v1.79: 개발자 모드의 새 화면(ui2.js) */
+ const u2=!!window.U2&&U2.sync(); /* v1.79: 새 화면(ui2.js), v1.84부터 모두에게 기본 */
  setWide();if(!$('home').hidden)showHome();const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
  {const g=st.game||{},pb=u2?U2.pad():g.padB!=null?g.padB:(window.top!==window&&matchMedia('(pointer:coarse)').matches?56:0);document.documentElement.style.setProperty('--pb',pb+'px')} // 아래 여백(v1.33: 폰 브라우저 안 아티팩트에서 아래 줄 잘림)
  if(u2){U2.size();return}

@@ -1,0 +1,120 @@
+// ===== 파이브 앤 하프 배우기: 단계들이 함께 쓰는 자리·그리기 도구 =====
+const FHU=(()=>{
+const el=i=>document.getElementById(i);
+// 좁은 화면에서는 당구대가 세로로 돌아가므로(왼쪽이 위로) 방향 말도 보이는 대로 바꾼다
+const DIR={'왼쪽 아래 코너':'왼쪽 위 코너','왼쪽 위 코너':'오른쪽 위 코너','오른쪽 위 코너':'오른쪽 아래 코너','오른쪽 아래 코너':'왼쪽 아래 코너','아래 장쿠션':'왼쪽 장쿠션','위 장쿠션':'오른쪽 장쿠션','왼쪽 단쿠션':'위 단쿠션','왼쪽':'위쪽','오른쪽':'아래쪽'};
+const say=t=>geo.rot?DIR[t]:t;
+// 숫자가 있는 네 줄. at(p) = 당구대 좌표(쿠션 날 위), edge = 어느 쿠션, frame = 프레임 포인트에서 읽는지
+const G={
+ sl:{name:'출발수',set:'s',where:'아래 장쿠션',from:'왼쪽 아래 코너',base:50,col:'#ffd84d',edge:'b',frame:true,num:FHR.startLong,ps:[1,2,3,4,5,6,7],at:p=>({x:p*D,y:H}),
+  tip:'코너가 50이고, 코너에서 한 포인트 멀어질 때마다 5씩 줄어듭니다.'},
+ ss:{name:'출발수',set:'s',where:'왼쪽 단쿠션',from:'왼쪽 아래 코너',base:50,col:'#ffd84d',edge:'l',frame:true,num:FHR.startShort,ps:[1,2,2.5,3],at:p=>({x:0,y:H-p*D}),
+  tip:'60과 70은 한 포인트마다, 80부터는 반 포인트마다 10씩 늘어납니다.'},
+ f:{name:'1쿠션수',set:'f',where:'위 장쿠션',from:'오른쪽 위 코너',base:0,col:'#ff9d94',edge:'t',frame:true,num:FHR.first,ps:[1,2,3,4,5,5.5,6],at:p=>({x:W-p*D,y:0}),
+  tip:'50까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'},
+ t:{name:'3쿠션수',set:'t',where:'아래 장쿠션',from:'오른쪽 아래 코너',base:0,col:'#8be9ff',edge:'b',frame:false,num:FHR.third,ps:[1,2,3,4,4.5,5],at:p=>({x:W-p*D,y:H}),
+  tip:'40까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'},
+ l:{name:'4쿠션 라인',where:'왼쪽 단쿠션',col:'#e3b8ff',edge:'l',frame:false,ps:Object.values(FHR.line4).filter(p=>p>0),num:p=>+Object.keys(FHR.line4).find(n=>Math.abs(FHR.line4[n]-p)<.01),at:p=>({x:0,y:p*D})}};
+// 숫자 → 칸 수 (FHR의 반대 방향)
+const inv={first:f=>f<=50?f/10:5+(f-50)/20,third:t=>t<=40?t/10:4+(t-40)/20,start:s=>s<=50?{g:'sl',p:(50-s)/5}:{g:'ss',p:s<=70?(s-50)/10:2+(s-70)/20}};
+// 출발수와 1쿠션수는 날에서 DF 바깥인 프레임 포인트 줄에서 읽는다
+const aimPt=f=>({x:W-inv.first(f)*D,y:-DF});
+const startPt=s=>s===50?{x:-DF/2,y:H+DF/2}:s<50?{x:inv.start(s).p*D,y:H+DF}:{x:-DF,y:H-inv.start(s).p*D};
+// 1쿠션 겨냥 f에서 수구를 지나 뒤로 그은 선이 만나는 출발 자리와 숫자 (코너 구간은 50)
+function read(b,f){const a=aimPt(f),dx=b.x-a.x,dy=b.y-a.y;if(dy<=0)return null;let u=(H+DF-a.y)/dy,q={x:a.x+dx*u,y:H+DF},s;
+ if(q.x<-DF){u=(-DF-a.x)/dx;q={x:-DF,y:a.y+dy*u};s=FHR.startShort(Math.max(0,(H-q.y)/D))}else s=FHR.startLong(Math.max(0,q.x/D));
+ return{a,q,s,f,t:s-f}}
+// 출발 s에서 1쿠션 f로 가는 선 위의 수구 (u = 출발 쪽에서 간 비율). 당구대 안이 아니면 null
+const ballOn=(s,f,u)=>{const q=startPt(s),a=aimPt(f),b={x:q.x+(a.x-q.x)*u,y:q.y+(a.y-q.y)*u};return b.x>R+6&&b.x<W-R-6&&b.y>R+6&&b.y<H-R-6?b:null};
+// ----- 손으로 끌기: 1쿠션(위 장쿠션)과 출발(노란 띠)을 같은 방식으로 옮긴다 -----
+const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+const firstNum=p=>FHR.first(lim((W-p.x)/D,0,8)); // 손가락 자리의 1쿠션수
+const startNum=p=>H-p.y>p.x?FHR.startShort(lim((H-p.y)/D,0,3)):FHR.startLong(lim(p.x/D,0,7)); // 손가락 자리의 출발수
+const onFirst=p=>p.y<D*1.1,onStart=p=>p.y>H-D*.6&&p.x<D*7.4||p.x<D*.6&&p.y>H-D*3.4;
+// 출발 s에서 수구 자리 b를 지나는 선의 1쿠션수. 위 장쿠션으로 갈 수 없으면 null
+const aimFrom=(b,s)=>{const q=startPt(s),dy=q.y-b.y;if(dy<=1)return null;return FHR.first(lim((W-(q.x+(b.x-q.x)*(q.y+DF)/dy))/D,0,8))};
+// 잡은 자리와 지금 숫자가 가까우면 그 차이를 지켜, 손가락을 대는 순간 튀지 않게 한다
+const grab=(k,now,at)=>({k,off:now!=null&&Math.abs(now-at)<=2.5?now-at:0});
+const side=s=>say(s>50?'왼쪽 단쿠션':'아래 장쿠션'); // 출발수를 읽는 쿠션
+// 당점은 언제나 3팁. c = 시각(2.5 = 2시 반), 돌려주는 값 = 좌우·상하 팁 수
+const TIP=(c=2.5)=>[3*Math.sin(c/6*Math.PI),3*Math.cos(c/6*Math.PI)],clockName=c=>`${Math.floor(c)||12}시${c%1?' 반':''}`,tipName=c=>clockName(c)+' 3팁';
+// 수구 b에서 출발 s, 1쿠션 f로 친 길. 모양(휘는 정도, 2쿠션)은 물리 엔진이고, 3쿠션과 4쿠션에 닿는 자리는 자료 값(FHR.land, FHR.spot4)에 맞춘다.
+// 엔진만으로는 4쿠션이 자료보다 최대 0.8칸 길게 나와 라인과 어긋나기 때문. n: 떨어진 날, p: 4쿠션 자리(칸), low: 3쿠션까지의 점 수
+const engine=(b,f,clk)=>{const a=aimPt(f),[sd,vn]=TIP(clk),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),SPEEDS[2],sd,3-vn,[],130,true,true),e=1.5;
+ if(!r||!r.path||r.rails.slice(0,3).join('')!=='012')return null;const P=r.path,at=(from,ok)=>{for(let i=from;i<P.length;i++)if(ok(P[i][0],P[i][1]))return i;return-1};
+ const i2=at(1,x=>x>W-R-e),i3=i2<0?-1:at(i2+1,(x,y)=>y>H-R-e),i4=i3<0?-1:at(i3+1,(x,y)=>x<R+e||y<R+e);return i3<0?null:{P,i2,i3,i4,n:FHR.third((W-P[i3][0])/D)}};
+function sysPath(b,s,f,clk=FHR.clock(f)){const E=engine(b,f,clk);if(!E)return null;const{P,i2,i3,i4}=E;let n=FHR.land(s-f);
+ if(clk!==FHR.clock(f)){const o=engine(b,f,FHR.clock(f));if(o)n+=E.n-o.n} // 시각을 달리 친 만큼은 엔진의 차이로
+ const keep=v=>Math.max(R,v),low=[W-inv.third(n)*D,P[i3][1]],p=i4<0?null:FHR.spot4(FHR.lineOf(s,f)),end=p==null?null:p>=0?[R,keep(p*D)]:[keep(-p*D),R];
+ const leg=(i,j,d0,d1)=>{const l=[0];for(let k=i+1;k<=j;k++)l.push(l[k-i-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));const T=l[j-i]||1;
+  return P.slice(i,j+1).map(([x,y],k)=>{const t=l[k]/T;return[x+d0[0]*(1-t)+d1[0]*t,y+d0[1]*(1-t)+d1[1]*t]})};
+ const d3=[low[0]-P[i3][0],0],path=[...P.slice(0,i2),...leg(i2,i3,[0,0],d3)],cut=path.length;
+ if(end)path.push(...leg(i3,i4,d3,[end[0]-P[i4][0],end[1]-P[i4][1]]).slice(1));return{b,s,f,n,p,path,low:cut}}
+const STEPS=[['fh-learn','숫자 자리'],['fh-line','선 찾기'],['fh-tip','계산값'],['fh-four','4쿠션'],['fh-real','실전 배치']];
+const go=id=>{const s=el('sysSel');s.value=id;s.dispatchEvent(new Event('change'))};
+// 배우는 순서: 당구대 바로 아래에 늘 보이는 줄. 지금 단계는 네모 테두리, 통과한 단계는 ✓
+const BOX='<nav id="fhNav" aria-label="배우는 순서" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px"></nav><div class="box grow" id="fhBox"></div>';
+const nav=now=>{const e=el('fhNav');if(!e)return;const one=innerWidth>=600&&!document.body.classList.contains('wide'),t=STEPS.map(([id,n],i)=>{const on=id===now,ok=(st.sd[id]||{}).passed?' ✓':'';return`<button ${on?'aria-current="step"':''} onclick="FHU.go('${id}')" style="min-height:${one?32:44}px;padding:0;border-radius:8px;border:${on?'3px solid var(--acc)':'1px solid transparent'};background:${on?'var(--card,transparent)':'transparent'};color:${on?'var(--ink)':'var(--mute)'};font-size:13px;line-height:1.3;letter-spacing:-.03em;font-weight:${on?800:600};white-space:nowrap;cursor:pointer">${one?`${i+1}단계 ${n}${ok}`:`<span style="display:block;font-size:12px">${i+1}단계${ok}</span>${n}`}</button>`}).join('');if(e.was!==t){e.was=t;e.innerHTML=t}};
+const PRI='style="background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;width:100%"';
+const noTip=()=>{document.querySelector('.box.tipw').style.display='none'}; // 당점이 없는 단계
+// 설명 칸: 모든 단계에 같은 당점 설명을 넣고, 넣은 뒤 drawTip으로 공을 그린다
+const tipBox=(more='')=>`<div class="box"><h3>당점</h3><div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center"><canvas width="216" height="216" id="fhTip" style="width:108px;height:108px" role="img" aria-label="수구의 2시 반 3팁 자리"></canvas><ul style="margin:0"><li>출발이 어디든 수구의 <b>2시 반 3팁</b>을 칩니다.</li><li>2시 반은 공을 시계로 볼 때 3시보다 조금 위입니다.</li><li>3팁은 가운데에서 바깥으로 셋째 원, 칠 수 있는 거의 끝입니다.</li><li>1쿠션이 0, 곧 코너일 때만 <b>1시 반 3팁</b>을 칩니다. 셋째 원은 그대로 두고, 자리만 2시 반에서 1시 반으로 올립니다. 위로 올라간 만큼 옆 회전이 줄어듭니다.</li>${more}</ul></div><p style="margin:6px 0 0">당구대를 반대 방향으로 돌릴 때는 거울처럼 9시 반 3팁, 코너는 10시 반 3팁입니다.</p></div>`;
+// 당점 표시(그림만, v1.70 사용자 요청): 시침 각도 15도로 찍으면 2시 45분처럼 낮아 보여 21도로 올리고, 점은 큐팁보다 작게 가운데만 찍는다.
+// 길 계산에 쓰는 당점은 TIP 그대로다. (x,y) 공 가운데, r 공 반지름, clk 시각
+const TIPUP=21*Math.PI/180;
+const tipDot=(g,x,y,r,clk=2.5)=>{const d=3*r*TIPVIS/R,up=clk===2.5?TIPUP:(3-clk)*Math.PI/6;g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x+d*Math.cos(up),y-d*Math.sin(up),Math.max(2.8,r*.13),0,7);g.fill();g.stroke()};
+const plainDot=(g,x,y,r,n)=>{g.fillStyle='#d8261d';g.strokeStyle='#fff';g.lineWidth=Math.max(1,r*.035);g.beginPath();g.arc(x,y-n*r*TIPVIS/R,Math.max(2.8,r*.13),0,7);g.fill();g.stroke()}; // 12시 n팁(무회전)
+const drawTip=()=>{const c=el('fhTip');if(c){drawTipBall(c,COL.w);tipDot(c.getContext('2d'),c.width/2,c.height/2,c.width*.42)}};
+// h = draw(g,h)에서 받은 것
+const ball0=drawBall; // 그리는 동안 바뀌는 window.drawBall 대신 원래 것(단추가 피할 공으로 적히지 않게)
+function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g.textAlign='center';g.textBaseline='middle';
+ // 그린 것의 자리를 적어 둔다: 글자 칸은 네모(화면 방향으로 돌아간 것까지), 길은 촘촘한 점
+ const note=(x,y,w,hh)=>{if(geo.rot)[w,hh]=[hh,w];for(const a of[-.5,0,.5])for(const b of[-.5,0,.5])obs.push([x+w*a,y+hh*b])};
+ const trail=P=>{for(let i=1;i<P.length;i++){const x0=X(P[i-1].x),y0=Y(P[i-1].y),dx=X(P[i].x)-x0,dy=Y(P[i].y)-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8));for(let j=0;j<=n;j++)obs.push([x0+dx*j/n,y0+dy*j/n])}};
+ // 당점을 찍은 수구 그림. 공·길·숫자에서 떨어진 빈 자리에 놓고, 같은 장면(key)에서는 움직이지 않는다.
+ // o: clk 당점의 시각(없으면 점을 찍지 않음), text 설명, balls 공들(당구대 좌표), soon 곧 그려질 길들. 돌려주는 값은 떠 있는 단추가 피할 점들
+ const tipBall=(sys,key,o,z=1)=>{const r=z*Math.max(19,Math.min(38,(Y(H)-Y(0))*.105)),f=Math.max(z<1?10.5:12,Math.min(16,r*.52)),t=o.text||tipName(o.clk);g.font=`800 ${f}px "Noto Sans KR",sans-serif`;
+  const w0=Math.max(2*r,g.measureText(t).width+f*.9)+4,h0=2*r+f*1.6+6,[w,hh]=geo.rot?[h0,w0]:[w0,h0],k2=[key,geo.rot,Math.round(h.w)].join();
+  let at=sys.tipAt;if(z===1&&at&&at.z<1&&(at.key===k2||h.anim))return tipBall(sys,key,o,at.z);if(!at||at.key!==k2&&!h.anim){for(const P of o.soon||[])if(P)trail(P.map(p=>Array.isArray(p)?{x:p[0],y:p[1]}:p));for(const b of o.balls||[])if(b)note(X(b.x),Y(b.y),R*h.k*2+8,R*h.k*2+8);
+   const m=6,x0=X(0)+m+w/2,x1=X(W)-m-w/2,y0=Y(0)+m+hh/2,y1=Y(H)-m-hh/2,pose=[geo.rot,Math.round(h.w),z].join();let best=null;
+   const room=(x,y)=>{let c=99;for(const[a,b]of obs){const d=Math.hypot(Math.max(Math.abs(a-x)-w/2,0),Math.max(Math.abs(b-y)-hh/2,0));if(d<c){c=d;if(c===0)break}}return c};
+   if(at&&at.pose===pose){const c=room(at.x,at.y);if(c>=9)best={v:0,x:at.x,y:at.y,c}} // 끌 때 옮겨 다니지 않게, 지금 자리가 비어 있으면 그대로
+   if(!best)
+   for(let x=x0;x<=x1;x+=7)for(let y=y0;y<=y1;y+=7){const c=room(x,y);
+    // 9px 넘게 떨어지면 충분하다. 그다음은 당구대 가운데에 가까운 쪽(구석은 떠 있는 단추 자리)
+    const v=Math.min(c,9)*1e4-Math.hypot(x-X(W/2),y-Y(H/2));if(!best||v>best.v)best={v,x,y,c}}
+   if(best.c<4&&z>.75)return tipBall(sys,key,o,z-.14); // 길이 촘촘하면 조금 작게 해서 빈 자리를 찾는다
+   at=sys.tipAt={...best,key:k2,z,pose}}
+  const{x,y}=at;g.save();g.translate(x,y);if(geo.rot)g.rotate(-Math.PI/2);g.translate(0,-h0/2+r+2);
+  ball0(g,0,0,r,COL.w);const u=r*TIPVIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
+  if(o.up)plainDot(g,0,0,r,o.up);else if(o.clk)tipDot(g,0,0,r,o.clk);
+  g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const tw=g.measureText(t).width+f*.9;g.fillStyle='rgba(12,16,24,.8)';g.beginPath();g.roundRect?g.roundRect(-tw/2,r+4,tw,f*1.5,f*.45):g.rect(-tw/2,r+4,tw,f*1.5);g.fill();g.fillStyle='#fff';g.fillText(t,0,r+4+f*.78);g.restore();
+  const A=[];for(let a=-w/2;a<=w/2+1;a+=w/3)for(let b=-hh/2;b<=hh/2+1;b+=hh/3)A.push({x:x+a,y:y+b});return A};
+ // 틀에서 읽는 숫자는 틀 위에, 날에서 읽는 숫자는 쿠션 날 안쪽에
+ // (out: 날에서 읽는 숫자도 공을 가리지 않게 틀 위에)
+ const spot=(q,ext)=>{const c=G[q.g],a=c.at(q.p);if(q.g==='l'&&q.p===0)q={...q,out:true}; /* 코너로 들어오는 길의 끝을 가리지 않게 틀 위에 */
+  const fo=Math.min(fr*.5,fr-ext-2),o=c.frame||q.out?-fo:Math.max(ext+6,3*ext+6-fr);let x=X(a.x),y=Y(a.y);
+  if(c.edge==='b')y-=o;else if(c.edge==='t')y+=o;else x+=o;
+  if(q.p===0&&c.edge==='b'&&c.frame)x-=fr*.5;if(q.p===0&&!c.frame&&!q.out){if(c.edge==='b')x-=fs*.8;else y+=fs*.9}return{x,y}};
+ const pill=(q,t,bg,fg,big)=>{const f=big?fs*1.2:fs;g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,s=spot(q,(G[q.g].edge==='l')!==!!geo.rot?w/2:hh/2);note(s.x,s.y,w,hh);
+  g.save();g.translate(s.x,s.y);if(geo.rot)g.rotate(-Math.PI/2);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()};
+ const nose=q=>{const c=G[q.g];if(c.frame)return;const a=c.at(q.p);g.strokeStyle=c.col;g.lineWidth=2.5;g.beginPath();if(c.edge==='l'){g.moveTo(X(a.x)-2,Y(a.y));g.lineTo(X(a.x)+fs*.45,Y(a.y))}else{g.moveTo(X(a.x),Y(a.y)-fs*.45);g.lineTo(X(a.x),Y(a.y)+2)}g.stroke()};
+ const board=(gs,skip)=>{for(const n of gs)for(const p of[0,...G[n].ps])nose({g:n,p}); // 날 표시를 먼저 그려 틀 숫자를 가리지 않게
+  for(const n of gs)for(const p of[0,...G[n].ps])if(G[n].num(p)!==skip&&!(n==='ss'&&p===0&&gs.includes('sl')))pill({g:n,p},String(G[n].num(p)),'rgba(12,16,24,.86)',G[n].col)};
+ const line=(P,col,w,dash)=>{trail(P);g.save();g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';if(dash)g.setLineDash(dash);g.beginPath();P.forEach((a,i)=>i?g.lineTo(X(a.x),Y(a.y)):g.moveTo(X(a.x),Y(a.y)));g.stroke();g.restore()};
+ // 출발수를 읽는 쪽: 왼쪽 아래 코너(50)에서 장쿠션과 단쿠션으로 이어지는 노란 띠, 선이 시작되는 자리에는 「출발」과 진행 방향
+ const startBand=mark=>{const o=h.fr*.5,x0=X(0)-o,y0=Y(H)+o;g.save();g.strokeStyle='rgba(255,216,77,.62)';g.lineWidth=h.fr*.5;g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.moveTo(x0,Y(H-3*D));g.lineTo(x0,y0);g.lineTo(X(7*D),y0);g.stroke();g.restore();if(mark)pill({g:'sl',p:0},'50','rgba(12,16,24,.86)',G.sl.col)};
+ const startTag=(r,ball,more=[])=>{const x0=X(r.q.x),y0=Y(r.q.y),x1=X(r.a.x),y1=Y(r.a.y),L=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/L,uy=(y1-y0)/L,s=fs*.75;
+  const bd=Math.hypot(X(ball.x)-x0,Y(ball.y)-y0),m=bd>h.fr+fs*5?(bd+h.fr)*.55:bd+fs*2.4,ax=x0+ux*m,ay=y0+uy*m; // 화살촉은 공과 겹치지 않게
+  g.fillStyle=G.sl.col;g.beginPath();g.moveTo(ax+ux*s,ay+uy*s);g.lineTo(ax-ux*s-uy*s*.8,ay-uy*s+ux*s*.8);g.lineTo(ax-ux*s+uy*s*.8,ay-uy*s-ux*s*.8);g.fill();
+  // 글자는 선의 오른쪽(1쿠션을 볼 때)에 붙인다
+  const at=(e,o)=>[Math.max(x0+ux*e-uy*o,X(0)+fs*(geo.rot?.9:2.4)),Math.min(y0+uy*e+ux*o,Y(H)-fs*(geo.rot?1.7:.9))],e=h.fr+fs*2.2,all=[ball,...more];
+  const room=([x,y])=>Math.min(...all.map(b=>Math.hypot(Math.max(0,Math.abs(x-X(b.x))-(geo.rot?.8:1.3)*fs),Math.max(0,Math.abs(y-Y(b.y))-(geo.rot?1.3:.8)*fs))));
+  const c=[at(e,fs*2.3),at(e,-fs*2.3),at(e+fs*2.5,fs*2.3),at(e+fs*2.5,-fs*2.3),at(e+fs*5,fs*2.3)],l=c.find(p=>room(p)>fs*.9)||c.reduce((a,b)=>room(b)>room(a)?b:a);const[lx,ly]=l; // 공을 가리면 선의 반대쪽
+  g.save();g.translate(lx,ly);if(geo.rot)g.rotate(-Math.PI/2);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;note(lx,ly,w,fs*1.5);
+  g.fillStyle=G.sl.col;g.beginPath();g.roundRect?g.roundRect(-w/2,-fs*.75,w,fs*1.5,fs*.4):g.rect(-w/2,-fs*.75,w,fs*1.5);g.fill();g.fillStyle='#15171a';g.fillText('출발',0,fs*.04);g.restore()};
+ // 끌어 옮길 수 있는 자리 표시: 쿠션 날 바로 안쪽의 세모
+ const grip=(q,col)=>{const c=G[q.g],a=c.at(q.p),x=X(a.x),y=Y(a.y),[dx,dy]=c.edge==='t'?[0,1]:c.edge==='b'?[0,-1]:[1,0],e=Math.max(1,((c.edge==='l')!==!!geo.rot?fs*1.15:fs*.85)-fr*.5+2)/* 숫자 칸을 덮지 않게 */;g.fillStyle=col||c.col;g.beginPath();g.moveTo(x+dx*e,y+dy*e);g.lineTo(x+dx*(e+14)-dy*8,y+dy*(e+14)-dx*8);g.lineTo(x+dx*(e+14)+dy*8,y+dy*(e+14)+dx*8);g.fill()};
+ return{fs,grip,pill,nose,board,line,startBand,startTag,tipBall}}
+return{tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();
