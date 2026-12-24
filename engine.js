@@ -33,6 +33,7 @@ const MU=1960;
 //  · 쿠션: Mathavan, Jackson & Parkin (2010) "A theoretical analysis of billiard ball dynamics under cushion impacts",
 //    Proc. IMechE Part C 224(9). 쿠션이 공 중심보다 높은 곳(37mm)을 누르고, 쿠션·천 두 곳의 마찰과 반발을 충격량 단위로 적분.
 //    pooltool(github.com/ekiefl/pooltool) 의 구현을 그대로 옮김.
+//    Portions derived from pooltool, licensed under the Apache License 2.0 (licenses/Apache-2.0.txt). Ported from Python to JavaScript and modified.
 //  · 공끼리: 마찰 없는 순간 충돌(반발 0.95), 회전은 그대로 → 밀어치기·끌어치기 곡선은 남은 회전이 천에서 만들어 냄.
 // 값(3쿠션 공 210g, 지름 61.5mm, UMB 쿠션 높이 37mm): 천 미끄럼 마찰 0.2, 쿠션 마찰 0.25(사용자 실전 경로로 맞춘 유일한 값, pooltool 기본 0.15·Mathavan 실측 스누커 0.14), 쿠션 반발 0.85, 비틀림 마찰 → ωz 감속 10.9 rad/s²
 const PHY={M:0.21,h:0.037,ec:0.85,fc:0.25,us:0.2,eb:0.95,ASP:5*(10*2/5/9)*9.81/2,NSTEP:60,eta:1};
