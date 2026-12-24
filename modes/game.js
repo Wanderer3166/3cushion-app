@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.78',APP_DATE='2026-12-24';
+const APP_VER='1.84',APP_DATE='2026-12-24';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -399,6 +399,7 @@ function thAt(e){const S=e.currentTarget.offsetWidth,r=Math.min(e.currentTarget.
 function scr(b){const u=geo.rot?geo.sw-Y(b.y):X(b.x),v=geo.rot?X(b.x):Y(b.y);return{x:cv.offsetLeft+u,y:cv.offsetTop+v}}
 function openPop(k){
  if(k&&k!==CUE()){G.aim.ob=k}if(G.free!=null)stepTh(0);G.free=null;G.aim.fine=0;trail=null;
+ if(window.U2&&U2.live){refresh();render();save();if(!k)U2.tapCue();return} // 새 화면: 조작은 당구대 밖 띠에서
  if(PM()){if(G.popHide||!popOn){G.popHide=false;showPanel(false)}refresh();render();save();return}
  showPanel(true);
 }
@@ -542,7 +543,7 @@ function tipSet(x,y){const t=Math.min(3,Math.round(Math.hypot(x,y)*2)/2);
  if(t===G.tip&&(h===G.clk||!t))return;G.tip=t;if(t)G.clk=h;tipFromClock();refresh();render();save();
 }
 function refresh(){
- if(!ui||!G)return;const q=i=>ui.querySelector('#'+i);
+ if(!ui||!G)return;if(window.U2)U2.up();const q=i=>ui.querySelector('#'+i);
  if(G.two){const m=meStats(),o=opStats(),t=CUE();
   q('gSc').innerHTML=`<span class="pl${t==='w'?' on':''}"><i class="dot" style="background:#fff"></i>${m.score}/${m.target}</span> <span class="pl${t==='y'?' on':''}"><i class="dot" style="background:#f6c21b"></i>${o.score}/${o.target}</span><small><span class="tn">${PN(t)} 차례</span><span class="sep"> · </span>${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`}
  else q('gSc').innerHTML=`${G.score}/${G.target}<small>${G.inning}이닝${G.run>1?` ${G.run}연속`:''}</small>`;
@@ -595,7 +596,7 @@ function flowRows(list,maxW){ // 가로 막대를 줄 바꿈하며 배치 → �
  const rows=[];let cur=null;for(const it of list){if(!cur||cur.w+GAP+it.w>maxW){cur={items:[],w:-GAP,h:0};rows.push(cur)}cur.items.push(it);cur.w+=GAP+it.w;cur.h=Math.max(cur.h,it.h)}return rows}
 function tableK(aw,ah){const fit=(lw,s2)=>{const f=Math.max(12,Math.min(lw,s2)*0.03);return Math.min((lw-2*f)/W,(s2-2*f)/H)};return Math.max(fit(aw,ah),fit(ah,aw))}
 function layout(AW,AH){
- if(!ui)return{l:0,t:0,r:0,b:0};MAXW=AW;ui.classList.toggle('cmp',Math.min(AW,AH)<480);
+ if(!ui||(window.U2&&U2.live))return{l:0,t:0,r:0,b:0};MAXW=AW;ui.classList.toggle('cmp',Math.min(AW,AH)<480);
  if(PM()){LK='pm'+(AW>AH?'L':'P');requestAnimationFrame(panelSync);
   /* 당구대 아래 여백이 작은 막대(약 32px)보다 좁으면 그만큼 비워 당구대와 겹치지 않게 함(12-21 사용자 요청) */
   if(!G.popHide){dock=dockPlan(AW,AH);return dock.ins} // 고정 조작판 자리를 비우고 남은 곳에 당구대(v1.23)
@@ -808,5 +809,15 @@ function down(p){if(anim||G.done)return false;const c=G.balls[CUE()];
  G.free=Math.atan2(p.y-c.y,p.x-c.x);trail=null;refresh();render();return true}
 function move(p){if(G.free==null)return;const c=G.balls[CUE()];G.free=Math.atan2(p.y-c.y,p.x-c.x);refresh();render()}
 function up(){save()}
-window.GAME={ver:APP_VER,snd:(k,v)=>snd(k,v),bgm:()=>bgmOn(),mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
+// 새 화면(ui2.js)이 쓰는 조작: 규칙과 값은 모두 여기 것을 그대로 쓴다
+function paintTh(c){const g=c.getContext('2d'),d=window.devicePixelRatio||1,W2=c.width,H2=c.height,r=Math.min(H2*0.42,W2/4.2),cx=W2/2,cy=H2/2;g.clearRect(0,0,W2,H2);
+ const gh=G.free!=null?ghost(G.free):null,ob=gh?gh.k:G.aim.ob;if(G.free!=null&&!gh){drawBall(g,cx,cy,r,'#888888',{alpha:.35,shadow:false});return}
+ const off=(gh?gh.cut:curCut())*r;drawBall(g,cx-off,cy,r,COL[ob],{shadow:false});drawBall(g,cx+off,cy,r,COL[CUE()],{alpha:.6,shadow:false});
+ g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=1.5*d;g.setLineDash([4*d,3*d]);g.beginPath();g.arc(cx+off,cy,r,0,7);g.stroke();g.setLineDash([])}
+const u={shoot,undo,openSheet,fine,tipStep,tipAt,paintTh,paintTp:c=>drawTipBall(c,COL[CUE()],G.sd,G.vn),
+ thAt:e=>{const S=e.currentTarget.offsetWidth,r=Math.min(e.currentTarget.offsetHeight*0.42,S/4.2);setCut((e.offsetX-S/2)/r);save()},th16(d){th16(d);render()},
+ setPw(v){G.pw=v;refresh();render();save()},setShot(k){applyShot(k);trail=null;refresh();render();save()},shots:()=>{const n=SHOT();return Object.entries(SHOTS).map(([k,s])=>[k,s.nm,s===n])},
+ info(){if(!ui||!G||!G.balls)return null;const sh=SHOT(),gh=G.free!=null?ghost(G.free):null,L=G.free!=null?(gh?thFromCut(gh.cut):'빈쿠션'):thTxt();
+  return{score:ui.querySelector('#gSc').innerHTML,msg:ui.querySelector('#gMsg').innerHTML,shot:sh.nm,special:sh!==SHOTS.n,undo:stk().length&&!anim,th:L.replace(/ [+-][\d.]+°$/,''),thL:L,tip:tipTxt(),pw:G.pw,done:G.done,busy:!!anim}}};
+window.GAME={ver:APP_VER,u,snd:(k,v)=>snd(k,v),bgm:()=>bgmOn(),mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
 })();
