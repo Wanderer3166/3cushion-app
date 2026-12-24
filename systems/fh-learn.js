@@ -87,7 +87,7 @@ registerSystem({
    g.fillStyle='rgba(255,255,255,.75)';g.font=`700 ${fs}px "Noto Sans KR",sans-serif`;
    [['출발',.2,0,fs*3.2,0],['1쿠션',1,1,0,fs*2],['2쿠션',1,2,-fs*2.6,0],['3쿠션',1,3,0,-fs*4.2]].forEach(([t,u,i,dx,dy])=>{const a=P[i],b=i?P[i]:P[1],m=i?a:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];text(t,X(m[0])+dx,Y(m[1])+dy)});g.restore()};
   if(!z){const gs=Object.keys(G).filter(n=>d.set==='all'||G[n].set===d.set),s=this.sel;if(!s)track();
-   board(gs);if(!s)this.avoid=tipBall(this,'board',{tips:3,soon:[[[W*.012,H*.985],[W-3*D,0],[W,H*.4],[W-2*D,H]]]});
+   board(gs);if(!s)this.avoid=tipBall(this,'board',{clk:2.5,soon:[[[W*.012,H*.985],[W-3*D,0],[W,H*.4],[W-2*D,H]]]});
    if(s){count(s);pill(s,String(num(s)),G[s.g].col,'#15171a',true)}return}
   if(z.end)return;
   const q=z.list[z.i],r=z.res;

@@ -30,7 +30,7 @@ const ro=t=>{const c=t.charCodeAt(t.length-1)-0xAC00,j=c%28;return t+(c>=0&&j&&j
 function route(b,a,tip,order){const r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),POW,tip[0],3-tip[1],[],130,true,true);if(!r||r.rails.slice(0,order.length).join('')!==order)return null;
  const e=1.5,out=[r.path[0]];let n=0,last=null;for(const p of r.path.slice(1)){out.push(p);if(p[0]<R+e||p[0]>W-R-e||p[1]<R+e||p[1]>H-R-e){if(!last||Math.hypot(last[0]-p[0],last[1]-p[1])>5)n++;last=p;if(n===order.length)return out}}return null}
 // 회전: 2쿠션까지는 엔진, 3쿠션 날(FHR.land)·4쿠션(FHR.spot4)·5쿠션·6쿠션은 자료의 자리를 잇는다
-const spinPath=(b,s,f,L=s-f)=>{const P=route(b,aimPt(f),TIP(3),'01');if(!P||L<20||L>70)return null;
+const spinPath=(b,s,f,L=s-f)=>{const P=route(b,aimPt(f),TIP(),'01');if(!P||L<20||L>70)return null;
  return[...P,[W-inv.third(FHR.land(L))*D,H-R],[R,clamp(FHR.spot4(L)*D,R,H-R)],[clamp(DHR.five(L)*D,R+2,W-R),R],land(DHR.spot(L))]};
 const longPath=(b,s)=>{const P=route(b,aimPt(0),[0,3],'01230');return P&&[...P,land(DHR.plain(s))]};
 // 단쿠션 먼저: 아래 장쿠션 출발 p칸(오른쪽 아래 코너에서), 오른쪽 단쿠션 1쿠션 k칸
@@ -84,7 +84,7 @@ function screen(c){registerSystem({
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,3)}},
+ guide(){this.rot=!!geo.rot;this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||2.5)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},
@@ -102,7 +102,7 @@ function screen(c){registerSystem({
   const z=this.q;this.avoid=[];if(z&&z.end)return;const q=kit(g,h),it=z&&z.list[z.i],m=z?c.drawQuiz(q,it,z.f,z.res,this):c.drawLearn(q,d,this);
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
-  this.avoid.push(...q.tipBall(this,m.key,{tips:3,up:c.up,text:c.tipText,balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
+  this.avoid.push(...q.tipBall(this,m.key,{clk:2.5,up:c.up,text:c.tipText,balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
  _t:{deal:c.deal}
 })}
 // ===== 회전 =====
@@ -137,7 +137,7 @@ screen({id:'dh-spin',name:'회전 대회전 · 파이브 앤 하프',head:'대�
  deal:spinDeal,
  guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li>맞힐 공이 걸리는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">라인</b>을 읽습니다. ${say('오른쪽 아래 코너')}가 50입니다.</li><li><b class="c-gold">출발수</b>에서 라인을 뺀 값이 <b class="c-red">1쿠션수</b>입니다. 출발 50에서 코너(0)를 치면 한 바퀴 돌아 코너로 갑니다.</li><li>숫자는 3쿠션 때와 같은 자리, 같은 뺄셈입니다. 도착을 읽는 곳만 6쿠션으로 바뀝니다.</li></ol>
   <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px">${DHR.LS.map(L=>{const p=DHR.spot(L);return`<div><b style="font-size:16px">${L}</b><br>${p===0?'코너':(p<0?'장쿠션 ':'단쿠션 ')+kan(p)}</div>`}).join('')}</div></div>
-  ${tipBox('2시 반 3팁',['출발이 어디든 <b>2시 반 3팁</b>입니다.','여섯 쿠션을 돌 때까지 회전이 남아야 하므로, 코너를 칠 때도 3팁을 줄이지 않습니다.','급하게 때리지 말고 길게 밀어 한 바퀴를 돌립니다.'])}
+  ${tipBox('2시 반 3팁',['출발이 어디든 <b>2시 반 3팁</b>입니다.','여섯 쿠션을 돌 때까지 회전이 남아야 하므로, 코너를 칠 때도 1시 반으로 올리지 않고 2시 반 그대로 칩니다.','급하게 때리지 말고 길게 밀어 한 바퀴를 돌립니다.'])}
   <div class="box"><h3>알아 둘 점</h3><ul><li>코너보다 짧은 라인(20~40)은 장쿠션에서, 긴 라인(60, 70)은 단쿠션에서 읽습니다.</li><li>40 라인은 자료마다 코너에서 3분의 1칸부터 1칸까지 달라 문제에 넣지 않았습니다.</li><li>70보다 긴 라인도 자료끼리 반 칸 넘게 달라 뺐습니다.</li><li>출발이 50보다 작으면 조금 짧게, 크면 조금 길게 들어오는 편입니다.</li></ul></div>`,
  src:[['뽠주TV 166화','n1enVmHY2S4','20, 30, 50, 70 라인'],['달달한 30점 14강','kq9tWL33Wzk','4~6쿠션 자리'],['달달한 30점 20강','Pjm7BgjM2Qs','50부터의 긴 라인'],['당구왕 김빠따','aWEvKcO8yhs','출발 − 도착 = 1쿠션'],['머머리 아저씨','ODDGPodJtZk','대회전은 3팁, 코너가 50']]});
 // ===== 무회전 =====

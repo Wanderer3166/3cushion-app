@@ -140,6 +140,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
  body.wide #tipc{width:80px!important;height:80px!important}
  body:not(.wide) .strip,body:not(.wide) .sv{flex-direction:row;flex-wrap:wrap}
  body:not(.wide) .strip>.sv{flex:1 1 100%}
+ #sysGrp{flex:1 1 100%}#sysGrp button{min-height:40px;white-space:nowrap;letter-spacing:-.03em}
  body:not(.wide) .strip .box{flex:1 1 140px}
  body:not(.wide) #pick{flex-direction:row;flex-wrap:wrap}
  body:not(.wide) #pick button{flex:1 1 56px}
@@ -168,6 +169,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
   <div class="box grow"><h4>해법</h4><div id="pick"></div></div>
   <div class="box"><h4>세기 · 당점</h4><div class="pw"><div class="bars" id="bars"><i></i><i></i><i></i><i></i></div><div><div id="pwTxt">–</div><div id="pwSub" style="font-size:13px;color:var(--mute)">&nbsp;</div></div><div class="pwTip" id="pwTip"></div></div><button class="play" id="play">재생</button></div>
  </div>
+ <div class="seg" id="sysGrp" role="group" aria-label="연습 종류" hidden></div>
  <div class="sv" id="sysS" hidden></div>
 </div>
 
@@ -215,7 +217,7 @@ function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px'
 const SYSTEMS=[];
 function registerSystem(def){SYSTEMS.push(def)}
 /* v1.66(사용자: 시스템 연습은 모두에게 열고, 플러스 계열은 검증 전이라 잠금 — 개발자 모드에서만 열림) */
-const SYS_LOCK=['plus','plus-two'],sysOpen=s=>!SYS_LOCK.includes(s.id)||(typeof DEV==='function'&&DEV());
+const SYS_LOCK=['plus','plus-two','no-english'],sysOpen=s=>!SYS_LOCK.includes(s.id)||(typeof DEV==='function'&&DEV());
 const curSys=()=>{const s=SYSTEMS.find(s=>s.id===st.sys);return s&&sysOpen(s)?s:SYSTEMS.find(sysOpen)||SYSTEMS[0]};
 const sysData=id=>st.sd[id]||(st.sd[id]={});
 const API={
@@ -539,7 +541,7 @@ let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden
 /* v1.60(사용자: 개발자 모드 진입이 안 됨): 아티팩트 안에서는 localStorage가 막힐 수 있어 앱 저장값 st.dev에도 기억. 손가락이 조금 움직여도(pointerleave) 끊지 않고, 5번 빠르게 눌러도 켜짐 */
 const DEV=()=>{if(st.dev===1)return true;if(st.dev===0)return false;try{return localStorage.getItem('cushion3-dev')==='1'}catch(e){return false}};
 function setDev(on){st.dev=on?1:0;try{localStorage.setItem('cushion3-dev',on?'1':'0')}catch(e){}try{save()}catch(e){}}
-function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 배우기 · 무회전';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
+function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 대회전 라인';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
 {const c=document.querySelector('#home .cred');let t=null,taps=[];const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent='제작 : 이철성',1800)};
  const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
  c.addEventListener('pointerdown',e=>{clearTimeout(t);t=setTimeout(flip,2000);const n=Date.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=5)flip()});
@@ -614,14 +616,14 @@ function setMode(m){
  $('mFree').setAttribute('aria-pressed',m==='free');$('mSys').setAttribute('aria-pressed',m==='sys');$('mGame').setAttribute('aria-pressed',m==='game');
  document.querySelector('.app').classList.toggle('game',m==='game');document.body.classList.toggle('game',m==='game');if(m!=='game'){GAME.unmount();$('colA').style.padding='';$('colA').style.alignItems=''}
  {/* v1.41: 자유 해법에서는 당점 그림을 세기 칸에 함께 */const tw=document.querySelector('.box.tipw'),lb=tw.querySelector(':scope>div>div');if(m==='free'){$('pwTip').append($('tipc'),$('tipT'));tw.style.display='none'}else{tw.prepend($('tipc'));lb.after($('tipT'));tw.style.display=''}}
- const sys=m!=='free';$('freeS').hidden=sys;$('freeC').hidden=sys;$('sysS').hidden=!sys;$('sysC').hidden=!sys;$('sysSel').hidden=m!=='sys';
+ const sys=m!=='free';$('freeS').hidden=sys;$('freeC').hidden=sys;$('sysS').hidden=!sys;$('sysC').hidden=!sys;$('sysSel').hidden=m!=='sys';$('sysGrp').hidden=m!=='sys';
  if(m==='sys')mountSys();else if(m==='game'){$('sysS').innerHTML='';$('sysC').innerHTML='';GAME.mount()}else show();
  if(m!=='game'&&st.game&&st.game.bgm)GAME.bgm();
  size();
  save();
 }
 function mountSys(){
- const s=curSys();if(!s)return;st.sys=s.id;$('sysSel').value=s.id;
+ const s=curSys();if(!s)return;st.sys=s.id;$('sysSel').value=s.id;(st.sysLast=st.sysLast||{})[s.group]=s.id;showGrp();
  $('sysS').innerHTML='';$('sysC').innerHTML='';document.querySelector('.box.tipw').style.display='';
  s.mount($('sysS'),$('sysC'),API);render();
 }
@@ -631,6 +633,10 @@ function buildSysSel(){
  $('sysSel').value=curSys().id;
 }
 $('mFree').onclick=()=>setMode('free');$('mSys').onclick=()=>setMode('sys');$('mGame').onclick=()=>setMode('game');
+// v1.74: 당구대 바로 아래에서 연습 종류를 고르는 줄(12-24 사용자: 목록이 아래에 있어 파이브 앤 하프를 못 찾음). 누르면 그 종류에서 마지막에 보던 화면
+const GRPN={'파이브 앤 하프 배우기':'파이브 앤 하프','무회전 계열':'무회전 반사각'};
+const showGrp=()=>{const now=curSys().group,gs=[...new Set(SYSTEMS.filter(sysOpen).map(s=>s.group))];$('sysGrp').innerHTML=gs.map(g=>`<button data-g="${g}" aria-pressed="${g===now}" style="padding-left:2px;padding-right:2px">${GRPN[g]||g}</button>`).join('')};
+$('sysGrp').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.g===curSys().group)return;const L=SYSTEMS.filter(s=>s.group===b.dataset.g&&sysOpen(s)),s=L.find(s=>s.id===(st.sysLast||{})[b.dataset.g])||L[0];stopSysAnim();st.sys=s.id;mountSys();save()};
 $('sysSel').onchange=e=>{stopSysAnim();st.sys=e.target.value;mountSys();save()};
 $('tipmm').onchange=e=>{st.tipmm=+e.target.value;setTipMM(st.tipmm);if(st.mode==='free'){if(sols.length)clearSol();else show()}else if(st.mode==='game')GAME.refresh();else mountSys();save()};
 $('spd').onchange=e=>{st.A=+e.target.value;if(st.mode==='free')clearSol();else if(st.mode==='sys')mountSys();save()};
