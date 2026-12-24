@@ -85,7 +85,7 @@ body.u2 #gUI{z-index:30}
 #u2t{position:absolute;z-index:9;transform:translateX(-50%);width:max-content;padding:6px 14px;border-radius:99px;background:rgba(12,16,20,.88);color:#fff;font:500 14px/1.3 "Noto Sans KR",system-ui,sans-serif;text-align:center;pointer-events:none}#u2t b{color:#ffd84d}body.u2 #u2s.nosol .strip{display:none}
 #u2d .r1 .find{background:#f5f6f3;color:#14171a;font-size:16px;font-weight:800}#u2d.r .r1 .find b{font-size:15px}
 #u2d.r.short.low.free{gap:3px;grid-template-rows:auto 32px minmax(0,1fr) 40px}#u2d.r.short.low.free .r1,#u2d.r.short.low.free .wg{gap:3px}#u2d.r.short.low.free .r1 button,#u2d.r.short.low.free .nav button{height:32px}#u2d.r.short.low.free .sm{height:34px!important}#u2d.r.short.low.free .sm b{font-size:12px;line-height:1.15}#u2d.r.short.low.free .find b{font-size:15px}
-#u2d:not(.chips) .dt{display:none}
+#u2d:not(.chips) .dt{display:none}#u2d.free .r1 .dt,#u2d.free .r1 .sm[data-a=more]{background:#cf2e26;color:#fff}#u2d.free .r1 .dt{min-width:52px;font-size:16px;font-weight:800}#u2d.free .r1 .sm[data-a=more] span{color:#fff}
 /* 첫 화면(v1.83): 화면 전체가 당구대. 공이 굴러온 자취가 그대로 단추가 된다 */
 body.u2 #home{display:block;padding:0;background:#17349c;--e:cubic-bezier(.2,.8,.2,1)}body.u2 #home[hidden]{display:none}body.u2 #homeTbl{animation:none!important;inset:0;margin:0}
 body.u2 #home .hm{position:absolute;inset:0 0 var(--pb,0px);max-height:none;padding:calc(var(--rail)*1px + 20px) calc(var(--rail)*1px + 18px) calc(var(--rail)*1px + 6px);overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:left;font-family:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif}
@@ -198,7 +198,7 @@ function build(){const mode=st.mode;if(vis===mode)return;vis=mode;closePad();s.h
  const strip=s.querySelector('.strip');strip.append(q('sysGrp'),q('sysS'));
  if(mode==='game')d.innerHTML=`<div class="r1"><div class="sc"></div><div class="ms" aria-live="polite"></div><button data-a="shot" class="shb" aria-label="샷 종류"></button><button data-a="undo" aria-label="되돌리기">${ic('undo')}</button></div>${NAV}
   <div class="wg">${KNOB}</div><button class="go" data-a="go"></button>`;
- else if(mode==='free')d.innerHTML=`<div class="r1"><button class="one" data-a="prev" aria-label="앞 해법">${ic('l')}</button><button class="sm one"></button><button class="one" data-a="next" aria-label="다음 해법">${ic('r')}</button><div class="ch"></div><button data-a="more" class="dt">자세히</button><button data-a="mix" aria-label="새 배치">${ic('mix')}</button></div>${NAV}
+ else if(mode==='free')d.innerHTML=`<div class="r1"><button class="one" data-a="prev" aria-label="앞 해법">${ic('l')}</button><button class="sm one"></button><button class="one" data-a="next" aria-label="다음 해법">${ic('r')}</button><div class="ch"></div><button data-a="more" class="dt" aria-label="해법 설명 보기">해법</button><button data-a="mix" aria-label="새 배치">${ic('mix')}</button></div>${NAV}
   <div class="wg">${KNOB}</div><button class="go" data-a="go"></button>`;
  else{d.innerHTML=`<div class="bx"><div class="u2cal"></div></div>${NAV}<div class="wg"><button data-a="more">단계·설명</button><button data-a="full"></button></div><button class="go" data-a="go" hidden></button>`;d.querySelector('.bx').prepend(q('sysS'))}
 }
@@ -215,7 +215,7 @@ function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;const go
   knobs(u,i,W2);go.textContent=i.done?'새 게임':'치기';go.disabled=i.busy;if(pad)paintPad()}
  else if(mode==='free'){const k=sols[sel],n=sols.length,u=U(),i=u.info(),sm=d.querySelector('.sm'),pc=(/\d+%/.exec(q('msg').textContent)||[''])[0];
   sm.dataset.a=n?'more':'find';sm.classList.toggle('find',!n&&!busy);sm.disabled=busy;
-  sm.innerHTML=busy?`<b><i>해법 찾는 중</i> <i>${pc}</i></b>`:k?`<b>${d.side==='r'?`<i>${k.name}</i> <i>${sel+1}/${n}${k.pr!=null?' · '+k.pr+'%':''}</i>`:`${sel+1}/${n} ${k.name} ${k.pr!=null?k.pr+'%':''}`}</b><span>${shotKind(k)==='일반'?'눌러서 자세히':shotKind(k)+' · 눌러서 자세히'}</span>`:n?`<b><i>내 샷</i> <i>해법 ${n}개</i></b><span>화살표로 해법 다시 보기</span>`:'<b>해법 찾기</b>';
+  sm.innerHTML=busy?`<b><i>해법 찾는 중</i> <i>${pc}</i></b>`:k?`<b>${d.side==='r'?`<i>${k.name}</i> <i>${sel+1}/${n}${k.pr!=null?' · '+k.pr+'%':''}</i>`:`${sel+1}/${n} ${k.name} ${k.pr!=null?k.pr+'%':''}`}</b><span>${shotKind(k)==='일반'?'눌러서 해법 보기':shotKind(k)+' · 눌러서 해법 보기'}</span>`:n?`<b><i>내 샷</i> <i>해법 ${n}개</i></b><span>화살표로 해법 다시 보기</span>`:'<b>해법 찾기</b>';
   d.querySelectorAll('[data-a=prev],[data-a=next]').forEach(b=>{b.hidden=!n;b.disabled=n<2&&sel>=0});d.querySelector('.dt').hidden=!n;const ch=d.querySelector('.ch');ch.innerHTML=n?sols.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${x.name}<b>${x.pr!=null?x.pr+'%':''}</b></button>`).join(''):busy?`<button disabled>해법 찾는 중 ${pc}</button>`:'<button class="find" data-a="find">해법 찾기</button>';
   knobs(u,i,W2);go.textContent=k?'공 굴리기':'치기';go.disabled=busy||i.busy;if(pad)paintPad()}
  else{const b=sysPri(),cal=d.querySelector('.u2cal'),src=q('fhBox')||q('dhBox')?null:q('colC').querySelector('[id$=Calc]'),li=src&&d.snug?[...src.querySelectorAll('li')].pop():null,ht=li?li.innerHTML:'',bx=cal.parentElement;
@@ -243,7 +243,7 @@ function openMenu(){const g=st.game||{},o=(a,t,on)=>`<button data-a="${a}"${on==
  ${port?`<div class="lb">세로 화면에서 당구대 방향</div><div class="g g3">${o('d-auto','알아서',dir==='auto')}${o('d-v','세우기',dir==='v')}${o('d-h','눕히기',dir==='h')}</div>`:''}
  <label>공·쿠션 소리<input type="range" id="u2vol" min="0" max="100" step="5" value="${g.vol!=null?g.vol:70}"></label><label>배경 음악<select id="u2bgm">${['끔','조용히','보통'].map((t,i)=>`<option value="${i}"${i===(g.bgm||0)?' selected':''}>${t}</option>`).join('')}</select></label>
  <label>화면 아래 여백 <small>(아래 단추가 잘릴 때)</small><select id="u2pad">${[[-1,'자동'],[0,'없음'],[24,'조금'],[56,'보통'],[90,'많이']].map(([v,t])=>`<option value="${v}"${v===(g.padB==null?-1:g.padB)?' selected':''}>${t}</option>`).join('')}</select></label>
- <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법 자세히·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('old','예전 화면으로 보기')}</div>`;
+ <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('old','예전 화면으로 보기')}</div>`;
  m.querySelector('#u2vol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;save()};m.querySelector('#u2vol').onchange=()=>GAME.snd('b',2600);
  m.querySelector('#u2pad').onchange=e=>{const v=+e.target.value;st.game=st.game||{};st.game.padB=v<0?undefined:v;save();window.size()};
  m.querySelector('#u2bgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()}}
@@ -260,7 +260,7 @@ function act(a){const u=U(),n=sols.length;
  else if(a==='undo')u.undo();else if(a==='th'||a==='tp'||a==='pw'||a==='shot')openPad(a);else if(a==='padx')closePad();
  else if(a==='th-'||a==='th+')u.th16(a==='th+'?1:-1);else if(a==='tp-'||a==='tp+')u.tipStep(a==='tp+'?.5:-.5,0);else if(a==='tm-'||a==='tm+')u.tipStep(0,a==='tm+'?.5:-.5);else if(a==='fn-'||a==='fn+')u.fine(a==='fn+'?.2:-.2);
  else if(a==='prev'||a==='next'){if(n&&!busy)pick(sel<0?(a==='next'?0:n-1):(sel+(a==='next'?1:n-1))%n,false)}
- else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;explain();s.classList.toggle('nosol',!sols.length);s.hidden=false;s.scrollTop=0}
+ else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;explain();s.querySelector('.hdr span').textContent=st.mode==='free'?'해법':'자세히';s.classList.toggle('nosol',!sols.length);s.hidden=false;s.scrollTop=0}
  else if(a==='full'&&d.flat)act('d-v0');else if(a==='full'){st.u2full=!st.u2full;save();window.size()}
  else if(a.startsWith('m-')){m.hidden=true;setMode(a.slice(2))}
  else if(a==='d-v0'){st.u2dir='v';st.u2full=false;save();window.size()} // 접은 폴드처럼 눕힌 화면에서 세우면 메뉴가 옆으로 가고 당구대가 커진다
