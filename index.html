@@ -213,7 +213,7 @@ const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=(/la
  if(window.top===window||innerWidth>(sl?Math.max(a,b):Math.min(a,b))+8)return innerHeight;
  return Math.min(innerHeight,sl?Math.min(a,b):Math.max(a,b))};
 const LAND={get matches(){const iw=innerWidth,vh=visH(),side=Math.min(iw-20-Math.max(220,Math.min(300,iw*.3)),(vh-20)*2),stack=Math.min(iw-20,vh*0.6*2.05);return iw>=560&&iw>vh*1.05&&side>=stack} /* 오른쪽 메뉴 칸 배치가 당구대를 더 크게 보여 줄 때만 */};
-function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px');const w=LAND.matches;document.body.classList.toggle('wide',w);document.documentElement.classList.toggle('wide',w)}
+function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px');const w=!(window.U2&&U2.live)&&LAND.matches;document.body.classList.toggle('wide',w);document.documentElement.classList.toggle('wide',w)}
 
 // ---- 시스템 등록: systems/*.js 가 registerSystem({...}) 을 부른다 ----
 // def: {id, group(분류), name, sub, tip:{sd,vn}, mount(strip,body,api), draw(g,h), drag:{get,set,done}, tap(p)(누르기 화면, true를 돌려주면 이어서 drag.set으로 끌기), show()}
@@ -233,8 +233,10 @@ const API={
 
 // ---- 당구대 ----
 function size(){
+ const u2=!!window.U2&&U2.sync(); /* v1.79: 개발자 모드의 새 화면(ui2.js) */
  setWide();if(!$('home').hidden)showHome();const land=LAND.matches,dpr=window.devicePixelRatio||1;let rot,sw,sh,w,h,fr,k;
  {const g=st.game||{},pb=g.padB!=null?g.padB:(window.top!==window&&matchMedia('(pointer:coarse)').matches?56:0);document.documentElement.style.setProperty('--pb',pb+'px')} // 아래 여백(v1.33: 폰 브라우저 안 아티팩트에서 아래 줄 잘림)
+ if(u2){U2.size();return}
  if(st.mode==='game'){ // 화면에 꽉 차게: 가로/세로 중 당구대가 더 크게 나오는 방향
   const A=$('colA'),AW=A.offsetWidth||innerWidth,AH=A.offsetHeight||innerHeight;
   const ins=GAME.layout(AW,AH);A.style.padding=`${ins.t}px ${ins.r}px ${ins.b}px ${ins.l}px`; // 조작 막대 자리를 비우고 남은 곳에 당구대
@@ -542,7 +544,7 @@ function clearSol(){stopAnim();sols=[];sel=-1;show();setSolveLabel();$('msg').te
 function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=(geo.sw||999)<260?(sols.length?'굴리기':'해법'):$('solve').textContent}
 // v1.40: 첫 화면 — 빈 당구대 + 세 가지 고르기
 let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;applyDev();if(homeIntro){homeIntro=false;h.classList.add('intro');setTimeout(()=>h.classList.remove('intro'),4000)}const g=st.game;$('homeG').textContent=g&&g.balls&&(g.score||g.inning>1||(g.hist&&g.hist.length))?'저장된 판 이어하기':'혼자 또는 둘이 치기';
- const vw=innerWidth,vh=visH(),port=vh>vw*1.15,L=Math.min(port?vh*0.92:vw*0.94,(port?vw:vh)*0.94*2-0),Sh=L/2,d=devicePixelRatio||1,cw=port?Sh:L,ch=port?L:Sh;
+ const vw=innerWidth,vh=visH(),port=vh>vw*1.15,fu=window.U2&&U2.live,L=fu?Math.min(port?vh:vw,(port?vw:vh)*2):Math.min(port?vh*0.92:vw*0.94,(port?vw:vh)*0.94*2-0),Sh=L/2,d=devicePixelRatio||1,cw=port?Sh:L,ch=port?L:Sh;
  c.width=Math.round(cw*d);c.height=Math.round(ch*d);c.style.width=cw+'px';c.style.height=ch+'px';const g2=c.getContext('2d');g2.scale(d,d);if(port){g2.translate(cw,0);g2.rotate(Math.PI/2)}
  const fr=Math.max(14,L*0.035),rr=(x,y,w,h,r)=>{g2.beginPath();g2.roundRect?g2.roundRect(x,y,w,h,r):g2.rect(x,y,w,h)};
  rr(0,0,L,Sh,14);g2.fillStyle='#4a2f1d';g2.fill();rr(fr*0.55,fr*0.55,L-fr*1.1,Sh-fr*1.1,4);g2.fillStyle='#1f4fa8';g2.fill();g2.fillStyle='#2a63c9';g2.fillRect(fr,fr,L-2*fr,Sh-2*fr);
@@ -554,7 +556,7 @@ const DEV=()=>{if(st.dev===1)return true;if(st.dev===0)return false;try{return l
 function setDev(on){st.dev=on?1:0;try{localStorage.setItem('cushion3-dev',on?'1':'0')}catch(e){}try{save()}catch(e){}}
 function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 대회전 라인';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
 {const c=document.querySelector('#home .cred');let t=null,taps=[];const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent='제작 : 이철성',1800)};
- const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
+ const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();size();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
  c.addEventListener('pointerdown',e=>{clearTimeout(t);t=setTimeout(flip,2000);const n=Date.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=5)flip()});
  /* 안드로이드는 길게 누르는 중 pointercancel을 보내므로 손을 뗄 때만 취소 */['pointerup','touchend'].forEach(ev=>c.addEventListener(ev,()=>{clearTimeout(t);t=null}));c.addEventListener('contextmenu',e=>e.preventDefault())}
 $('home').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;$('home').hidden=true;setMode(b.dataset.m)});
@@ -672,6 +674,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/plus-two.js"></script>
 <script src="systems/no-english.js"></script>
 <script src="modes/game.js"></script>
+<script src="ui2.js"></script>
 <script>
 {
  const ro=new ResizeObserver(()=>size());ro.observe($('colA'));
