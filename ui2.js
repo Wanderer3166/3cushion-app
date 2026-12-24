@@ -82,6 +82,10 @@ body.u2 #gUI{z-index:30}
 #u2s .strip,#u2s #colC{padding:0 0 10px}#u2s .strip{display:flex!important;flex-direction:row;flex-wrap:wrap}body.u2 #u2s #solve{display:none}#u2s .seg button{white-space:normal!important;word-break:keep-all;font-size:14px;line-height:1.2;padding:2px!important}
 #u2m .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}#u2m .g3{grid-template-columns:repeat(3,minmax(0,1fr))}#u2m .g button{min-height:46px;font-weight:700;font-size:14px;line-height:1.25;word-break:keep-all}#u2m label{display:block;margin-bottom:8px}#u2m .lb{font-size:13px;color:#b4bcc3;margin:2px 0 5px}
 #u2m select{width:100%;min-height:44px;font:inherit;font-size:16px;color:#f5f6f3;background:#262c32;border:0;border-radius:9px;padding:0 8px}
+#u2t{position:absolute;z-index:9;transform:translateX(-50%);width:max-content;padding:6px 14px;border-radius:99px;background:rgba(12,16,20,.88);color:#fff;font:500 14px/1.3 "Noto Sans KR",system-ui,sans-serif;text-align:center;pointer-events:none}#u2t b{color:#ffd84d}body.u2 #u2s.nosol .strip{display:none}
+#u2d .r1 .find{background:#f5f6f3;color:#14171a;font-size:16px;font-weight:800}#u2d.r .r1 .find b{font-size:15px}
+#u2d.r.short.low.free{gap:3px;grid-template-rows:auto 32px minmax(0,1fr) 40px}#u2d.r.short.low.free .r1,#u2d.r.short.low.free .wg{gap:3px}#u2d.r.short.low.free .r1 button,#u2d.r.short.low.free .nav button{height:32px}#u2d.r.short.low.free .sm{height:34px!important}#u2d.r.short.low.free .sm b{font-size:12px;line-height:1.15}#u2d.r.short.low.free .find b{font-size:15px}
+#u2d:not(.chips) .dt{display:none}#u2d.free .r1 .dt,#u2d.free .r1 .sm[data-a=more]{background:#cf2e26;color:#fff}#u2d.free .r1 .dt{min-width:52px;font-size:16px;font-weight:800}#u2d.free .r1 .sm[data-a=more] span{color:#fff}
 /* 첫 화면(v1.83): 화면 전체가 당구대. 공이 굴러온 자취가 그대로 단추가 된다 */
 body.u2 #home{display:block;padding:0;background:#17349c;--e:cubic-bezier(.2,.8,.2,1)}body.u2 #home[hidden]{display:none}body.u2 #homeTbl{animation:none!important;inset:0;margin:0}
 body.u2 #home .hm{position:absolute;inset:0 0 var(--pb,0px);max-height:none;padding:calc(var(--rail)*1px + 20px) calc(var(--rail)*1px + 18px) calc(var(--rail)*1px + 6px);overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:left;font-family:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif}
@@ -103,7 +107,7 @@ body.u2 #home .c1{--d:.4s}body.u2 #home .c2{--d:.54s}body.u2 #home .c3{--d:.68s}
 `;
 let live=false,d,p,s,m,pad=null,vis='',fsTried=false;
 const app=document.querySelector('.app'),q=i=>document.getElementById(i),mk=(id,h,o={})=>{const e=document.createElement('div');e.id=id;e.innerHTML=h;Object.assign(e,o);app.appendChild(e);return e};
-const on=()=>st.ui2!==0,U=()=>GAME.u;
+const on=()=>st.ui2!==0,U=()=>st.mode==='free'?HAND:GAME.u;
 const hdr=t=>`<div class="hdr"><span>${t}</span><button data-x aria-label="닫기">${ic('x')}</button></div>`;
 // 「예전 화면으로 보기」를 고른 뒤 돌아오는 단추: 첫 화면에 나온다
 function backBtn(){let b=q('u2back');const need=st.ui2===0;if(!need){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='u2back';b.textContent='새 화면으로 보기';b.style.cssText='display:block;margin:10px auto 0;padding:10px 18px;min-height:44px;border:1px solid #fff;border-radius:10px;background:#14171a;color:#fff;font:700 15px/1.2 "Noto Sans KR",system-ui,sans-serif;cursor:pointer';
@@ -178,7 +182,7 @@ function size(){
  const dk=side==='b'?{l:0,t:sh,w:AW,h:AH-sh}:{l:sw,t:0,w:AW-sw,h:AH};
  Object.assign(d.style,{left:dk.l+'px',top:dk.t+'px',width:dk.w+'px',height:dk.h+'px'});
  const tall=side==='b'&&dk.h>=260,big=side==='b'?dk.h>=150&&(dk.w>=600||tall):dk.h>=600;
- d.className=[side,mode,big&&'big',tall&&'tall',mode==='free'&&side==='b'&&(tall||dk.w>=600)&&'chips',sys&&full&&'full',slim&&'slim',sys&&!slim&&side==='b'&&'snug',flat&&'flat',slim&&dk.h<275&&'tight',side==='r'&&dk.h<340&&'short'].filter(Boolean).join(' ');
+ d.className=[side,mode,big&&'big',tall&&'tall',mode==='free'&&side==='b'&&(tall||dk.w>=600)&&'chips',sys&&full&&'full',slim&&'slim',sys&&!slim&&side==='b'&&'snug',flat&&'flat',slim&&dk.h<275&&'tight',side==='r'&&dk.h<340&&'short',side==='r'&&mode==='free'&&dk.h<290&&'low'].filter(Boolean).join(' ');
 
  // 휴대폰의 글자 크기 설정이 크면 좁은 띠에서 글자가 잘리므로, 띠 안에서는 조금만 커지게 한다
  const z=textZoom();d.style.setProperty('--fz',Math.min(1,1.12/z));d.style.setProperty('--sz',slim?1:side==='r'?Math.min(1,Math.max(.72,dk.w/(215*z))):Math.min(1,1.15/z));
@@ -189,28 +193,31 @@ function size(){
 const NAV=`<div class="nav"><button data-a="home" aria-label="처음 화면">${ic('home')}</button><button data-a="menu" aria-label="메뉴">${ic('menu')}</button></div>`;
 const wid=(k,lab,st)=>`<div class="w"><button class="o" data-a="${k}" aria-label="${lab}"><canvas></canvas><span class="t"></span></button>${st}</div>`;
 const step=(a,b,la,lb)=>`<div class="st"><button data-a="${a}" aria-label="${la}">${ic('l')}</button><button data-a="${b}" aria-label="${lb}">${ic('r')}</button></div>`;
+const KNOB=wid('th','두께 조절',step('th-','th+','두께 왼쪽으로','두께 오른쪽으로'))+wid('tp','당점 조절',step('tp-','tp+','당점 시계 반대 방향','당점 시계 방향'))+'<div class="w"><button class="o" data-a="pw" aria-label="세기 조절"><span class="t">세기</span><span class="n"></span></button><input type="range" min="1" max="10" step="1" aria-label="세기"></div>';
 function build(){const mode=st.mode;if(vis===mode)return;vis=mode;closePad();s.hidden=true;m.hidden=true;
  const strip=s.querySelector('.strip');strip.append(q('sysGrp'),q('sysS'));
  if(mode==='game')d.innerHTML=`<div class="r1"><div class="sc"></div><div class="ms" aria-live="polite"></div><button data-a="shot" class="shb" aria-label="샷 종류"></button><button data-a="undo" aria-label="되돌리기">${ic('undo')}</button></div>${NAV}
-  <div class="wg">${wid('th','두께 조절',step('th-','th+','두께 왼쪽으로','두께 오른쪽으로'))}${wid('tp','당점 조절',step('tp-','tp+','당점 시계 반대 방향','당점 시계 방향'))}<div class="w"><button class="o" data-a="pw" aria-label="세기 조절"><span class="t">세기</span><span class="n"></span></button><input type="range" min="1" max="10" step="1" aria-label="세기"></div></div><button class="go" data-a="go"></button>`;
- else if(mode==='free')d.innerHTML=`<div class="r1"><button class="one" data-a="prev" aria-label="앞 해법">${ic('l')}</button><button class="sm one" data-a="more"></button><button class="one" data-a="next" aria-label="다음 해법">${ic('r')}</button><div class="ch"></div><button data-a="mix" aria-label="새 배치">${ic('mix')}</button></div>${NAV}
-  <div class="wg">${wid('more','두께 자세히','')}${wid('more','당점 자세히','')}<div class="w"><button class="o" data-a="more" aria-label="세기 자세히"><span class="t">세기</span><span class="n"></span><span class="t t2"></span></button></div></div><button class="go" data-a="go"></button>`;
+  <div class="wg">${KNOB}</div><button class="go" data-a="go"></button>`;
+ else if(mode==='free')d.innerHTML=`<div class="r1"><button class="one" data-a="prev" aria-label="앞 해법">${ic('l')}</button><button class="sm one"></button><button class="one" data-a="next" aria-label="다음 해법">${ic('r')}</button><div class="ch"></div><button data-a="more" class="dt" aria-label="해법 설명 보기">해법</button><button data-a="mix" aria-label="새 배치">${ic('mix')}</button></div>${NAV}
+  <div class="wg">${KNOB}</div><button class="go" data-a="go"></button>`;
  else{d.innerHTML=`<div class="bx"><div class="u2cal"></div></div>${NAV}<div class="wg"><button data-a="more">단계·설명</button><button data-a="full"></button></div><button class="go" data-a="go" hidden></button>`;d.querySelector('.bx').prepend(q('sysS'))}
 }
 let raf=0;const up=()=>{if(live&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(live)paint()})};
 const fitC=(c,w,h)=>{const r=devicePixelRatio||1;c.style.width=w+'px';c.style.height=h+'px';if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}return c.getContext('2d')};
 // 그림 크기: 띠에 남는 높이에 맞춘다
-const cvH=()=>{const c=d.querySelector('.wg .w');if(!c)return 30;const x=c.clientHeight-(d.big&&st.mode==='game'?50:0)-20,y=d.side==='r'?96:c.clientWidth;return Math.max(22,Math.min(110,x,y*.62))};
+const cvH=()=>{const c=d.querySelector('.wg .w');if(!c)return 30;const x=c.clientHeight-(d.big?50:0)-20,y=d.side==='r'?96:c.clientWidth;return Math.max(22,Math.min(110,x,y*.62))};
 const sysPri=()=>[...q('sysS').querySelectorAll('button')].find(b=>!b.disabled&&(b.classList.contains('pri')||/background:\s*var\(--acc\)/.test(b.getAttribute('style')||'')));
+// 두께·당점 그림과 세기: 실전 게임과 자유 해법이 같이 쓴다
+function knobs(u,i,W2){const h=cvH(),c=W2[0].querySelector('canvas'),t=W2[1].querySelector('canvas');fitC(c,Math.min(h*1.8,W2[0].clientWidth-4),h);u.paintTh(c);fitC(t,h,h);u.paintTp(t);
+ W2[0].querySelector('.t').textContent=i.th;W2[1].querySelector('.t').textContent=i.tip;W2[2].querySelector('.n').textContent=i.pw;W2[2].querySelector('input').value=i.pw;}
 function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;const go=d.querySelector('.go'),W2=d.querySelectorAll('.w');
  if(mode==='game'){const u=U(),i=u&&u.info();if(!i)return;d.querySelector('.sc').innerHTML=i.score;d.querySelector('.ms').innerHTML=i.msg;const b=d.querySelector('.shb');b.textContent=i.shot;b.setAttribute('aria-pressed',i.special);d.querySelector('[data-a=undo]').disabled=!i.undo;
-  const h=cvH(),c=W2[0].querySelector('canvas'),t=W2[1].querySelector('canvas');fitC(c,Math.min(h*1.8,W2[0].clientWidth-4),h);u.paintTh(c);fitC(t,h,h);u.paintTp(t);
-  W2[0].querySelector('.t').textContent=i.th;W2[1].querySelector('.t').textContent=i.tip;W2[2].querySelector('.n').textContent=i.pw;W2[2].querySelector('input').value=i.pw;go.textContent=i.done?'새 게임':'치기';go.disabled=i.busy;if(pad)paintPad()}
- else if(mode==='free'){const k=sols[sel],h=cvH(),n=sols.length;d.querySelector('.sm').innerHTML=k?`<b>${d.side==='r'?`<i>${k.name}</i> <i>${sel+1}/${n}${k.pr!=null?' · '+k.pr+'%':''}</i>`:`${sel+1}/${n} ${k.name} ${k.pr!=null?k.pr+'%':''}`}</b><span>${shotKind(k)==='일반'?'눌러서 자세히':shotKind(k)+' · 눌러서 자세히'}</span>`:`<b>${busy?'해법 찾는 중':n?'해법 고르기':'공을 끌어 놓으세요'}</b><span>${busy?(/\d+%|\d+\/\d+/.exec(q('msg').textContent)||[''])[0]:'눌러서 설정 보기'}</span>`;
-  d.querySelectorAll('[data-a=prev],[data-a=next]').forEach(b=>b.disabled=n<2);const ch=d.querySelector('.ch');ch.innerHTML=n?sols.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${x.name}<b>${x.pr!=null?x.pr+'%':''}</b></button>`).join(''):`<button data-a="more">${busy?q('msg').textContent:'공을 끌어 놓고 해법 찾기를 누르세요'}</button>`;
-  for(const[i,id,r]of[[0,'thk',1.44],[1,'tipc',1]]){const src=q(id),c=W2[i].querySelector('canvas'),w=Math.min(h*r,W2[i].clientWidth-4),g=fitC(c,w,w/r);g.clearRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height)}
-  W2[0].querySelector('.t').textContent=k?(k.f.info.cushBefore?'빈쿠션':q('thkTxt').textContent):'두께';W2[1].querySelector('.t').textContent=k?clockTip(k.sd,VN(k.vt)).replace(' 방향',''):'당점';W2[2].querySelector('.n').textContent=k?k.sp+1+'/4':'–';W2[2].querySelector('.t2').textContent=k?SPN[k.sp]:'';
-  go.textContent=busy?'계산 중':n?'공 굴리기':'해법 찾기';go.disabled=busy}
+  knobs(u,i,W2);go.textContent=i.done?'새 게임':'치기';go.disabled=i.busy;if(pad)paintPad()}
+ else if(mode==='free'){const k=sols[sel],n=sols.length,u=U(),i=u.info(),sm=d.querySelector('.sm'),pc=(/\d+%/.exec(q('msg').textContent)||[''])[0];
+  sm.dataset.a=n?'more':'find';sm.classList.toggle('find',!n&&!busy);sm.disabled=busy;
+  sm.innerHTML=busy?`<b><i>해법 찾는 중</i> <i>${pc}</i></b>`:k?`<b>${d.side==='r'?`<i>${k.name}</i> <i>${sel+1}/${n}${k.pr!=null?' · '+k.pr+'%':''}</i>`:`${sel+1}/${n} ${k.name} ${k.pr!=null?k.pr+'%':''}`}</b><span>${shotKind(k)==='일반'?'눌러서 해법 보기':shotKind(k)+' · 눌러서 해법 보기'}</span>`:n?`<b><i>내 샷</i> <i>해법 ${n}개</i></b><span>화살표로 해법 다시 보기</span>`:'<b>해법 찾기</b>';
+  d.querySelectorAll('[data-a=prev],[data-a=next]').forEach(b=>{b.hidden=!n;b.disabled=n<2&&sel>=0});d.querySelector('.dt').hidden=!n;const ch=d.querySelector('.ch');ch.innerHTML=n?sols.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===sel}">${x.name}<b>${x.pr!=null?x.pr+'%':''}</b></button>`).join(''):busy?`<button disabled>해법 찾는 중 ${pc}</button>`:'<button class="find" data-a="find">해법 찾기</button>';
+  knobs(u,i,W2);go.textContent=k?'공 굴리기':'치기';go.disabled=busy||i.busy;if(pad)paintPad()}
  else{const b=sysPri(),cal=d.querySelector('.u2cal'),src=q('fhBox')||q('dhBox')?null:q('colC').querySelector('[id$=Calc]'),li=src&&d.snug?[...src.querySelectorAll('li')].pop():null,ht=li?li.innerHTML:'',bx=cal.parentElement;
   if(cal.was!==ht){cal.was=ht;cal.innerHTML=ht}cal.hidden=false;if(bx.scrollHeight>bx.clientHeight+2)cal.hidden=true; // 남는 자리가 있을 때만 지금 문제의 계산을 한 줄 보여 준다
   d.querySelector('[data-a=full]').textContent=d.flat?'당구대 세우기':st.u2full?'문제 보기':'당구대 크게';d.querySelector('.wg [data-a=more]').textContent=d.slim?'설명':'단계·설명';go.hidden=!st.u2full||!b;if(b)go.textContent=b.textContent}}
@@ -221,10 +228,13 @@ function openPad(k){if(pad===k){closePad();return}pad=k;p.hidden=false;const H1=
   :k==='tp'?H1('당점')+`<canvas data-c="tp" role="img" aria-label="공을 눌러 당점 정하기"></canvas><div class="k"><button data-a="tp-" aria-label="당점 시계 반대 방향">${ic('l')}</button><button data-a="tm-">팁−</button><button data-a="tm+">팁+</button><button data-a="tp+" aria-label="당점 시계 방향">${ic('r')}</button></div>`
   :k==='pw'?H1('세기')+'<input type="range" min="1" max="10" step="1" aria-label="세기">'
   :H1('샷 종류')+`<div class="k" style="flex-wrap:wrap">${U().shots().map(([id,n,o])=>`<button data-s="${id}" aria-pressed="${o}" style="flex:1 1 30%">${n}</button>`).join('')}</div>`;
- placePad();paintPad()}
+ paintPad();placePad()}
 function placePad(){if(!pad||!p||!d)return;const r=d.side==='r',w=Math.min(330,app.clientWidth-(r?d.dw:0)-12);p.style.width=w+'px';
  // 당구대 위에 잠깐 뜨므로 겨냥하는 길을 덜 가리게, 아래 띠면 띠 바로 위, 오른쪽 띠면 아래 구석
- p.style.left=(r?app.clientWidth-d.dw-w-6:(app.clientWidth-w)/2)+'px';p.style.bottom=(r?6:d.dh+4)+'px'}
+ p.style.left=(r?app.clientWidth-d.dw-w-6:(app.clientWidth-w)/2)+'px';p.style.bottom=(r?6:d.dh+4)+'px';p.style.top='';
+ // 자유 해법은 공이 어디든 있을 수 있어, 수구와 겨냥한 공을 가장 덜 가리는 구석을 고른다
+ if(st.mode==='free'){const h=p.offsetHeight,L=cv.offsetLeft,T=cv.offsetTop,x0=parseFloat(p.style.left),y0=app.clientHeight-parseFloat(p.style.bottom)-h,ps=HAND.points().map(b=>geo.rot?[L+geo.sw-Y(b.y),T+X(b.x)]:[L+X(b.x),T+Y(b.y)]),bad=([x,y])=>ps.reduce((v,[a,b],i)=>v+(a>x-12&&a<x+w+12&&b>y-12&&b<y+h+12?i+1:0),0);
+  const c=[[x0,y0],[r?L+6:x0,y0],[x0,Math.max(4,T+6)],[r?L+6:x0,Math.max(4,T+6)],[x0,T+(geo.sh-h)/2]].reduce((a,b)=>bad(b)<bad(a)?b:a);p.style.left=c[0]+'px';p.style.top=Math.max(4,c[1])+'px';p.style.bottom='auto'}}
 function paintPad(){const u=U(),i=u&&u.info();if(!pad||!i)return;const v=p.querySelector('.v');if(v)v.textContent=pad==='th'?i.thL:pad==='tp'?i.tip:pad==='pw'?i.pw:'';const c=p.querySelector('canvas');
  if(c){if(pad==='th'){fitC(c,198,110);u.paintTh(c)}else{fitC(c,130,130);u.paintTp(c)}}const r=p.querySelector('input');if(r)r.value=i.pw}
 // ----- 메뉴 -----
@@ -233,7 +243,7 @@ function openMenu(){const g=st.game||{},o=(a,t,on)=>`<button data-a="${a}"${on==
  ${port?`<div class="lb">세로 화면에서 당구대 방향</div><div class="g g3">${o('d-auto','알아서',dir==='auto')}${o('d-v','세우기',dir==='v')}${o('d-h','눕히기',dir==='h')}</div>`:''}
  <label>공·쿠션 소리<input type="range" id="u2vol" min="0" max="100" step="5" value="${g.vol!=null?g.vol:70}"></label><label>배경 음악<select id="u2bgm">${['끔','조용히','보통'].map((t,i)=>`<option value="${i}"${i===(g.bgm||0)?' selected':''}>${t}</option>`).join('')}</select></label>
  <label>화면 아래 여백 <small>(아래 단추가 잘릴 때)</small><select id="u2pad">${[[-1,'자동'],[0,'없음'],[24,'조금'],[56,'보통'],[90,'많이']].map(([v,t])=>`<option value="${v}"${v===(g.padB==null?-1:g.padB)?' selected':''}>${t}</option>`).join('')}</select></label>
- <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('line','경로 선',showLine)+o('more','해법 자세히·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('old','예전 화면으로 보기')}</div>`;
+ <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('old','예전 화면으로 보기')}</div>`;
  m.querySelector('#u2vol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;save()};m.querySelector('#u2vol').onchange=()=>GAME.snd('b',2600);
  m.querySelector('#u2pad').onchange=e=>{const v=+e.target.value;st.game=st.game||{};st.game.padB=v<0?undefined:v;save();window.size()};
  m.querySelector('#u2bgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()}}
@@ -243,18 +253,20 @@ function explain(){let x=s.querySelector('#u2ex');if(x)x.remove();if(!d.slim&&!d
  if(x.childNodes.length)s.querySelector('.hdr').after(x)}
 const fs=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
 function act(a){const u=U(),n=sols.length;
- if(a==='home'){if(busy||GAME.busy)return;closePad();showHome()}
+ if(a==='home'){if(busy||GAME.busy)return;if(st.mode==='free')stopAnim();closePad();showHome()}
  else if(a==='menu')m.hidden?openMenu():m.hidden=true;
- else if(a==='go'){closePad();if(st.mode==='game')u.shoot();else if(st.mode==='free')q('solve').click();else{const b=sysPri();b&&b.click()}}
+ else if(a==='find'){closePad();if(!busy)solve()}
+ else if(a==='go'){closePad();if(st.mode==='game')u.shoot();else if(st.mode==='free'){if(sel>=0)pick(sel);else u.shoot()}else{const b=sysPri();b&&b.click()}}
  else if(a==='undo')u.undo();else if(a==='th'||a==='tp'||a==='pw'||a==='shot')openPad(a);else if(a==='padx')closePad();
  else if(a==='th-'||a==='th+')u.th16(a==='th+'?1:-1);else if(a==='tp-'||a==='tp+')u.tipStep(a==='tp+'?.5:-.5,0);else if(a==='tm-'||a==='tm+')u.tipStep(0,a==='tm+'?.5:-.5);else if(a==='fn-'||a==='fn+')u.fine(a==='fn+'?.2:-.2);
- else if(a==='prev'||a==='next'){if(n&&!busy)pick((Math.max(0,sel)+(a==='next'?1:n-1))%n,false)}
- else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;explain();s.hidden=false;s.scrollTop=0}
+ else if(a==='prev'||a==='next'){if(n&&!busy)pick(sel<0?(a==='next'?0:n-1):(sel+(a==='next'?1:n-1))%n,false)}
+ else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;explain();s.querySelector('.hdr span').textContent=st.mode==='free'?'해법':'자세히';s.classList.toggle('nosol',!sols.length);s.hidden=false;s.scrollTop=0}
  else if(a==='full'&&d.flat)act('d-v0');else if(a==='full'){st.u2full=!st.u2full;save();window.size()}
  else if(a.startsWith('m-')){m.hidden=true;setMode(a.slice(2))}
  else if(a==='d-v0'){st.u2dir='v';st.u2full=false;save();window.size()} // 접은 폴드처럼 눕힌 화면에서 세우면 메뉴가 옆으로 가고 당구대가 커진다
  else if(a.startsWith('d-')){st.u2dir=a.slice(2);save();window.size();openMenu()}
  else if(a==='path'){st.game.preview=!st.game.preview;save();render();openMenu()}
+ else if(a==='hpath'){u.setPreview(!u.preview);openMenu()}
  else if(a==='line'){q('line').click();openMenu()}
  else if(a==='gset'){m.hidden=true;u.openSheet(true)}
  else if(a==='fs'){m.hidden=true;fs()}
@@ -270,4 +282,6 @@ q('colA').addEventListener('pointerdown',e=>{if(!live||e.target!==cv)return;if(p
 // 브라우저 주소창만큼 당구대가 작아지지 않게, 휴대폰에서는 처음 누를 때 전체 화면을 한 번 시도(설치형은 이미 전체 화면)
 document.addEventListener('pointerup',()=>{if(!on()||fsTried||document.fullscreenElement||!matchMedia('(pointer:coarse)').matches||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||(st.game||{}).autoFs===false||!document.documentElement.requestFullscreen)return;fsTried=true;document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})},true);
 {const mo=new MutationObserver(up);for(const i of['solve','msg','pick','sysS'])mo.observe(q(i),{childList:true,subtree:true,characterData:true})}
-return{on,sync,size,home,cred:()=>live?CRED:'제작 : 이철성',up,pad:pad0,setUI,tapCue(){if(live&&!d.big)openPad('tp')},get live(){return live}}})();
+// 친 결과를 당구대 위에 잠깐 보여 준다(누르기를 막지 않음)
+let tt=0;function toast(h){let e=q('u2t');if(!e){e=mk('u2t','');e.setAttribute('role','status')}e.innerHTML=h;e.style.left=cv.offsetLeft+geo.sw/2+'px';e.style.top=cv.offsetTop+geo.fr*1.6+'px';e.style.maxWidth=geo.sw-3*geo.fr+'px';e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
+return{on,sync,size,toast,home,cred:()=>live?CRED:'제작 : 이철성',up,pad:pad0,setUI,tapCue(){if(live&&!d.big)openPad('tp')},get live(){return live}}})();
