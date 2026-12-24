@@ -640,6 +640,7 @@ function setMode(m){
  if(m!=='game'&&st.game&&st.game.bgm)GAME.bgm();
  size();
  save();
+ if(window.GUIDE)GUIDE.auto(m);
 }
 function mountSys(){
  const s=curSys();if(!s)return;st.sys=s.id;$('sysSel').value=s.id;(st.sysLast=st.sysLast||{})[s.group]=s.id;showGrp();
@@ -683,6 +684,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="modes/hand.js"></script>
 <script src="modes/table.js"></script>
 <script src="modes/about.js"></script>
+<script src="modes/guide.js"></script>
 <script src="ui2.js"></script>
 <script>
 {
