@@ -208,7 +208,10 @@ const cv=$('tbl'),ctx=cv.getContext('2d');
 let st={balls:{w:{x:700,y:900},y:{x:1500,y:500},r:{x:2200,y:1000}},cue:'w',A:130,mode:'free',sys:null,sd:{}};
 let sols=[],sel=-1,anim=null,busy=false,geo={},lastFrame=null,showLine=true,sysAnim=null;
 // v1.39: 넓은 배치 판단 — claude.ai 안에서는 앱 틀이 화면보다 길게 잡혀 '세로'로 판단되던 문제 → 실제 보이는 높이로 비교
-const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=(/landscape/.test(so)&&screen.width>=screen.height)||innerWidth>innerHeight,a=screen.width,b=screen.height;return Math.min(innerHeight,sl?Math.min(a,b):Math.max(a,b))};
+const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=(/landscape/.test(so)&&screen.width>=screen.height)||innerWidth>innerHeight,a=screen.width,b=screen.height;
+ /* v1.77: 폴드를 펼친 직후 screen 값이 접힌 화면(416)에 머무는 일이 있어, 설치형·브라우저에서는 창 높이만 쓰고, 아티팩트 안에서도 창이 화면보다 넓으면 옛 값으로 보고 버린다 */
+ if(window.top===window||innerWidth>(sl?Math.max(a,b):Math.min(a,b))+8)return innerHeight;
+ return Math.min(innerHeight,sl?Math.min(a,b):Math.max(a,b))};
 const LAND={get matches(){const iw=innerWidth,vh=visH(),side=Math.min(iw-20-Math.max(220,Math.min(300,iw*.3)),(vh-20)*2),stack=Math.min(iw-20,vh*0.6*2.05);return iw>=560&&iw>vh*1.05&&side>=stack} /* 오른쪽 메뉴 칸 배치가 당구대를 더 크게 보여 줄 때만 */};
 function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px');const w=LAND.matches;document.body.classList.toggle('wide',w);document.documentElement.classList.toggle('wide',w)}
 
@@ -531,7 +534,7 @@ function clearSol(){stopAnim();sols=[];sel=-1;show();setSolveLabel();$('msg').te
 function setSolveLabel(){$('solve').textContent=sols.length?'공 굴리기':'해법 찾기';$('fSolve').textContent=(geo.sw||999)<260?(sols.length?'굴리기':'해법'):$('solve').textContent}
 // v1.40: 첫 화면 — 빈 당구대 + 세 가지 고르기
 let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden=false;applyDev();if(homeIntro){homeIntro=false;h.classList.add('intro');setTimeout(()=>h.classList.remove('intro'),4000)}const g=st.game;$('homeG').textContent=g&&g.balls&&(g.score||g.inning>1||(g.hist&&g.hist.length))?'저장된 판 이어하기':'혼자 또는 둘이 치기';
- const vw=innerWidth,vh=innerHeight>innerWidth?Math.min(innerHeight,Math.max(screen.width,screen.height)):visH(),port=vh>vw*1.15,L=Math.min(port?vh*0.92:vw*0.94,(port?vw:vh)*0.94*2-0),Sh=L/2,d=devicePixelRatio||1,cw=port?Sh:L,ch=port?L:Sh;
+ const vw=innerWidth,vh=visH(),port=vh>vw*1.15,L=Math.min(port?vh*0.92:vw*0.94,(port?vw:vh)*0.94*2-0),Sh=L/2,d=devicePixelRatio||1,cw=port?Sh:L,ch=port?L:Sh;
  c.width=Math.round(cw*d);c.height=Math.round(ch*d);c.style.width=cw+'px';c.style.height=ch+'px';const g2=c.getContext('2d');g2.scale(d,d);if(port){g2.translate(cw,0);g2.rotate(Math.PI/2)}
  const fr=Math.max(14,L*0.035),rr=(x,y,w,h,r)=>{g2.beginPath();g2.roundRect?g2.roundRect(x,y,w,h,r):g2.rect(x,y,w,h)};
  rr(0,0,L,Sh,14);g2.fillStyle='#4a2f1d';g2.fill();rr(fr*0.55,fr*0.55,L-fr*1.1,Sh-fr*1.1,4);g2.fillStyle='#1f4fa8';g2.fill();g2.fillStyle='#2a63c9';g2.fillRect(fr,fr,L-2*fr,Sh-2*fr);
@@ -663,16 +666,29 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="modes/game.js"></script>
 <script>
 {
- const ro=new ResizeObserver(()=>size());ro.observe($('colA'));addEventListener('resize',()=>size());
+ const ro=new ResizeObserver(()=>size());ro.observe($('colA'));
+ /* v1.77: 접었다 펴면 크기 값이 조금 늦게 바뀌고 알림이 다시 오지 않을 때가 있어, 바로 한 번 재고 잠시 뒤 값이 달라졌으면 다시 잰다 */
+ const dim=()=>[innerWidth,innerHeight,screen.width,screen.height,visH()].join();let was='',late=[];
+ const fitNow=()=>{was=dim();size()},refit=()=>{fitNow();late.forEach(clearTimeout);late=[150,400,1000,2000].map(t=>setTimeout(()=>{if(dim()!==was)fitNow()},t))};
+ addEventListener('resize',refit);screen.orientation?.addEventListener?.('change',refit);window.visualViewport?.addEventListener('resize',()=>{if(dim()!==was)refit()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refit()});
  const start=d=>{
   if(d&&d.balls){st=Object.assign(st,d);{const m={270:170,220:130,175:95};if(m[st.A])st.A=m[st.A]} // 12-20 구름 저항 보정(실측 0.005~0.015 범위로) 이전 값 변환
  st.sd=st.sd||{};setCue(st.cue);$('spd').value=String(st.A)}else random();
   if(st.tipmm){setTipMM(st.tipmm);$('tipmm').value=String(st.tipmm)}
-  buildSysSel();size();clearSol();setMode('free');showHome(); // v1.40 사용자 요청: 앱을 열면 빈 당구대 위에서 세 가지 중 고르기
+  buildSysSel();size();clearSol();{let b=null;try{b=sessionStorage.getItem('cushion3-back');sessionStorage.removeItem('cushion3-back')}catch(_){}if(b==='free'||b==='sys'||b==='game')setMode(b);else{setMode('free');showHome()}} // v1.40 사용자 요청: 앱을 열면 빈 당구대 위에서 세 가지 중 고르기
  };
  window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d&&d.balls?d:loadLocal())):start(window.claude?.hot?.data??loadLocal());
 }
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>
+/* v1.77: 새 버전이 올라오면 여러 번 닫았다 열지 않아도 바뀌게 한다. 다시 앞으로 올 때마다 새 버전을 묻고, 첫 화면이거나 앱이 뒤로 갔을 때만 새로 연다(치는 도중에는 바꾸지 않음) */
+if('serviceWorker' in navigator&&location.protocol==='https:'){const sw=navigator.serviceWorker;let reg=null,fresh=false;const had=!!sw.controller,
+ swap=()=>{if(!fresh||!(document.hidden||!$('home').hidden))return;fresh=false;saveNow();try{if($('home').hidden)sessionStorage.setItem('cushion3-back',st.mode)}catch(_){}location.reload()};
+ sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{});
+ sw.addEventListener('controllerchange',()=>{if(had)fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{const v=/cushion3-v([\d.]+)/.exec(t);if(v&&v[1]!==GAME.ver){fresh=true;swap()}}).catch(()=>{})});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)swap();else if(reg)reg.update().catch(()=>{})});
+ new MutationObserver(swap).observe($('home'),{attributes:true,attributeFilter:['hidden']})}
+</script>
 </body>
 </html>
