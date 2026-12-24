@@ -83,7 +83,7 @@ registerSystem({
   const goal=()=>{const a={x:G.t.at(tq.p).x,y:H+DF}; /* 계산은 틀의 포인트로 한다. 떨어지는 날은 3단계 */g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(tq,String(c.T),G.t.col,'#15171a',true)};
   const me=read(c.b,c.f);this.avoid=[];
   // 겨냥을 움직이는 동안 자리가 바뀌지 않게, 정답 선까지 미리 피한다
-  const tip=(key,F)=>{const an=F==null?null:read(c.b,F);this.avoid=tipBall(this,key,{tips:FHR.tips(c.f),balls:[c.b],soon:[an&&[an.q,an.a]]})};
+  const tip=(key,F)=>{const an=F==null?null:read(c.b,F);this.avoid=tipBall(this,key,{clk:FHR.clock(c.f),balls:[c.b],soon:[an&&[an.q,an.a]]})};
   if(!z){ // 보기: 숫자판과 기준 선
    if(d.guide)for(const s of[40,45,50,60])if(s-c.T>=3){const a=aimPt(s-c.T);line([startPt(s),a],'rgba(255,255,255,.38)',1.6)}
    startBand();board(['sl','ss','f']);if(me){after(me,'rgba(255,255,255,.55)');shot(me,'#fff');startTag(me,c.b);pill(sq(me.s),String(r1(me.s)),G.sl.col,'#15171a',true);pill(fq(me.f),String(r1(me.f)),G.f.col,'#15171a',true);grip(fq(me.f));grip(sq(me.s))}

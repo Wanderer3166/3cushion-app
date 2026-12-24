@@ -1,5 +1,5 @@
 // ===== 파이브 앤 하프 배우기 · 5단계: 실전 배치 =====
-// 적구가 있는 배치를 읽기(어느 날에 떨어뜨릴까) → 계산값 → 선(1쿠션) 순서로 풀고, 고른 값 그대로 물리 엔진으로 친다. 당점은 언제나 2시 반 3팁. 4쿠션 라인 문제는 계산값 대신 출발 보정을 선에 넣는다.
+// 적구가 있는 배치를 읽기(어느 날에 떨어뜨릴까) → 계산값 → 선(1쿠션) 순서로 풀고, 고른 값 그대로 물리 엔진으로 친다. 당점은 언제나 2시 반 3팁(코너만 1시 반). 4쿠션 라인 문제는 계산값 대신 출발 보정을 선에 넣는다.
 // 배치는 시스템대로 치면 득점하는 것만 미리 골라 두었다(만들기·검사: /mnt/project-files/five-and-half/makereal.js).
 (()=>{
 const ID='fh-real',N=10,PASS=7,TOL=1.5;
@@ -93,7 +93,7 @@ function line1(q,f){if(q.K.ob)return viaBall(q,()=>f);const a=aimPt(f);return{an
 function planC(q,c){const want=b=>solve(q,b,c);if(q.K.ob){const z=viaBall(q,want);return z&&{f:z.f,s:read(z.g,z.f).s,g:z.g,ang:z.ang}}
  const f=want(q.w);return f==null?null:{f,s:read(q.w,f).s,g:q.w,ang:line1(q,f).ang}}
 const toC=(q,T)=>q.K.four?T:FHR.calc(T),plan=(q,T)=>planC(q,toC(q,T)); // T(떨어뜨릴 날)로 보내는 시스템 정답
-const hitAll=(q,ang,f)=>{const[sd,vn]=TIP(FHR.tips(f));return full({w:q.w,r:q.r,y:q.y},'w',ang,speed(q),sd,3-vn,130)};
+const hitAll=(q,ang,f)=>{const[sd,vn]=TIP(FHR.clock(f));return full({w:q.w,r:q.r,y:q.y},'w',ang,speed(q),sd,3-vn,130)};
 const score=r=>r.ok&&r.second;
 // 화면에 적는 숫자: 출발은 1, 보정은 0.5 단위로 반올림해 식이 딱 맞게
 const show=(q,s,C)=>{const S=r1(s),c=q.K.four?r1(FHR.fix4(S)*2)/2:0;return{S,c,F:S-C+c}};
@@ -174,7 +174,7 @@ registerSystem({
   else if(z.step==='line'){
    box.innerHTML=top(q.K.four?`4쿠션 ${z.T} 라인으로 가는 선을 맞추세요`:`계산값 ${z.c}이 나오는 선을 맞추세요`,z.note||(q.K.four?'출발에 따른 보정까지 넣습니다.':'출발수에서 1쿠션수를 뺀 값입니다.')+' 출발이나 1쿠션의 세모를 끌어 옮깁니다.')+`
     <div class="g2" style="margin-top:8px">${quit}<button class="sbtn" data-go="line" ${PRI}>이 선으로 치기</button></div>`}
-  else if(z.step==='roll')box.innerHTML=top('공이 구르는 중입니다','2시 반 3팁')+`<div style="margin-top:8px">${quit}</div>`;
+  else if(z.step==='roll')box.innerHTML=top('공이 구르는 중입니다',FHU.tipName(FHR.clock(z.f)))+`<div style="margin-top:8px">${quit}</div>`;
   else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,!z.my?'고른 값으로 가는 선이 없는 배치':P.read&&P.calc?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
    box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
     <div style="font-size:14px;line-height:1.5;margin:4px 0">${parts(q).map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
@@ -198,7 +198,7 @@ registerSystem({
   ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]));
   // 자리는 배치마다 한 번 정한다: 세 공과 정답대로 굴러가는 길을 피한다
   if(!q.way)q.way=hitAll(q,A.ang,A.f).frames.map(f=>f[0]);
-  this.avoid.push(...tipBall(this,'b'+[q.i,z?1:0],{tips:FHR.tips(z&&z.f!=null?z.f:A.f),balls:[q.w,q.r,q.y],soon:[q.way,[A.g,aimPt(A.f)],[q.w,A.g]]}))},
+  this.avoid.push(...tipBall(this,'b'+[q.i,z?1:0],{clk:FHR.clock(z&&z.f!=null?z.f:A.f),balls:[q.w,q.r,q.y],soon:[q.way,[A.g,aimPt(A.f)],[q.w,A.g]]}))},
  _t:{speed,SET,KIND,unpack,plan,line1,hitAll,score,deal,planC}
 });
 })();

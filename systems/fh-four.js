@@ -23,7 +23,7 @@ function deal(){const l=shuf([...LS]).slice(0,2).map(L=>({kind:'line',s:50,L,ans
  return[...l,...f,...shuf([n(50,pick([20,30,40])),n(...c),n(60,pick(LS)),n(70,pick(LS)),n(40,pick([20,30])),n(80,pick(LS))])]}
 const WHY=q=>q.kind==='line'?`${q.L===20?`${say('왼쪽 위 코너')}가 20 라인입니다.`:`코너에서 ${{30:'1포인트',40:'1과 3분의 1포인트쯤',50:'2포인트'}[q.L]} 떨어진 자리가 ${q.L} 라인입니다.`} 출발 50에서는 1쿠션 ${50-q.L}입니다.`
  :q.kind==='fix'?`50에서 ${Math.abs(q.s-50)} 떨어져 있으니 2.5씩 ${Math.abs(q.s-50)/10}번, ${q.s>50?'더합니다':'뺍니다'}.`
- :raw(q.s,q.L)===0?'1쿠션이 코너(0)일 때는 보정하지 않고 2팁 반으로 칩니다.':q.s===50?'출발 50은 기준이라 보정이 없습니다.':`출발이 50보다 ${q.s>50?'크면 길어지므로 더합니다':'작으면 짧아지므로 뺍니다'}.`;
+ :raw(q.s,q.L)===0?'1쿠션이 코너(0)일 때는 보정하지 않고 1시 반 3팁으로 칩니다.':q.s===50?'출발 50은 기준이라 보정이 없습니다.':`출발이 50보다 ${q.s>50?'크면 길어지므로 더합니다':'작으면 짧아지므로 뺍니다'}.`;
 // 기준 길과의 차이를 말로
 const gap=(r,o)=>{if(!r||r.p==null||!o)return'';const d=r.p-o.p;return Math.abs(d)<.15?'기준과 같은 자리에 닿습니다':`기준보다 ${Math.abs(d).toFixed(1)}칸 ${d>0?'길게':'짧게'} 닿습니다`};
 registerSystem({
@@ -57,7 +57,7 @@ registerSystem({
     <li><b style="color:light-dark(#7a3fb0,#e3b8ff)">4쿠션 라인</b>을 읽습니다. ${say('왼쪽 위 코너')}가 20, 1포인트가 30, 2포인트가 50입니다. 40은 그 사이, 1포인트에 가까운 쪽입니다.</li>
     <li><b class="c-gold">출발수</b>에서 라인을 뺍니다.</li>
     <li>출발이 50에서 10 멀어질 때마다 2.5씩 보정합니다. 50보다 크면 더하고, 작으면 뺍니다.</li>
-    <li>뺀 값이 0이면 코너를 치는 것입니다. 보정하지 않고 당점을 2팁 반으로 줄입니다.</li></ol>
+    <li>뺀 값이 0이면 코너를 치는 것입니다. 보정하지 않고 당점을 2시 반에서 <b>1시 반</b>으로 올립니다. 팁 수는 그대로 3팁입니다.</li></ol>
     <div style="display:grid;grid-template-columns:repeat(${SS.length},minmax(0,1fr));text-align:center;font-size:14px;margin-top:6px">${SS.map(s=>`<div><b class="c-gold">${s}</b><br>${sg(fix(s))}</div>`).join('')}</div></div>
    ${FHU.tipBox()}
    <div class="box"><h3>3쿠션과 다른 점</h3><ul><li>당점은 3쿠션과 같이 <b>2시 반 3팁</b>입니다.</li><li>출발 보정은 4쿠션 가까이 있는 공을 맞힐 때 씁니다. 3쿠션 가까이면 보정하지 않고, 그 중간이면 1에서 2만 보정합니다.</li><li>출발 80 이상은 자료마다 보정이 조금씩 다릅니다(80은 7~10).</li></ul></div>
@@ -68,7 +68,7 @@ registerSystem({
   const seg=(at,vs,now,name)=>`<div class="seg" role="group" aria-label="${name}">${vs.map(v=>`<button data-${at}="${v}" aria-pressed="${v===now}" style="padding-left:2px;padding-right:2px">${v}</button>`).join('')}</div>`;
   if(!z){const{s,L}=d,C=this.C,same=aim(s,L)===raw(s,L),l=this.last,t=l&&this.seen[l]?C[l]:null;
    box.innerHTML=`<div style="display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;font-size:14px;font-weight:700"><span>라인</span>${seg('l',LS.filter(v=>has(s,v)),L,'4쿠션 라인')}</div>
-    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>${eq(s,L)}</b>${t?(s===50?'이 길이 기준입니다.':`${l==='ok'?(same?'이 겨냥은':'보정하면'):'보정하지 않으면'} ${gap(t,C.ref)}.`):(s===50?'출발 50의 길이 기준입니다.':same?'1쿠션이 코너(0)라서 보정하지 않고 2팁 반으로 칩니다.':'보정이 있을 때와 없을 때를 쳐서 비교해 보세요.')+' 출발은 당구대의 노란 숫자를 끌어 바꿉니다.'}</div>
+    <div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b>${eq(s,L)}</b>${t?(s===50?'이 길이 기준입니다.':`${l==='ok'?(same?'이 겨냥은':'보정하면'):'보정하지 않으면'} ${gap(t,C.ref)}.`):(s===50?'출발 50의 길이 기준입니다.':same?'1쿠션이 코너(0)라서 보정하지 않고 1시 반 3팁으로 칩니다.':'보정이 있을 때와 없을 때를 쳐서 비교해 보세요.')+' 출발은 당구대의 노란 숫자를 끌어 바꿉니다.'}</div>
     <div style="display:grid;grid-template-columns:repeat(${same?2:3},minmax(0,1fr));gap:6px">${same?`<button class="sbtn" data-k="ok">1쿠션 ${aim(s,L)} 치기</button>`:`<button class="sbtn" data-k="no" style="border-bottom:4px solid #ffb347">보정 없이 ${raw(s,L)}</button><button class="sbtn" data-k="ok" style="border-bottom:4px solid #5fe08a">보정해서 ${aim(s,L)}</button>`}<button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
   else if(z.end){const ok=z.ok>=PASS;
    box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'4단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
@@ -106,9 +106,9 @@ registerSystem({
    if(r){if(!r.ok&&q.kind==='aim')fp(r.a,'#d42a20','#fff');fp(aim(q.s,q.L),'#1f8a4c','#fff')}}
   goal();if(q.kind==='learn')for(const s of this.starts())if(s!==q.s&&s!==50)pill(inv.start(s),String(s),'rgba(12,16,24,.86)',G.sl.col);
   const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w);
-  // 문제에서는 코너(2팁 반)인지가 답의 실마리라, 풀기 전에는 팁 수를 적지 않는다
+  // 문제에서는 코너(1시 반)인지가 답의 실마리라, 풀기 전에는 당점을 찍지 않는다
   const C=this.C,F=aim(q.s,q.L),ask=q.kind==='aim'&&!r,way0=q.kind==='learn'?[C.ok.path,C.no.path,C.ref&&C.ref.path]:[from(q.s,F).path,(ref(q.L)||{}).path,...(q.kind==='aim'?q.o.map(f=>(from(q.s,f)||{}).path):[])];
-  this.avoid.push(...tipBall(this,q.kind==='learn'?'see'+[q.s,q.L]:'q'+z.i,{tips:ask||q.kind==='fix'||hideLine?3:FHR.tips(q.kind==='learn'&&this.last==='no'?raw(q.s,q.L):F),text:ask?'2시 반':'',balls:[b||place(q.s,F)],soon:way0}))},
+  this.avoid.push(...tipBall(this,q.kind==='learn'?'see'+[q.s,q.L]:'q'+z.i,{clk:ask?0:q.kind==='fix'||hideLine?2.5:FHR.clock(q.kind==='learn'&&this.last==='no'?raw(q.s,q.L):F),text:ask?'당점은?':'',balls:[b||place(q.s,F)],soon:way0}))},
  _t:{deal,calc,aim,raw,has}
 });
 })();

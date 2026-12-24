@@ -19,6 +19,6 @@ const FHR=(()=>{
   lineOf:(s,f)=>f===0?s:s-f+FHR.fix4(s),
   spot4:L=>{const T=[[20,0],[30,1],[40,4/3],[50,2],[80,3]];let i=T.findIndex(p=>p[0]>=L);i=i<0?T.length-1:Math.max(1,i);const a=T[i-1],b=T[i];return a[1]+(L-a[0])*(b[1]-a[1])/(b[0]-a[0])},
   fix4:s=>(s-50)/4,                          // 4쿠션 보정량
-  tips:f=>f<1?2.5:3                          // 당점은 언제나 2시 반 3팁(사용자 결정). 1쿠션이 0(코너)일 때만 반 팁 줄인다
+  clock:f=>f<1?1.5:2.5                       // 당점의 시각. 팁 수는 언제나 3팁(사용자 결정). 1쿠션이 0(코너)일 때만 2시 반에서 1시 반으로 올린다(쫑프로 통합본 1:15:58, 영상의 '2팁'은 같은 원 위의 1시 반 자리)
  }})();
 if(typeof module!=='undefined')module.exports=FHR;
