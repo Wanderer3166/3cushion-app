@@ -51,6 +51,18 @@ body.u2 #gUI{z-index:30}
 #u2d.sys.full.b{grid-template:"nav wg go" minmax(0,1fr) / auto minmax(0,1fr) auto!important}#u2d.sys.full.r{grid-template:"nav" 42px "wg" minmax(0,1fr) "go" 54px / minmax(0,1fr)!important}#u2d.sys.full.r .wg{flex-direction:column}
 #u2d.sys.full .bx{display:none}#u2d.sys .wg button{font-size:13px;word-break:keep-all}#u2d.sys .go{padding:0 12px}#u2d.sys.full.r .go{font-size:14px;white-space:normal}
 #u2d.sys.b.big:not(.tall):not(.full){grid-template:"bx nav" 46px "bx wg" minmax(0,1fr) / minmax(0,1fr) 190px}#u2d.sys.b.big:not(.tall) .nav button{flex:1 1 0!important}
+/* 시스템 연습, 가로로 든 휴대폰: 좁은 띠에 식·보기·단추만 남기고 긴 설명은 「설명」 판에서 본다 */
+#u2d.sys.r.slim{grid-template:"bx bx" minmax(0,1fr) "nav wg" 36px / 2fr minmax(0,1fr);gap:4px;padding:4px}#u2d.slim .nav{gap:4px}#u2d.slim .nav button{height:auto}#u2d.slim [data-a=full],#u2d.slim .go{display:none!important}#u2d.sys.r.slim .wg button{font-size:13px}
+#u2d.slim .bx #sysS{gap:4px}#u2d.slim .bx #sysS>*{flex:1 1 100%;min-width:0}#u2d.slim .bx #sysS .box{background:none;padding:0;border-radius:0}#u2d.slim #dhNav,#u2d.slim .bx p,#u2d.slim .bx ul,#u2d.slim .bx .stat{display:none!important}
+#u2d.slim .bx .res{font-size:0;margin:4px 0!important;min-height:0!important;line-height:1.25;cursor:pointer}#u2d.slim .bx .res b,#u2d.slim .bx .res b.big{font-size:14px;font-weight:800;line-height:1.25}#u2d.slim .bx .res b span{display:inline-block;white-space:nowrap}#u2d.slim .bx .res>span{font-size:12px}#u2d.slim .bx .big{font-size:20px}#u2d.slim .bx h4{font-size:12px;margin:0;text-align:center}
+#u2d.slim .bx [style*="space-between"],#u2d.slim .bx [style*="auto minmax(0,1fr) auto"]{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:0 6px!important;font-size:12px!important}#u2d.slim .bx [style*="auto minmax(0,1fr) auto"]>.res{order:3;flex:1 1 100%}
+#u2d.slim .bx [style*="px minmax(0,1fr)"]{display:block!important;font-size:12px!important;text-align:center}#u2d.slim .bx [style*="line-height:1.5"]{font-size:0!important;text-align:center}#u2d.slim .bx [style*="line-height:1.5"] b{font-size:13px}
+#u2d.slim .bx .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#u2d.slim .bx .seg:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}#u2d.slim .bx .seg button{min-height:30px;padding:0!important;font-size:12px;letter-spacing:-.05em;line-height:1.15;word-break:keep-all}#u2d.slim .bx .seg:has(>:nth-child(5)) button{font-size:14px}#u2d.slim .bx [style*="repeat("]:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+/* 답을 고른 뒤에는 정답과 고른 답만 남기고, 나가기·다음은 늘 보이게 바닥에 붙인다 */
+#u2d.slim .bx .sbtn:disabled:is([data-v],[data-a]):not([style*=background]){display:none}#u2d.slim .bx .g2{position:sticky;bottom:0;background:#14171a;padding-top:3px}
+#u2d.slim .bx .g2,#u2d.slim .bx [style*="repeat("]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;margin:4px 0 0!important}#u2d.slim .bx .sbtn{min-height:36px!important;padding:0 1px;font-size:12px!important;letter-spacing:-.05em;margin-top:0!important}#u2d.slim .bx .sbtn[data-v],#u2d.slim .bx .sbtn[data-a],#u2d.slim .bx .sbtn[data-c],#u2d.slim .bx [style*="repeat("] .sbtn[data-t]{font-size:16px!important}
+#u2d.slim .bx .box>.sbtn{width:100%;margin-top:4px!important}#u2d.slim .bx [style*="repeat("]:not(:has(>:nth-child(5)))>.sbtn:last-child:nth-child(odd){grid-column:1/-1}#u2d.slim .bx .sbtn[data-go=learn]{font-size:0!important}#u2d.slim .bx .sbtn[data-go=learn]::after{content:"나가기";font-size:12px}
+#u2d.slim.tight .bx [style*="px minmax(0,1fr)"]>span:first-child{display:none}#u2d.slim.tight .bx .seg button{min-height:28px}#u2d.slim.tight .bx .sbtn{min-height:32px!important}#u2d.slim.tight .bx .res{margin:2px 0!important}#u2d.slim.tight .bx .res b,#u2d.slim.tight .bx .res b.big{font-size:13px}
 /* 작은 조절 판 */
 #u2p{position:absolute;z-index:12;box-sizing:border-box;padding:8px;background:rgba(20,23,26,.95);border:1px solid #4a545d;border-radius:12px;color:#f5f6f3;font:700 15px/1.2 "Noto Sans KR",system-ui,sans-serif;display:grid;gap:7px;justify-items:center}
 #u2p[hidden]{display:none}#u2p canvas{touch-action:none;display:block}#u2p .k{display:flex;gap:6px;width:100%}#u2p .k button{flex:1 1 0;min-height:44px;background:#39424a}#u2p .v{color:#ffd84d;font-size:17px;font-weight:800}#u2p .hd{display:flex;width:100%;align-items:center;justify-content:space-between}#u2p .hd button{width:44px;height:36px}
@@ -59,7 +71,7 @@ body.u2 #gUI{z-index:30}
 #u2s.side,#u2m.side{left:auto;top:0;width:min(400px,60%);max-height:none;border-radius:14px 0 0 14px}
 #u2s[hidden],#u2m[hidden]{display:none}#u2s .hdr,#u2m .hdr{position:sticky;top:0;z-index:2;background:#14171a;display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:17px;font-weight:800}
 #u2s .hdr button,#u2m .hdr button{width:48px;height:40px;border:0;border-radius:9px;background:#262c32;color:#f5f6f3;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#u2s .strip,#u2s #colC{padding:0 0 10px}#u2s .strip{display:flex!important;flex-direction:row;flex-wrap:wrap}body.u2 #u2s #solve{display:none}
+#u2s .strip,#u2s #colC{padding:0 0 10px}#u2s .strip{display:flex!important;flex-direction:row;flex-wrap:wrap}body.u2 #u2s #solve{display:none}#u2s .seg button{white-space:normal!important;word-break:keep-all;font-size:14px;line-height:1.2;padding:2px!important}
 #u2m .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}#u2m .g3{grid-template-columns:repeat(3,minmax(0,1fr))}#u2m .g button{min-height:46px;font-weight:700;font-size:14px;line-height:1.25;word-break:keep-all}#u2m label{display:block;margin-bottom:8px}#u2m .lb{font-size:13px;color:#b4bcc3;margin:2px 0 5px}
 #u2m select{width:100%;min-height:44px;font:inherit;font-size:16px;color:#f5f6f3;background:#262c32;border:0;border-radius:9px;padding:0 8px}
 /* 첫 화면 */
@@ -91,10 +103,10 @@ new IntersectionObserver(es=>{const e=es[es.length-1],a=e.boundingClientRect,b=e
 // ----- 배치: 띠를 아래에 둘 때와 오른쪽에 둘 때 중 당구대가 더 큰 쪽 -----
 const BM=92,RM=88;
 function size(){
- const AW=app.clientWidth,AH=app.clientHeight,mode=st.mode,port=AH>AW,dir=st.u2dir||'auto',full=!!st.u2full;
+ const AW=app.clientWidth,AH=app.clientHeight,mode=st.mode,port=AH>AW,dir=st.u2dir||'auto',slim=mode==='sys'&&!port&&AH<460,full=!!st.u2full&&!slim;
  // 세로 화면에서 당구대를 세울지: 게임은 큰 쪽, 연습은 폴드 접은 화면처럼 넓적하면 눕히고(12-24 사용자 요청 유지) 일반 휴대폰이면 세운다
  const rots=!port?[false]:dir==='v'?[true]:dir==='h'?[false]:mode==='game'?[true,false]:AH/AW<1.75?[false]:[true];
- const sys=mode==='sys',bm=sys?(full?54:Math.round(Math.max(200,Math.min(290,AH*.33)))):BM,rm=sys&&!full?Math.max(172,Math.min(250,AW*.28)):RM;
+ const sys=mode==='sys',bm=sys?(full?54:Math.round(Math.max(200,Math.min(290,AH*.33)))):BM,rm=slim?112:sys&&!full?Math.max(172,Math.min(250,AW*.28)):RM;
  let best=null;for(const rot of rots)for(const side of['b','r']){if(port&&side==='r'&&sys&&!full)continue;const aw=AW-(side==='r'?rm:0),ah=AH-(side==='b'?bm:0),lw=rot?ah:aw,sh=rot?aw:ah,f=Math.max(sys?17:12,Math.min(sh,lw/2)*.03),k=Math.min((lw-2*f)/W,(sh-2*f)/H);
   if(k>0&&(!best||k>best.k*1.01))best={rot,side,f,k}}
  const{rot,side,f:fr,k}=best,w=W*k+2*fr,h=H*k+2*fr,sw=rot?h:w,sh=rot?w:h,dpr=window.devicePixelRatio||1;
@@ -104,11 +116,11 @@ function size(){
  const dk=side==='b'?{l:0,t:sh,w:AW,h:AH-sh}:{l:sw,t:0,w:AW-sw,h:AH};
  Object.assign(d.style,{left:dk.l+'px',top:dk.t+'px',width:dk.w+'px',height:dk.h+'px'});
  const tall=side==='b'&&dk.h>=260,big=side==='b'?dk.h>=150&&(dk.w>=600||tall):dk.h>=600;
- d.className=[side,mode,big&&'big',tall&&'tall',mode==='free'&&side==='b'&&(tall||dk.w>=600)&&'chips',sys&&full&&'full',side==='r'&&dk.h<340&&'short'].filter(Boolean).join(' ');
+ d.className=[side,mode,big&&'big',tall&&'tall',mode==='free'&&side==='b'&&(tall||dk.w>=600)&&'chips',sys&&full&&'full',slim&&'slim',slim&&dk.h<275&&'tight',side==='r'&&dk.h<340&&'short'].filter(Boolean).join(' ');
 
  // 휴대폰의 글자 크기 설정이 크면 좁은 띠에서 글자가 잘리므로, 띠 안에서는 조금만 커지게 한다
- const z=textZoom();d.style.setProperty('--fz',Math.min(1,1.12/z));d.style.setProperty('--sz',side==='r'?Math.min(1,Math.max(.72,dk.w/(215*z))):Math.min(1,1.15/z));
- d.big=big;d.tall=tall;d.side=side;d.dh=dk.h;d.dw=dk.w;
+ const z=textZoom();d.style.setProperty('--fz',Math.min(1,1.12/z));d.style.setProperty('--sz',slim?1:side==='r'?Math.min(1,Math.max(.72,dk.w/(215*z))):Math.min(1,1.15/z));
+ d.slim=slim;d.big=big;d.tall=tall;d.side=side;d.dh=dk.h;d.dw=dk.w;
  s.classList.toggle('side',!port);m.classList.toggle('side',!port);
  build();placePad();render(lastFrame);up()}
 // ----- 띠 내용 -----
@@ -137,7 +149,7 @@ function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;const go
   for(const[i,id,r]of[[0,'thk',1.44],[1,'tipc',1]]){const src=q(id),c=W2[i].querySelector('canvas'),w=Math.min(h*r,W2[i].clientWidth-4),g=fitC(c,w,w/r);g.clearRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height)}
   W2[0].querySelector('.t').textContent=k?(k.f.info.cushBefore?'빈쿠션':q('thkTxt').textContent):'두께';W2[1].querySelector('.t').textContent=k?clockTip(k.sd,VN(k.vt)).replace(' 방향',''):'당점';W2[2].querySelector('.n').textContent=k?k.sp+1+'/4':'–';W2[2].querySelector('.t2').textContent=k?SPN[k.sp]:'';
   go.textContent=busy?'계산 중':n?'공 굴리기':'해법 찾기';go.disabled=busy}
- else{const b=sysPri();d.querySelector('[data-a=full]').textContent=st.u2full?'문제 보기':'당구대 크게';go.hidden=!st.u2full||!b;if(b)go.textContent=b.textContent}}
+ else{const b=sysPri();d.querySelector('[data-a=full]').textContent=st.u2full?'문제 보기':'당구대 크게';d.querySelector('.wg [data-a=more]').textContent=d.slim?'설명':'단계·설명';go.hidden=!st.u2full||!b;if(b)go.textContent=b.textContent}}
 // ----- 작은 조절 판(게임, 좁은 띠) -----
 function closePad(){pad=null;if(p)p.hidden=true;d&&d.querySelectorAll('.o').forEach(b=>b.removeAttribute('aria-expanded'))}
 function openPad(k){if(pad===k){closePad();return}pad=k;p.hidden=false;const H1=t=>`<div class="hd"><span>${t}</span><span class="v"></span><button data-a="padx" aria-label="닫기">${ic('x')}</button></div>`;
@@ -161,6 +173,10 @@ function openMenu(){const g=st.game||{},o=(a,t,on)=>`<button data-a="${a}"${on==
  m.querySelector('#u2vol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;save()};m.querySelector('#u2vol').onchange=()=>GAME.snd('b',2600);
  m.querySelector('#u2pad').onchange=e=>{const v=+e.target.value;st.game=st.game||{};st.game.padB=v<0?undefined:v;save();window.size()};
  m.querySelector('#u2bgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()}}
+// 좁은 띠에서 뺀 설명을 「설명」 판 맨 위에 그대로 보여 준다
+function explain(){let x=s.querySelector('#u2ex');if(x)x.remove();if(!d.slim)return;x=document.createElement('div');x.id='u2ex';x.className='box';
+ for(const e of q('sysS').querySelectorAll('.res,p,ul,.stat,[style*="line-height:1.5"]'))if(e.textContent.trim()&&!e.parentElement.closest('.res,ul,[style*="line-height:1.5"]')){const c=e.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(i=>i.removeAttribute('id'));x.append(c)}
+ if(x.childNodes.length)s.querySelector('.hdr').after(x)}
 const fs=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
 function act(a){const u=U(),n=sols.length;
  if(a==='home'){if(busy||GAME.busy)return;closePad();showHome()}
@@ -169,7 +185,7 @@ function act(a){const u=U(),n=sols.length;
  else if(a==='undo')u.undo();else if(a==='th'||a==='tp'||a==='pw'||a==='shot')openPad(a);else if(a==='padx')closePad();
  else if(a==='th-'||a==='th+')u.th16(a==='th+'?1:-1);else if(a==='tp-'||a==='tp+')u.tipStep(a==='tp+'?.5:-.5,0);else if(a==='tm-'||a==='tm+')u.tipStep(0,a==='tm+'?.5:-.5);else if(a==='fn-'||a==='fn+')u.fine(a==='fn+'?.2:-.2);
  else if(a==='prev'||a==='next'){if(n&&!busy)pick((Math.max(0,sel)+(a==='next'?1:n-1))%n,false)}
- else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;s.hidden=false;s.scrollTop=0}
+ else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;explain();s.hidden=false;s.scrollTop=0}
  else if(a==='full'){st.u2full=!st.u2full;save();window.size()}
  else if(a.startsWith('m-')){m.hidden=true;setMode(a.slice(2))}
  else if(a.startsWith('d-')){st.u2dir=a.slice(2);save();window.size();openMenu()}
@@ -180,7 +196,7 @@ function act(a){const u=U(),n=sols.length;
  else if(a==='old'){m.hidden=true;setUI(0)}}
 // 새 화면과 지금 화면 바꾸기(개발자 모드 안에서)
 function setUI(v){if(busy||GAME.busy)return;st.ui2=v;save();GAME.unmount();window.size();setMode(st.mode)}
-function wire(){const h=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.x!=null){m.hidden=true;return}if(b.dataset.i!=null){pick(+b.dataset.i,false);return}if(b.dataset.s){U().setShot(b.dataset.s);closePad();return}if(b.dataset.a)act(b.dataset.a)};
+function wire(){const h=e=>{const b=e.target.closest('button');if(!b&&d.slim&&e.target.closest('.bx .res')){act('more');return}if(!b||b.disabled)return;if(b.dataset.x!=null){m.hidden=true;return}if(b.dataset.i!=null){pick(+b.dataset.i,false);return}if(b.dataset.s){U().setShot(b.dataset.s);closePad();return}if(b.dataset.a)act(b.dataset.a)};
  for(const e of[d,p,m])e.addEventListener('click',h);
  for(const e of[d,p])e.addEventListener('input',x=>{if(x.target.type==='range')U().setPw(+x.target.value)});
  const drag=e=>{const c=e.target.closest('canvas[data-c]');if(!c||e.type==='pointermove'&&!e.buttons)return;if(e.type==='pointerdown')c.setPointerCapture(e.pointerId);U()[c.dataset.c==='th'?'thAt':'tipAt']({currentTarget:c,offsetX:e.offsetX,offsetY:e.offsetY})};p.addEventListener('pointerdown',drag);p.addEventListener('pointermove',drag)}
