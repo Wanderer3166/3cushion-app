@@ -40,6 +40,7 @@ body.u2 #gUI{z-index:30}
 /* 오른쪽 띠 */
 #u2d.r{grid-template:"r1" auto "nav" 42px "wg" minmax(0,1fr) "go" 54px / minmax(0,1fr)}#u2d.r .r1{flex-wrap:wrap;justify-content:center}#u2d.r .nav button,#u2d.r .r1 button{min-width:0;flex:1 1 40%;height:40px;width:auto}
 #u2d.r .wg{flex-direction:column}#u2d.r .ms{display:none}#u2d.r .sc{flex:1 1 100%;flex-direction:column;gap:0;line-height:1.15}#u2d.r .sm{order:-1;flex:1 1 100%!important;height:54px!important;white-space:normal}#u2d.r .nav button{height:42px}
+#u2d .r1 .shb.why{background:#cf2e26;color:#fff;font-weight:800}
 #u2d.r [data-a=mix],#u2d.r .o>.t2,#u2d.r .sm span{display:none}#u2d.r .sm b{font-size:14px;word-break:keep-all}#u2d .sm i{font-style:normal;display:inline-block;white-space:nowrap}#u2d.r.short .sm b{font-size:13px}#u2d.b:not(.big) .o>.t2{display:none}#u2d.r .go{font-size:17px;padding:0 2px}
 /* 가로로 든 휴대폰처럼 낮은 오른쪽 띠: 그림을 빼고 글자만 두어 폭과 높이를 아낀다 */
 #u2d.r.short{gap:4px;padding:4px}#u2d.r.short:not(.sys){grid-template:"r1" auto "nav" 36px "wg" minmax(0,1fr) "go" 46px / minmax(0,1fr)}#u2d.r.short .r1,#u2d.r.short .nav,#u2d.r.short .wg{gap:4px}#u2d.r.short .r1 button,#u2d.r.short .nav button{height:36px}#u2d.r.short .sm{height:42px!important}#u2d.r.short .go{font-size:16px}
@@ -240,7 +241,7 @@ const sysPri=()=>[...q('sysS').querySelectorAll('button')].find(b=>!b.disabled&&
 function knobs(u,i,W2){const h=cvH(),c=W2[0].querySelector('canvas'),t=W2[1].querySelector('canvas');fitC(c,Math.min(h*1.8,W2[0].clientWidth-4),h);u.paintTh(c);fitC(t,h,h);u.paintTp(t);
  W2[0].querySelector('.t').textContent=i.th;W2[1].querySelector('.t').textContent=i.tip;W2[2].querySelector('.n').textContent=i.pw;bars(W2[2],i.pw)}
 function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;for(const e of d.querySelectorAll('.ey')){e.setAttribute('aria-pressed',VIEW.eye);e.hidden=!VIEW.can}const go=d.querySelector('.go'),W2=d.querySelectorAll('.w');
- if(mode==='game'){const u=U(),i=u&&u.info();if(!i)return;d.querySelector('.sc').innerHTML=i.score;d.querySelector('.ms').innerHTML=i.msg;const b=d.querySelector('.shb');b.textContent=i.shot;b.setAttribute('aria-pressed',i.special);d.querySelector('[data-a=undo]').disabled=!i.undo;
+ if(mode==='game'){const u=U(),i=u&&u.info();if(!i)return;d.querySelector('.sc').innerHTML=i.score;d.querySelector('.ms').innerHTML=i.msg;const b=d.querySelector('.shb');b.textContent=i.miss?'실패 원인':i.shot;b.classList.toggle('why',i.miss);b.setAttribute('aria-label',i.miss?'실패 원인과 해법 보기':'샷 종류');b.setAttribute('aria-pressed',!i.miss&&i.special);d.querySelector('[data-a=undo]').disabled=!i.undo;
   knobs(u,i,W2);go.textContent=i.done?'새 게임':'치기';go.disabled=i.busy;if(pad)paintPad()}
  else if(mode==='free'){const k=sols[sel],n=sols.length,u=U(),i=u.info(),sm=d.querySelector('.sm'),pc=(/\d+%/.exec(q('msg').textContent)||[''])[0];
   sm.dataset.a=n?'more':'find';sm.classList.toggle('find',!n&&!busy);sm.disabled=busy;
@@ -276,7 +277,7 @@ function openMenu(){const g=st.game||{},o=(a,t,on)=>`<button data-a="${a}"${on==
  ${port?`<div class="lb">세로 화면에서 당구대 방향</div><div class="g g3">${o('d-auto','알아서',dir==='auto')}${o('d-v','세우기',dir==='v')}${o('d-h','눕히기',dir==='h')}</div>`:''}
  <label>공·쿠션 소리<input type="range" id="u2vol" min="0" max="100" step="5" value="${g.vol!=null?g.vol:70}"></label><label>배경 음악<select id="u2bgm">${['끔','조용히','보통'].map((t,i)=>`<option value="${i}"${i===(g.bgm||0)?' selected':''}>${t}</option>`).join('')}</select></label>
  <label>화면 아래 여백 <small>(아래 단추가 잘릴 때)</small><select id="u2pad">${[[-1,'자동'],[0,'없음'],[24,'조금'],[56,'보통'],[90,'많이']].map(([v,t])=>`<option value="${v}"${v===(g.padB==null?-1:g.padB)?' selected':''}>${t}</option>`).join('')}</select></label>
- <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('home','처음 화면')}${o('guide','사용 안내')}${o('old','예전 화면으로 보기')}</div>`;
+ <div class="g">${st.mode==='game'?(GAME.u.miss()?o('why','방금 실패한 원인'):'')+o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('home','처음 화면')}${o('guide','사용 안내')}${o('old','예전 화면으로 보기')}</div>`;
  m.querySelector('#u2vol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;save()};m.querySelector('#u2vol').onchange=()=>GAME.snd('b',2600);
  m.querySelector('#u2pad').onchange=e=>{const v=+e.target.value;st.game=st.game||{};st.game.padB=v<0?undefined:v;save();window.size()};
  m.querySelector('#u2bgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()}}
@@ -287,6 +288,7 @@ function explain(){let x=s.querySelector('#u2ex');if(x)x.remove();if(!d.slim&&!d
 const fs=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
 function act(a){const u=U(),n=sols.length;
  if(a==='home'){if(busy||GAME.busy)return;m.hidden=true;if(st.mode==='free')stopAnim();closePad();showHome()}
+ else if(a==='why'||a==='shot'&&st.mode==='game'&&u.info().miss){m.hidden=true;closePad();WHY.open()} // 방금 실패했으면 다음 샷을 겨냥하기 전까지 샷 종류 자리에 「실패 원인」
  else if(a==='menu')m.hidden?openMenu():m.hidden=true;
  else if(a==='find'){closePad();if(!busy)solve()}
  else if(a==='go'){closePad();if(st.mode==='game')u.shoot();else if(st.mode==='free'){if(sel>=0)pick(sel);else u.shoot()}else{const b=sysPri();b&&b.click()}}
@@ -318,4 +320,4 @@ document.addEventListener('pointerup',()=>{if(!on()||fsTried||document.fullscree
 {const mo=new MutationObserver(up);for(const i of['solve','msg','pick','sysS'])mo.observe(q(i),{childList:true,subtree:true,characterData:true})}
 // 친 결과를 당구대 위에 잠깐 보여 준다(누르기를 막지 않음)
 let tt=0;function toast(h){let e=q('u2t');if(!e){e=mk('u2t','');e.setAttribute('role','status')}e.innerHTML=h;e.style.left=cv.offsetLeft+geo.sw/2+'px';e.style.top=cv.offsetTop+geo.fr*1.6+'px';e.style.maxWidth=geo.sw-3*geo.fr+'px';e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
-return{on,sync,size,toast,home,cred:()=>live?CRED:'제작 : 이철성',up,pad:pad0,setUI,tapCue(){if(live&&!d.big)openPad('tp')},get live(){return live}}})();
+return{on,sync,size,toast,home,textZoom,cred:()=>live?CRED:'제작 : 이철성',up,pad:pad0,setUI,tapCue(){if(live&&!d.big)openPad('tp')},get live(){return live}}})();

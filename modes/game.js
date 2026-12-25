@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.99',APP_DATE='2026-12-25';
+const APP_VER='2.00',APP_DATE='2026-12-25';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -25,7 +25,7 @@ function applyShot(k){const s=SHOTS[k];if(!s||k==='n'){G.shot=undefined;return}
  const sg=G.sd<0?-1:1,vn=s.vn,sd=s.sd!=null?sg*s.sd:sg*Math.min(Math.abs(G.sd||0),Math.sqrt(Math.max(0,9-vn*vn)));
  G.sd=sd;G.vn=vn;clockFromTip();tipFromClock();G.pw=s.pw;G.shot=k;G.shotSig=shotSig()}
 const CW=124; // 고정 조작판 기둥 안쪽 폭(배율 1 기준, v1.23)
-let popPinch=false,lastPt=null,stW=0,mounted=false,G=null,anim=null,trail=null,ui=null,toastT=0;
+let missSig='',popPinch=false,lastPt=null,stW=0,mounted=false,G=null,anim=null,trail=null,ui=null,toastT=0;
 const UNDO_MAX=10; // 되돌리기: 최근 10샷까지(사용자 요청: 두세 번 이상)
 const stk=()=>G.undo||(G.undo=[]);
 // 번갈아 치기(2인): 내 공 = 흰공, 상대 공 = 노란공. 차례인 사람의 점수는 G.score 등에, 기다리는 사람 것은 G.p[공]에 둔다.
@@ -51,10 +51,10 @@ function newGame(keep=true){
  trail=null;G.undo=[];st.game=G;save();
 }
 // 두께 → 겨냥 각도. dir −1 = 적구 왼쪽, +1 = 오른쪽 (수구에서 바라본 기준)
-function aimAngle(){
- const c=G.balls[CUE()],o=G.balls[G.aim.ob],dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy);
- const a=Math.asin(Math.min(1,(1-G.aim.th/16)*2*R/d));
- return Math.atan2(dy,dx)+(G.aim.th===16?0:G.aim.dir<0?-a:a)+G.aim.fine*Math.PI/180;
+function aimAngle(s=G,q=CUE()){
+ const c=s.balls[q],o=s.balls[s.aim.ob],dx=o.x-c.x,dy=o.y-c.y,d=Math.hypot(dx,dy);
+ const a=Math.asin(Math.min(1,(1-s.aim.th/16)*2*R/d));
+ return Math.atan2(dy,dx)+(s.aim.th===16?0:s.aim.dir<0?-a:a)+s.aim.fine*Math.PI/180;
 }
 const curAng=()=>G.free!=null?G.free:aimAngle();
 // 겨냥선이 처음 닿는 공(가상 공 위치). cut<0 = 적구 왼쪽
@@ -690,6 +690,7 @@ function openSheet(focus){
  ${PM()?`<button id="sFs">전체 화면</button><button id="sLock" aria-pressed="${!!G.lock}">화면 회전 고정 ${G.lock?'켜짐':'꺼짐'}</button>`:''}
    <button id="sOld" aria-pressed="${!!G.oldBars}">예전 막대 방식 ${G.oldBars?'켜짐':'꺼짐'}</button>
    <button id="sAfs" aria-pressed="${G.autoFs!==false}">처음 누를 때 전체 화면 ${G.autoFs!==false?'켜짐':'꺼짐'}</button>
+   ${miss()?'<button id="sWhy">방금 실패한 원인 보기</button>':''}
    <button id="sHint">이 배치 해법 보기</button>
    <button id="sNew">새 게임 (초구)</button>
   </div>
@@ -724,6 +725,7 @@ function openSheet(focus){
  q('sOld').onclick=()=>{G.oldBars=!G.oldBars;sh.hidden=true;popOn=false;ui.querySelector('#gPop').hidden=true;ui.querySelector('#gPop2').hidden=true;ui.querySelector('#gBall').hidden=true;ui.querySelector('#gPill').hidden=true;ui.classList.toggle('pm',PM());size();save()};
  q('sAfs').onclick=()=>{G.autoFs=G.autoFs===false;q('sAfs').setAttribute('aria-pressed',G.autoFs);q('sAfs').textContent=`처음 누를 때 전체 화면 ${G.autoFs?'켜짐':'꺼짐'}`;save()};
  q('sPos').onclick=()=>{G.barPos={};G.popPos={};G.ballPos={};sh.hidden=true;size();save()};
+ if(q('sWhy'))q('sWhy').onclick=()=>{sh.hidden=true;WHY.open()};
  q('sHint').onclick=()=>{sh.hidden=true;hint()};
  q('sNew').onclick=()=>{sh.hidden=true;stop();newGame();refresh();render();place(true)};
  q('sFree').onclick=()=>{sh.hidden=true;showHome()};
@@ -736,7 +738,7 @@ function shoot(){
  if(G.done){stop();newGame();refresh();render();place(true);return}
  ac(); // 첫 터치에서 소리 켜기(모바일 정책)
  const ang=curAng(),v0=pwV(G.pw),r=full(G.balls,CUE(),ang,v0,G.sd,vt(),st.A);
- stk().push({balls:JSON.parse(JSON.stringify(G.balls)),score:G.score,inning:G.inning,run:G.run,high:G.high,target:G.target,log:G.log.length,hist:G.hist.length,done:G.done,aim:{...G.aim},free:G.free,sd:G.sd,vn:G.vn,pw:G.pw,turn:G.turn,p:G.p?JSON.parse(JSON.stringify(G.p)):null});if(G.undo.length>UNDO_MAX)G.undo.shift();
+ stk().push({balls:JSON.parse(JSON.stringify(G.balls)),score:G.score,inning:G.inning,run:G.run,high:G.high,target:G.target,log:G.log.length,hist:G.hist.length,done:G.done,aim:{...G.aim},free:G.free,sd:G.sd,vn:G.vn,pw:G.pw,A:st.A,turn:G.turn,p:G.p?JSON.parse(JSON.stringify(G.p)):null});if(G.undo.length>UNDO_MAX)G.undo.shift();
  const fr=r.frames,ids=r.ids,tr={w:[],y:[],r:[],cue:CUE()},evs=r.ev||[];trail=tr;
  snd('q',(G.pw-1)/9);
  const fin=()=>{const last=fr[fr.length-1];ids.forEach((k,i)=>G.balls[k]={x:last[i][0],y:last[i][1]});settle();anim=null;result(r);render();place(false)};
@@ -774,12 +776,19 @@ function result(r){
  G.free=null;G.aim.fine=0;
  // 다음 샷 기본 겨냥: 가까운 공
  {const c=G.balls[CUE()],[a,b]=OBS(),da=Math.hypot(G.balls[a].x-c.x,G.balls[a].y-c.y),db=Math.hypot(G.balls[b].x-c.x,G.balls[b].y-c.y);G.aim.ob=da<db?a:b}
- st.game=G;save();refresh();
+ missSig=r.ok?'':aimSig();st.game=G;save();refresh();
 }
 function undo(){if(!stk().length||anim)return;const p=G.undo.pop(); // 치기 전 배치·점수·겨냥까지 그대로 복원
- Object.assign(G,{balls:p.balls,score:p.score,inning:p.inning,run:p.run,high:p.high,target:p.target??G.target,turn:p.turn??G.turn,p:p.p??G.p,done:p.done,sd:p.sd??G.sd,vn:p.vn??G.vn,pw:p.pw??G.pw,free:p.free??null});if(p.aim)G.aim=p.aim;
+ Object.assign(G,{balls:p.balls,score:p.score,inning:p.inning,run:p.run,high:p.high,target:p.target??G.target,turn:p.turn??G.turn,p:p.p??G.p,done:p.done,sd:p.sd??G.sd,vn:p.vn??G.vn,pw:p.pw??G.pw,free:p.free??null});if(p.aim)G.aim=p.aim;clockFromTip();
  G.log.length=p.log;G.hist.length=p.hist;trail=null;ui.querySelector('#gMsg').textContent=`한 샷 되돌림${G.undo.length?` · ${G.undo.length}번 더 가능`:''}`;refresh();render();save()}
-function hint(){if(anim)return;st.balls=JSON.parse(JSON.stringify(G.balls));setCue(CUE());setMode('free');clearSol();solve()}
+// 실패 원인 보기(modes/why.js): 바로 앞 샷이 실패였으면 치기 전 장면과 그때 값. 되돌리기 기록에서 읽으므로 앱을 다시 열어도 볼 수 있다
+const aimSig=()=>JSON.stringify([G.aim,G.free,G.sd,G.vn,G.pw]);
+function miss(){if(!G||anim||G.done)return null;const p=stk()[G.undo.length-1],l=G.log[G.log.length-1];if(!p||!p.aim||!l||l.ok||G.log.length!==p.log+1)return null;
+ const cue=l.who||'w';return{key:p,balls:p.balls,cue,ang:p.free!=null?p.free:aimAngle(p,cue),sd:p.sd,vn:p.vn,pw:p.pw,A:p.A||st.A}}
+// 치기 전으로 되돌리고 고친 값을 넣는다. n: 두께(음수 = 적구 왼쪽, 16분의 n만큼 비낌), 빈쿠션이면 ang
+function retry(v){if(!miss())return;undo();if(v.ob){G.aim={ob:v.ob,th:16-Math.abs(v.n),dir:v.n<0?-1:1,fine:0};G.free=null}else G.free=v.ang;
+ G.sd=v.sd;G.vn=v.vn;G.pw=v.pw;G.shot=undefined;clockFromTip();ui.querySelector('#gMsg').innerHTML='고친 값을 넣었습니다. <b>치기</b>를 누르세요';refresh();render();save()}
+function hint(b,q){if(anim)return;st.balls=JSON.parse(JSON.stringify(b||G.balls));setCue(q||CUE());setMode('free');clearSol();solve()}
 
 // ===== 당구대 그리기 =====
 function draw(){
@@ -814,11 +823,11 @@ function paintTh(c){const g=c.getContext('2d'),d=window.devicePixelRatio||1,W2=c
  const gh=G.free!=null?ghost(G.free):null,ob=gh?gh.k:G.aim.ob;if(G.free!=null&&!gh){drawBall(g,cx,cy,r,'#888888',{alpha:.35,shadow:false});return}
  const off=(gh?gh.cut:curCut())*r;drawBall(g,cx-off,cy,r,COL[ob],{shadow:false});drawBall(g,cx+off,cy,r,COL[CUE()],{alpha:.6,shadow:false});
  g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=1.5*d;g.setLineDash([4*d,3*d]);g.beginPath();g.arc(cx+off,cy,r,0,7);g.stroke();g.setLineDash([])}
-const u={shoot,undo,openSheet,fine,tipStep,tipAt,paintTh,paintTp:c=>drawTipBall(c,COL[CUE()],G.sd,G.vn),
+const u={miss,retry,hint,seen(){missSig='';refresh();if(window.U2)U2.up()},shoot,undo,openSheet,fine,tipStep,tipAt,paintTh,paintTp:c=>drawTipBall(c,COL[CUE()],G.sd,G.vn),
  thAt:e=>{const S=e.currentTarget.offsetWidth,r=Math.min(e.currentTarget.offsetHeight*0.42,S/4.2);setCut((e.offsetX-S/2)/r);save()},th16(d){th16(d);render()},
  setPw(v){G.pw=v;refresh();render();save()},setShot(k){applyShot(k);trail=null;refresh();render();save()},shots:()=>{const n=SHOT();return Object.entries(SHOTS).map(([k,s])=>[k,s.nm,s===n])},
  info(){if(!ui||!G||!G.balls)return null;const sh=SHOT(),gh=G.free!=null?ghost(G.free):null,L=G.free!=null?(gh?thFromCut(gh.cut):'빈쿠션'):thTxt();
-  return{score:ui.querySelector('#gSc').innerHTML,msg:ui.querySelector('#gMsg').innerHTML,shot:sh.nm,special:sh!==SHOTS.n,undo:stk().length&&!anim,th:L.replace(/ [+-][\d.]+°$/,''),thL:L,tip:tipTxt(),pw:G.pw,done:G.done,busy:!!anim}}};
+  return{score:ui.querySelector('#gSc').innerHTML,msg:ui.querySelector('#gMsg').innerHTML,miss:!!missSig&&missSig===aimSig()&&!!miss(),shot:sh.nm,special:sh!==SHOTS.n,undo:stk().length&&!anim,th:L.replace(/ [+-][\d.]+°$/,''),thL:L,tip:tipTxt(),pw:G.pw,done:G.done,busy:!!anim}}};
 // 치는 시선(modes/view.js)이 쓰는 지금 장면: 공, 수구, 겨냥 각, 겨냥선 길이, 가상 공, 예상 경로
 function scene(){if(!G||!G.balls||anim||G.done)return null;const a=curAng(),c=G.balls[CUE()],gh=ghost(a),dx=Math.cos(a),dy=Math.sin(a),L=gh?gh.u:Math.min(...[[dx,c.x,W],[dy,c.y,H]].map(([d,p,m])=>d>1e-9?(m-R-p)/d:d<-1e-9?(R-p)/d:1e9));
  const f=G.preview&&!trail&&fast(c,a,pwV(G.pw),G.sd,vt(),OBS().map(id=>({id,...G.balls[id]})),st.A,true,true);return{balls:G.balls,cue:CUE(),a,gh,L,path:f&&f.path||null,dash:true,trail}}

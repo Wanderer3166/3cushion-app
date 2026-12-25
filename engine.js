@@ -193,7 +193,8 @@ function fast(p,ang,v0,side,vert,obs,A,keep,diag){
  return F('stop');
 }
 // 정밀 시뮬레이션: 세 공 모두 이동 (키스 확인용)
-function full(balls,cueId,ang,v0,side,vert,A){
+// quick: 득점 여부만 볼 때(modes/why.js) — 두 번째 공을 맞혔거나 수구가 멈추면 바로 끝낸다. ok 값은 끝까지 계산할 때와 같다
+function full(balls,cueId,ang,v0,side,vert,A,quick){
  const ids=[cueId,...['w','y','r'].filter(k=>k!==cueId)];
  const B=ids.map((k,i)=>i===0?strike(balls[k].x,balls[k].y,ang,v0,side,vert):{x:balls[k].x,y:H-balls[k].y,vx:0,vy:0,wx:0,wy:0,wz:0});
  const ev=[];let firstHit=-1,cush=0,cush2=-1,done=0,ok=false,kiss=false,frames=[];
@@ -205,23 +206,24 @@ function full(balls,cueId,ang,v0,side,vert,A){
    let rail=-1;
    if(b.x<R&&b.vx<0)rail=3;else if(b.x>W-R&&b.vx>0)rail=1;else if(b.y<R&&b.vy<0)rail=2;else if(b.y>H-R&&b.vy>0)rail=0;
    if(rail<0)return;
-   const v=cushionHit(b,rail);ev.push({f:frames.length,k:'c',v});
+   const v=cushionHit(b,rail);ev.push({f:frames.length,k:'c',v,i,r:rail,p:[b.x,H-b.y]});
    if(i===0&&!done)cush++;
   });
   for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
    const a=B[i],c=B[j],ex=c.x-a.x,ey=c.y-a.y,d=Math.hypot(ex,ey);
    if(d>=2*R||d===0)continue;
    const nx=ex/d,ny=ey/d,p=ballHit(a,c,nx,ny);
-   if(p>0){ev.push({f:frames.length,k:'b',v:p});
+   if(p>0){ev.push({f:frames.length,k:'b',v:p,i,j,p:[a.x,H-a.y]});
     if(i===0){if(firstHit<0)firstHit=j;else if(!done){if(j!==firstHit){done=1;ok=cush>=3;cush2=cush}else kiss=true}}}
    const ov=(2*R-d)/2;a.x-=nx*ov;a.y-=ny*ov;c.x+=nx*ov;c.y+=ny*ov;
   }
+  if(quick){if(done||(step>10&&!B[0].vx&&!B[0].vy&&!B[0].wx&&!B[0].wy&&!B.some(b=>b.vx||b.vy)))break;continue}
   if(step%33===0)frames.push(fr());
   if(!moving&&step>10)break;
  }
  frames.push(fr());
  // first: 수구가 처음 맞힌 공(ids 번호, 없으면 -1) · second: 두 번째 공을 맞혔는지 · cush2: 그때까지 쿠션 수 · cush: 수구 총 쿠션 수
- return{ok,kiss,frames,ids,first:firstHit,second:!!done,cush2,cush,ev}; // ev: 소리용 충돌 기록(f=프레임 번호, k=b 공/c 쿠션, v=충돌 속도)
+ return{ok,kiss,frames,ids,first:firstHit,second:!!done,cush2,cush,ev}; // ev: 충돌 기록(f=프레임 번호, k=b 공/c 쿠션, v=충돌 속도, i·j=공 번호, r=쿠션 번호, p=i번 공 자리)
 }
 // 실물 공 그리기
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`}
