@@ -226,7 +226,7 @@ function full(balls,cueId,ang,v0,side,vert,A){
 // 실물 공 그리기
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`}
 function drawBall(g,x,y,r,col,opt={}){
- g.save();if(geo.flip&&g===ctx&&!VIEW.shown){g.translate(x,y);g.rotate(Math.PI);x=y=0}/* 당구대를 반 바퀴 돌려도 빛은 같은 쪽에서 */
+ g.save();if(geo.flip&&g===ctx&&!opt.up&&!VIEW.shown){g.translate(x,y);g.rotate(Math.PI);x=y=0}/* 당구대를 반 바퀴 돌려도 빛은 같은 쪽에서 */
  if(opt.shadow!==false){g.fillStyle='rgba(0,0,0,.38)';g.beginPath();g.ellipse(x+r*.22,y+r*.3,r*1.02,r*.92,0,0,7);g.fill()}
  g.globalAlpha=opt.alpha??1;
  const base=g.createRadialGradient(x-r*.35,y-r*.4,r*.05,x,y,r*1.05);

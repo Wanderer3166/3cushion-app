@@ -52,7 +52,7 @@ registerSystem({
   const r=q.kind==='aim'?from(q.s,a):from(q.s,aim(q.s,q.L));z.res.shot=r&&r.path?r:null;if(z.res.shot){z.res.roll=true;this.roll(r.path,()=>{z.res.roll=false;this.show()})}this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}this.show()},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=`
+ guide(){this.rot=FHU.pose();this.body.innerHTML=`
    <div class="box"><h3>1쿠션을 정하는 순서</h3><ol>
     <li><b style="color:light-dark(#7a3fb0,#e3b8ff)">4쿠션 라인</b>을 읽습니다. ${say('왼쪽 위 코너')}가 20, 1포인트가 30, 2포인트가 50입니다. 40은 그 사이, 1포인트에 가까운 쪽입니다.</li>
     <li><b class="c-gold">출발수</b>에서 라인을 뺍니다.</li>
@@ -82,7 +82,7 @@ registerSystem({
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?PRI:'disabled'}>다음</button></div>`}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>4단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
- draw(g,h){if(!this.d||!this.C)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
+ draw(g,h){if(!this.d||!this.C)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;this.avoid=z&&z.end?[]:LS.map(n=>({x:X(0)+20,y:Y(FHR.line4[n]*D)}));if(z&&z.end)return;
   const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{grip,pill,nose,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),r=z&&z.res;
   const P=p=>p.map(([x,y])=>({x,y})),lq={g:'l',p:FHR.line4[q.L]},sq=inv.start(q.s),fp=(f,bg,fg)=>pill({g:'f',p:inv.first(f)},String(f),bg,fg,true);

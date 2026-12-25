@@ -634,9 +634,11 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);
  if(drag==='sys'){curSys().drag.set(clampB(p));render();return}
  if(drag==='hand'){HAND.aimAt(p);return}
  if(tapAt){if(Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)<6)return;tapAt=null;HAND.clear();sel=-1}
+ moveBall(drag,p)});
+function moveBall(id,p){
  let x=Math.min(W-R,Math.max(R,p.x)),y=Math.min(H-R,Math.max(R,p.y));
- for(const k in st.balls){if(k===drag)continue;const o=st.balls[k],d=Math.hypot(x-o.x,y-o.y);if(d<2*R+1){const f=(2*R+1)/(d||1);x=o.x+(x-o.x)*f;y=o.y+(y-o.y)*f}}
- st.balls[drag]=clampB({x,y});render()});
+ for(const k in st.balls){if(k===id)continue;const o=st.balls[k],d=Math.hypot(x-o.x,y-o.y);if(d<2*R+1){const f=(2*R+1)/(d||1);x=o.x+(x-o.x)*f;y=o.y+(y-o.y)*f}}
+ st.balls[id]=clampB({x,y});render()}
 cv.addEventListener('pointerup',()=>{if(!drag)return;if(drag==='game'){drag=null;GAME.up();return}if(drag==='sys'){drag=null;curSys().drag.done();save();return}
  if(drag==='hand'){drag=null;return}if(tapAt){const b=drag;tapAt=drag=null;if(b===st.cue)U2.tapCue();else HAND.target(b);return}
  drag=null;clearSol();save()});

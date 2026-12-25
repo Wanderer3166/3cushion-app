@@ -144,7 +144,7 @@ registerSystem({
  next(){const z=this.q,d=this.d;if(!z||z.step!=='done')return;this.stop();if(z.i+1>=z.list.length){z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}else{z.i++;this.begin()}this.show()},
  tap(p){const z=this.q;if(!z||z.end||z.step!=='line')return false;const m=read(z.L.g,z.f);if(onStart(p))this.hold=grab('s',m&&m.s,startNum(p));else if(onFirst(p))this.hold=grab('f',z.f,firstNum(p));else return false;this.pull(p);return true},
  drag:{get(){return null},set(p){const s=curSys(),z=s.q;if(!z||z.step!=='line')return;s.pull(p)},done(){curSys().show()}},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=`
+ guide(){this.rot=FHU.pose();this.body.innerHTML=`
    <div class="box"><h3>실전에서 푸는 순서</h3><ol>
     <li><b class="c-cyan">읽기</b>: 두 번째로 맞힐 공을 보고, 3쿠션 어느 날(또는 4쿠션 몇 라인)에 떨어뜨릴지 정합니다.</li>
     <li><b class="c-gold">계산값</b>: 그 날에 떨어지는 계산값으로 바꿉니다. 날 20은 17, 35는 그대로, 40은 45입니다. 4쿠션은 라인을 그대로 씁니다.</li>
@@ -181,7 +181,7 @@ registerSystem({
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${quit}<button class="sbtn" data-go="right" ${this.play?'disabled':''}>정답대로 치기</button><button class="sbtn" data-go="next" ${PRI}>${z.i+1<N?'다음':'결과 보기'}</button></div>`}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
   this.api.render()},
- draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
+ draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;
   const goal=(T,bg,fg)=>{const c=q.K.four?G.l:G.t,t=q.K.four?{g:'l',p:FHR.line4[T],out:true}:{g:'t',p:inv.third(T),out:true},a=c.at(t.p);g.strokeStyle=c.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(t);pill(t,String(T),bg||c.col,fg||'#15171a',true)};
   const num=(s,f,bg,fg)=>{const v=show(q,s,toC(q,q.T));pill(inv.start(s),String(v.S),bg||G.sl.col,fg||'#15171a',true);pill({g:'f',p:inv.first(f)},String(v.F),bg||G.f.col,fg||'#15171a',true)};
