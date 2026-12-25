@@ -40,7 +40,10 @@ function draw(){const h=S(),c=st.balls[st.cue],k=geo.k,line=(p,col,w,dash)=>{if(
 function paintTh(c){load();const g=c.getContext('2d'),d=window.devicePixelRatio||1,w=c.width,hh=c.height,r=Math.min(hh*.42,w/4.2),x=w/2,y=hh/2,h=S();g.clearRect(0,0,w,hh);
  if(h.ang!=null){drawBall(g,x,y,r,'#888888',{alpha:.35,shadow:false});return}
  const o=h.cut*r;drawBall(g,x-o,y,r,COL[h.ob],{shadow:false});drawBall(g,x+o,y,r,COL[st.cue],{alpha:.6,shadow:false});g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=1.5*d;g.setLineDash([4*d,3*d]);g.beginPath();g.arc(x+o,y,r,0,7);g.stroke();g.setLineDash([])}
-return{draw,shoot,stop,paintTh,on:()=>!!(window.U2&&U2.live)&&sel<0&&!busy,get busy(){return!!run},
+// 치는 시선(modes/view.js)이 쓰는 지금 장면. 고른 해법이 있으면 그 샷과 경로
+function scene(){if(run||!st.balls[st.cue])return null;const h=S(),k=sols[sel],c=st.balls[st.cue],a=k?k.ang:ang(),g=ghost(a),dx=Math.cos(a),dy=Math.sin(a),L=g?g.u:Math.min(...[[dx,c.x,W],[dy,c.y,H]].map(([d,p,m])=>d>1e-9?(m-R-p)/d:d<-1e-9?(R-p)/d:1e9));
+ const f=k?showLine&&k.f:h.preview&&!trail&&fast(c,a,h.v||K.pwV(h.pw),h.sd,3-h.vn,obsNow(),st.A,true,true);return{balls:st.balls,cue:st.cue,a,gh:g,L,path:f&&f.path||null,dash:!k,trail:k?null:trail}}
+return{draw,scene,aimTo(a){edit(()=>setAng(a))},pickBall(k){if(k===st.cue)U2.tapCue();else HAND.target(k)},clearTrail(){trail=null},shoot,stop,paintTh,on:()=>!!(window.U2&&U2.live)&&sel<0&&!busy,get busy(){return!!run},
  clear(){trail=null;src=null;const t=$('u2t');if(t)t.hidden=true},points(){load();const g=ghost(ang());return[st.balls[st.cue],g?st.balls[g.k]:st.balls[st.cue]]},get preview(){return S().preview},setPreview(v){edit(h=>h.preview=v)},
  paintTp(c){load();drawTipBall(c,COL[st.cue],S().sd,S().vn)},
  thAt(e){const w=e.currentTarget.offsetWidth,r=Math.min(e.currentTarget.offsetHeight*.42,w/4.2);edit(h=>{h.ang=null;h.cut=Math.max(-15,Math.min(15,Math.round((e.offsetX-w/2)/r*16)))/16})},

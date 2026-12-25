@@ -256,11 +256,12 @@ function size(){
  geo={w,h,fr,k,rot,sw,sh,dpr};render(lastFrame);
 }
 const X=x=>geo.fr+x*geo.k,Y=y=>geo.fr+y*geo.k;
-function text(t,x,y){ctx.save();ctx.translate(x,y);if(geo.rot)ctx.rotate(-Math.PI/2);ctx.fillText(t,0,0);ctx.restore()}
+function text(t,x,y){ctx.save();ctx.translate(x,y);if(geo.rot)ctx.rotate(-Math.PI/2);if(geo.flip)ctx.rotate(Math.PI);ctx.fillText(t,0,0);ctx.restore()}
 function drawBase(nums){
  const{w,h,fr}=geo;
  ctx.setTransform(geo.dpr,0,0,geo.dpr,0,0);ctx.clearRect(0,0,geo.sw,geo.sh);
  if(geo.rot){ctx.translate(geo.sw,0);ctx.rotate(Math.PI/2)}
+ if(geo.flip){ctx.translate(w,h);ctx.rotate(Math.PI)}/* 반 바퀴 돌린 당구대(modes/view.js) */
  if(window.U2&&U2.live){/* v1.87: 새 화면은 실제 비율의 나무 테두리 */TBL.base(ctx,geo);if(nums){ctx.font=`600 ${Math.max(9,fr*.36)}px "Noto Sans KR",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.85)';for(let i=1;i<8;i++)text(i,X(i*W/8),fr*.82);for(let i=1;i<4;i++)text(i,fr*.82,Y(i*H/4))}return}
  const wood=ctx.createLinearGradient(0,0,0,h);wood.addColorStop(0,'#4a2f1d');wood.addColorStop(.5,'#3a2416');wood.addColorStop(1,'#2d1b10');
  ctx.fillStyle=wood;ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,w,h,12):ctx.rect(0,0,w,h);ctx.fill();
@@ -275,7 +276,7 @@ function drawBase(nums){
  if(nums){ctx.fillStyle='rgba(255,255,255,.6)';for(let i=1;i<8;i++)text(i,X(i*W/8),fr*.62);for(let i=1;i<4;i++)text(i,fr*.62,Y(i*H/4))}
 }
 function render(fp){
- if(!geo.w)return;
+ if(!geo.w)return;VIEW.follow();if(VIEW.draw(fp))return;
  if(st.mode==='game'){GAME.draw();if(!GAME.busy)placeFl();return}
  if(st.mode==='sys'){drawBase(false);const s=curSys();if(s){/* v1.41: 시스템이 그린 공 자리를 기억해 떠 있는 단추가 피하게 */const rec=[],dB=window.drawBall;window.drawBall=function(g,x,y,...a){if(g===ctx)rec.push({x,y});return dB.call(this,g,x,y,...a)};try{s.draw(ctx,{X,Y,text,k:geo.k,fr:geo.fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB}sysBalls=rec.concat(s.avoid||[]);if(!sysAnim)placeFl()}return}
  drawBase(true);if(HAND.on()){HAND.draw();return}if(!fp&&!busy)placeFl();
@@ -429,7 +430,7 @@ function drawThick(k){
  const ob=obsNow()[k.f.first].id,cut=k.f.info.cut,off=-cut*2*r;
  $('thkH').textContent=k.f.info.cushBefore?'겨냥 (빈쿠션 첫 쿠션)':'두께 (수구 시점)';
  if(k.f.info.cushBefore){/* v1.46: 빈쿠션은 두께 대신 첫 쿠션 겨냥 지점 (당구대와 같은 방향으로 그림) */const cb=st.balls[st.cue],dx=Math.cos(k.ang),dy=Math.sin(k.ang),rot=!!geo.rot,Lg=Math.min(rot?c.height-18:c.width-24,(rot?c.width-24:c.height-18)*2),Sg=Lg/2,tw=rot?Sg:Lg,th=rot?Lg:Sg,ox=(c.width-tw)/2,oy=(c.height-th)/2;
-  const P=(x,y)=>rot?[ox+(1-y/H)*tw,oy+x/W*th]:[ox+x/W*tw,oy+y/H*th],dot=(x,y,r,col)=>{const[a,b]=P(x,y);g.fillStyle=col;g.beginPath();g.arc(a,b,r,0,7);g.fill()};
+  const P=(x,y)=>(geo.flip&&(x=W-x,y=H-y),rot)?[ox+(1-y/H)*tw,oy+x/W*th]:[ox+x/W*tw,oy+y/H*th],dot=(x,y,r,col)=>{const[a,b]=P(x,y);g.fillStyle=col;g.beginPath();g.arc(a,b,r,0,7);g.fill()};
   g.fillStyle='#2a63c9';g.fillRect(ox,oy,tw,th);g.strokeStyle='#5a3a22';g.lineWidth=5;g.strokeRect(ox-2.5,oy-2.5,tw+5,th+5);
   let t=1e12;if(dx>1e-9)t=Math.min(t,(W-R-cb.x)/dx);if(dx<-1e-9)t=Math.min(t,(R-cb.x)/dx);if(dy>1e-9)t=Math.min(t,(H-R-cb.y)/dy);if(dy<-1e-9)t=Math.min(t,(R-cb.y)/dy);
   const hx=cb.x+dx*t,hy=cb.y+dy*t;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(...P(cb.x,cb.y));g.lineTo(...P(hx,hy));g.stroke();
@@ -608,9 +609,9 @@ $('cy').onclick=()=>{if(busy)return;setCue('y');clearSol();save()};
 let drag=null,tapAt=null;
 function pt(e){const r=cv.getBoundingClientRect();let u=e.clientX-r.left,v=e.clientY-r.top;
  if(e.target===cv&&e.offsetX!=null){u=e.offsetX;v=e.offsetY} // 화면 고정(회전 보정) 중에도 캔버스 안 좌표
- if(geo.rot){const t=u;u=v;v=geo.sw-t}return{x:(u-geo.fr)/geo.k,y:(v-geo.fr)/geo.k}}
+ if(geo.rot){const t=u;u=v;v=geo.sw-t}if(geo.flip){u=geo.w-u;v=geo.h-v}return{x:(u-geo.fr)/geo.k,y:(v-geo.fr)/geo.k}}
 const clampB=p=>({x:Math.min(W-R,Math.max(R,p.x)),y:Math.min(H-R,Math.max(R,p.y))});
-cv.addEventListener('pointerdown',e=>{if(busy)return;const p=pt(e);
+cv.addEventListener('pointerdown',e=>{if(busy)return;if(VIEW.shown&&VIEW.down(e))return;const p=pt(e);
  if(st.mode==='game'){if(GAME.down(p)){drag='game';cv.setPointerCapture(e.pointerId)}return}
  if(st.mode==='sys'){const s=curSys();if(s&&s.tap){if(s.tap(p)){drag='sys';cv.setPointerCapture(e.pointerId)}return}if(!s||!s.drag||API.animating)return;const b=s.drag.get();if(b&&Math.hypot(b.x-p.x,b.y-p.y)<R*5){drag='sys';cv.setPointerCapture(e.pointerId)}return}
  const hd=window.U2&&U2.live;let best=null,bd=R*5;
@@ -683,6 +684,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="modes/game.js"></script>
 <script src="modes/hand.js"></script>
 <script src="modes/table.js"></script>
+<script src="modes/view.js"></script>
 <script src="modes/about.js"></script>
 <script src="modes/guide.js"></script>
 <script src="ui2.js"></script>

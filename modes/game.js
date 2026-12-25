@@ -5,7 +5,7 @@
 // index.html 의 전역(st, render, drawBase, X, Y, ctx, geo, cv, save, $, setMode …)을 쓴다.
 (()=>{
 // 앱 버전: GitHub에 올릴 때마다 올림(12-21 사용자 요청). sw.js 캐시 이름·README 버전 기록·git 태그와 맞춤
-const APP_VER='1.92',APP_DATE='2026-12-25';
+const APP_VER='1.93',APP_DATE='2026-12-25';
 const TH=[16,14,12,10,8,6,4,2,1]; // 두께 16분의 n (16=정면)
 const thName=n=>({16:'정면',14:'7/8',12:'3/4',10:'5/8',8:'1/2',6:'3/8',4:'1/4',2:'1/8',1:'1/16'}[n]||`${n}/16`);
 // 세기 1~10 → 초속(mm/s). 1=1m/s(아주 약하게) … 10=7m/s(강타). (12-21 재조정: 쿠션 에너지 손실을 실제에 가깝게 키움)
@@ -396,7 +396,7 @@ function setCut(c){c=Math.max(-15/16,Math.min(15/16,c));const n=Math.max(1,Math.
 function th16(d){if(G.free!=null)stepTh(0);const c=Math.round(curCut()*16)+d;setCut(c/16);save()} // 1/16씩
 function thAt(e){const S=e.currentTarget.offsetWidth,r=Math.min(e.currentTarget.offsetHeight*0.4,S/4.5);setCut((e.offsetX-S/2)/r)} // 끈 위치 = 수구(점선) 중심
 // 표 위 좌표(mm) → #colA 안 화면 좌표(px)
-function scr(b){const u=geo.rot?geo.sw-Y(b.y):X(b.x),v=geo.rot?X(b.x):Y(b.y);return{x:cv.offsetLeft+u,y:cv.offsetTop+v}}
+function scr(b){if(geo.flip)b={x:W-b.x,y:H-b.y};const u=geo.rot?geo.sw-Y(b.y):X(b.x),v=geo.rot?X(b.x):Y(b.y);return{x:cv.offsetLeft+u,y:cv.offsetTop+v}}
 function openPop(k){
  if(k&&k!==CUE()){G.aim.ob=k}if(G.free!=null)stepTh(0);G.free=null;G.aim.fine=0;trail=null;
  if(window.U2&&U2.live){refresh();render();save();if(!k)U2.tapCue();return} // 새 화면: 조작은 당구대 밖 띠에서
@@ -819,5 +819,8 @@ const u={shoot,undo,openSheet,fine,tipStep,tipAt,paintTh,paintTp:c=>drawTipBall(
  setPw(v){G.pw=v;refresh();render();save()},setShot(k){applyShot(k);trail=null;refresh();render();save()},shots:()=>{const n=SHOT();return Object.entries(SHOTS).map(([k,s])=>[k,s.nm,s===n])},
  info(){if(!ui||!G||!G.balls)return null;const sh=SHOT(),gh=G.free!=null?ghost(G.free):null,L=G.free!=null?(gh?thFromCut(gh.cut):'빈쿠션'):thTxt();
   return{score:ui.querySelector('#gSc').innerHTML,msg:ui.querySelector('#gMsg').innerHTML,shot:sh.nm,special:sh!==SHOTS.n,undo:stk().length&&!anim,th:L.replace(/ [+-][\d.]+°$/,''),thL:L,tip:tipTxt(),pw:G.pw,done:G.done,busy:!!anim}}};
-window.GAME={ver:APP_VER,u,k:{pwV,thName},snd:(k,v)=>snd(k,v),bgm:()=>bgmOn(),mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
+// 치는 시선(modes/view.js)이 쓰는 지금 장면: 공, 수구, 겨냥 각, 겨냥선 길이, 가상 공, 예상 경로
+function scene(){if(!G||!G.balls||anim||G.done)return null;const a=curAng(),c=G.balls[CUE()],gh=ghost(a),dx=Math.cos(a),dy=Math.sin(a),L=gh?gh.u:Math.min(...[[dx,c.x,W],[dy,c.y,H]].map(([d,p,m])=>d>1e-9?(m-R-p)/d:d<-1e-9?(R-p)/d:1e9));
+ const f=G.preview&&!trail&&fast(c,a,pwV(G.pw),G.sd,vt(),OBS().map(id=>({id,...G.balls[id]})),st.A,true,true);return{balls:G.balls,cue:CUE(),a,gh,L,path:f&&f.path||null,dash:true,trail}}
+window.GAME={ver:APP_VER,scene,aimTo(a){if(anim||G.done)return;G.free=a;trail=null;refresh();render()},pickBall(k){if(!anim&&!G.done)openPop(k===CUE()?null:k)},clearTrail(){if(!anim)trail=null},u,k:{pwV,thName},snd:(k,v)=>snd(k,v),bgm:()=>bgmOn(),mount,unmount,draw,down,move,up,stop,refresh,place,layout,shiftBand,get busy(){return!!anim}};
 })();

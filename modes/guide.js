@@ -14,7 +14,7 @@ const css=`
 const D=a=>[...document.querySelectorAll('#u2d '+a)].filter(e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2});
 const box=es=>{if(!es.length)return null;const a=es.map(e=>e.getBoundingClientRect()),x=Math.min(...a.map(r=>r.left)),y=Math.min(...a.map(r=>r.top));return{x,y,w:Math.max(...a.map(r=>r.right))-x,h:Math.max(...a.map(r=>r.bottom))-y}};
 // 공이 화면 어디에 있는지(세운 당구대는 돌아가 있다)
-function ballAt(id){const b=(st.mode==='game'?st.game.balls:st.balls)[id],r=cv.getBoundingClientRect(),u=geo.fr+b.x*geo.k,v=geo.fr+b.y*geo.k,x=r.left+(geo.rot?geo.sw-v:u),y=r.top+(geo.rot?u:v),q=Math.max(30,R*geo.k*3);return{x:x-q,y:y-q,w:2*q,h:2*q,round:1}}
+function ballAt(id){const b=(st.mode==='game'?st.game.balls:st.balls)[id],r=cv.getBoundingClientRect(),u=geo.fr+(geo.flip?W-b.x:b.x)*geo.k,v=geo.fr+(geo.flip?H-b.y:b.y)*geo.k,x=r.left+(geo.rot?geo.sw-v:u),y=r.top+(geo.rot?u:v),q=Math.max(30,R*geo.k*3);return{x:x-q,y:y-q,w:2*q,h:2*q,round:1}}
 const table=()=>{const r=cv.getBoundingClientRect(),f=geo.fr*.4;return{x:r.left+f,y:r.top+f,w:r.width-2*f,h:r.height-2*f}};
 const obj=()=>(st.cue==='y'?'w':'y'),gobj=()=>'r';
 const knob=()=>box(D('.wg .w'));
@@ -23,11 +23,13 @@ const STEPS={
  free:[[()=>ballAt(obj()),'공을 원하는 자리에 놓기','공을 손가락으로 끌면 옮겨집니다. 경기에서 어려웠던 배치를 그대로 놓아 보세요.','dr'],
   [()=>ballAt('r'),'겨냥하기',AIM,'tap'],
   [knob,'두께·당점·세기 고르기',KN],
+  [()=>box(D('[data-a=view]')),'치는 사람 눈으로 보기','당구대를 반 바퀴 돌리거나, 수구 뒤에서 바라본 3D 화면으로 바꿉니다. 3D에서는 옆으로 끌어 겨냥하고 위아래로 끌어 눈높이를 바꿉니다.'],
   [()=>box(D('.go')),'쳐 보기','공이 실제처럼 굴러갑니다. 다 멈추면 처음 자리로 돌아와 같은 배치를 다시 칠 수 있습니다.'],
   [()=>box(D('.find')),'길을 모를 때는 해법 찾기','득점하는 길을 여러 개 찾아 성공률과 함께 보여 줍니다.']],
  game:[[()=>ballAt(gobj()),'겨냥하기',AIM,'tap'],
   [knob,'두께·당점·세기 고르기',KN],
   [()=>box(D('.go')),'치기','쿠션을 세 번 이상 맞히고 두 공을 모두 맞히면 득점입니다. 다음 공은 멈춘 자리에서 이어 칩니다.'],
+  [()=>box(D('[data-a=view]')),'치는 사람 눈으로 보기','당구대를 반 바퀴 돌리거나, 수구 뒤에서 바라본 3D 화면으로 바꿉니다.'],
   [()=>box(D('[data-a=undo]')),'되돌리기','잘못 쳤으면 치기 전으로 돌아갑니다.'],
   [()=>box(D('[data-a=menu]')),'메뉴','핸디를 정하거나, 둘이 번갈아 치거나, 새 게임을 시작할 수 있습니다.']],
  sys:[[()=>box(D('.bx')),'문제와 안내','지금 배우는 내용이 나옵니다. 숫자를 익힌 뒤 문제를 풀어 보세요.'],

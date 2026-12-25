@@ -1,0 +1,89 @@
+// ===== 당구대 보는 방향 (v1.93, 12-25 사용자 요청: 치는 사람 시선에서 판단할 수 있게 당구대를 돌리고, 그 시선에서는 3D로) =====
+// 위에서 보기: 당구대 크기는 그대로 두고 반 바퀴만 돈다(geo.flip). 「자동」이면 치는 방향이 늘 화면 위쪽을 향하게 스스로 돈다.
+// 치는 시선: 수구 뒤에 선 눈으로 본 3D 그림. 규칙·겨냥 값은 모두 연습(HAND, GAME)의 scene()에서 받고 여기서는 그리기와 누르기만 한다.
+// 새 화면(ui2.js)의 자유 해법과 실전 게임에서만 쓴다. 시스템 연습은 설명이 방향을 말로 적으므로 돌리지 않는다.
+window.VIEW=(()=>{
+const S=()=>st.view||(st.view={eye:false,flip:false,auto:false,h:.9});
+const can=()=>!!(window.U2&&U2.live)&&st.mode!=='sys';
+const src=()=>st.mode==='game'?GAME:HAND;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let drag=null,ea=null,raf=0,cam=null,tm=0;
+// ----- 위에서 보기: 반 바퀴 돌리기 -----
+const flip=()=>can()&&!!S().flip;
+function spin(v){if(!!S().flip===v)return;S().flip=v;save();geo.flip=flip();render(lastFrame);
+ if(cv.animate&&!calm.matches)cv.animate([{transform:'rotate(180deg)'},{transform:'rotate(90deg) scale(.56)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})}
+// 치는 방향이 화면 아래로 향하면 돌린다. 옆으로 칠 때는 그대로 두어 자꾸 돌지 않게 한다
+function follow(){if(!can()||S().eye||!S().auto)return;clearTimeout(tm);tm=setTimeout(()=>{if(!can()||S().eye||!S().auto||busy||fingers)return;const s=src().scene();if(!s)return;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);if(Math.abs(up)>.12)spin(up<0)},160)}
+let fingers=0;addEventListener('pointerdown',e=>{if(e.target===cv)fingers=1},true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(fingers){fingers=0;follow()}},true);
+// ----- 치는 시선: 카메라 -----
+// 표의 x·y(mm)와 천에서의 높이 z → 화면. 눈은 수구 뒤에 있고 f 앞, r 오른쪽, u 위
+const NEAR=90,RAIL=TBL.RIM,CU=50,ZN=37,ZW=46;
+function setCam(s){const w=geo.sw,h=geo.sh,c=s.balls[s.cue],d=[Math.cos(ea),Math.sin(ea)],r=[-d[1],d[0]],B=900,low=.85;
+ let far=1e9;for(const[v,p,m]of[[d[0],c.x,W],[d[1],c.y,H]])if(Math.abs(v)>1e-6)far=Math.min(far,(v>0?m-p:-p)/v);far+=RAIL;
+ const pts=['w','y','r'].filter(i=>i!==s.cue).map(i=>{const b=s.balls[i],x=b.x-c.x,y=b.y-c.y;return[x*d[0]+y*d[1],x*r[0]+y*r[1]]}).filter(p=>p[0]>-150&&Math.abs(p[1])<1.35*(p[0]+B));
+ const mk=(Z,F)=>{const pt=Math.atan(Z/B)-Math.atan((low-.5)*h/F);return{w,h,F,d,r,Z,cp:Math.cos(pt),sp:Math.sin(pt),x:c.x-d[0]*B,y:c.y-d[1]*B,z:Z+R}};
+ const at=(q,f,o)=>{const x=f+B,z=-q.Z,dp=x*q.cp-z*q.sp;return[w/2+q.F*o/dp,h/2-q.F*(x*q.sp+z*q.cp)/dp]};
+ // 눈높이마다: 앞에 있는 공이 되도록 모두 들어오고 수구는 아래쪽 가운데에 놓이는 가장 큰 배율. 다만 수구가 너무 작아질 만큼 멀어지지는 않는다(벗어난 공은 가장자리에 표시)
+ const fit=Z=>{const lo=.62*w,hi=Math.max(lo,Math.min(2.6*w,2.4*h));let q;for(let i=0;i<=24;i++){q=mk(Z,hi*Math.pow(lo/hi,i/24));if(at(q,far,0)[1]>=.05*h&&pts.every(p=>{const v=at(q,p[0],p[1]);return Math.abs(v[0]-w/2)<w/2-14&&v[1]>8})||q.F*R/(B*q.cp+Z*q.sp)<Math.min(w*.034,h*.04))break}return q};
+ // 맞은편 테두리가 화면의 어디쯤 오게 할지로 눈높이를 정한다. 세로 화면에서는 자연히 높은 곳에서 내려다보게 되어 빈 곳이 남지 않는다
+ const top=(.56-.46*S().h)*h;let best=null;for(let i=0;i<=16;i++){const q=fit(330*Math.pow(9,i/16)),e=Math.abs(at(q,far,0)[1]-top);if(!best||e<best.e-1)best={q,e}}cam=best.q}
+const toCam=(x,y,z)=>{const q=cam,X0=x-q.x,Y0=y-q.y,Z0=z-q.z,g=X0*q.d[0]+Y0*q.d[1];return[X0*q.r[0]+Y0*q.r[1],g*q.sp+Z0*q.cp,g*q.cp-Z0*q.sp]};
+const scr=c=>[cam.w/2+cam.F*c[0]/c[2],cam.h/2-cam.F*c[1]/c[2]];
+const mixC=(a,b)=>{const t=(NEAR-a[2])/(b[2]-a[2]);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]};
+// 눈 뒤로 넘어가는 부분은 잘라 낸다
+function poly(P,fill){const C=P.map(p=>toCam(...p)),o=[];for(let i=0;i<C.length;i++){const a=C[i],b=C[(i+1)%C.length];if(a[2]>=NEAR)o.push(a);if((a[2]>=NEAR)!==(b[2]>=NEAR))o.push(mixC(a,b))}if(o.length<3)return;ctx.beginPath();o.forEach((c,i)=>{const[x,y]=scr(c);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+function line(P,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.setLineDash(dash||[]);ctx.beginPath();let pen=false;for(let i=1;i<P.length;i++){let a=toCam(...P[i-1]),b=toCam(...P[i]);if(a[2]<NEAR&&b[2]<NEAR){pen=false;continue}if(a[2]<NEAR){a=mixC(a,b);pen=false}if(!pen)ctx.moveTo(...scr(a));if(b[2]<NEAR){ctx.lineTo(...scr(mixC(b,a)));pen=false}else{ctx.lineTo(...scr(b));pen=true}}ctx.stroke();ctx.setLineDash([])}
+// 천이나 나무 위에 놓인 동그라미(눕혀 보여 납작하다)
+function disc(x,y,z,rr,fill){const c=toCam(x,y,z);if(c[2]<NEAR)return;const[a,b]=scr(c),q=cam.F*rr/c[2],e=Math.min(1,Math.max(.12,(cam.z-z)/Math.hypot(x-cam.x,y-cam.y,cam.z-z)));ctx.beginPath();ctx.ellipse(a,b,q,q*e,0,0,7);ctx.fillStyle=fill;ctx.fill()}
+// 네 변: 안쪽 날 기준 [시작, 끝, 바깥 방향]
+const SIDES=[[[0,0],[W,0],[0,-1]],[[W,0],[W,H],[1,0]],[[W,H],[0,H],[0,1]],[[0,H],[0,0],[-1,0]]];
+const GR=(()=>{let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;return SIDES.map(()=>Array.from({length:11},()=>[r(),r()*.9+.05,r()]))})();
+function rail([a,b,n],i){const t=[Math.sign(b[0]-a[0]),Math.sign(b[1]-a[1])],P=(e,o,z,s)=>{const c=s?b:a,m=s?1:-1;return[c[0]+n[0]*o+t[0]*o*m+(e||0)*t[0],c[1]+n[1]*o+t[1]*o*m+(e||0)*t[1],z]},Q=(o1,z1,o2,z2,f)=>poly([P(0,o1,z1,0),P(0,o1,z1,1),P(0,o2,z2,1),P(0,o2,z2,0)],f);
+ const face=(cam.x-(a[0]+b[0])/2)*n[0]+(cam.y-(a[1]+b[1])/2)*n[1]; // 양수면 이 변의 바깥쪽에 서 있다
+ const side=Math.abs(n[0]*cam.d[0]+n[1]*cam.d[1]),li=.5+.5*side; // 정면으로 보이는 변이 더 밝다
+ if(face<0){Q(9,0,0,ZN,`rgb(${14+10*li},${44+18*li},${112+28*li})`)}
+ Q(0,ZN,CU*.45,ZN+4,`rgb(${38+26*li},${96+34*li},${206+30*li})`);Q(CU*.45,ZN+4,CU,ZW,`rgb(${28+18*li},${78+26*li},${178+28*li})`);
+ Q(CU,ZW,CU+7,ZW+3,'#3c1b0a');Q(CU+7,ZW+3,RAIL,ZW,`rgb(${118+34*li},${64+24*li},${30+14*li})`);
+ for(const[u,v,w]of GR[i]){const o=CU+8+(RAIL-CU-10)*v,L=Math.hypot(b[0]-a[0],b[1]-a[1]),e0=u*L*.6-o*.5,l=L*(.25+w*.5);const at=e=>[a[0]+n[0]*o+t[0]*Math.max(-o,Math.min(L+o,e)),a[1]+n[1]*o+t[1]*Math.max(-o,Math.min(L+o,e)),ZW+2];line([at(e0),at(e0+l)],w>.6?'rgba(236,178,116,.22)':'rgba(48,18,5,.3)',1)}
+ Q(RAIL-9,ZW+1,RAIL,ZW-4,'rgba(255,222,176,.2)');if(face>0)Q(RAIL,ZW,RAIL,-150,'#3a1c0c');
+ const N=i%2?4:8;for(let j=0;j<=N;j++){const x=a[0]+(b[0]-a[0])*j/N+n[0]*DF,y=a[1]+(b[1]-a[1])*j/N+n[1]*DF;disc(x,y,ZW+3,12,'rgba(20,7,1,.6)');disc(x,y,ZW+3,9.5,'#f6ecd4')}}
+const RGB={y:'246,194,27',r:'216,38,29',w:'255,255,255'};
+function paint(s){const w=geo.sw,h=geo.sh;ctx.setTransform(geo.dpr,0,0,geo.dpr,0,0);const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0b0e11');bg.addColorStop(1,'#1c2126');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();setCam(s);
+ const cl=ctx.createLinearGradient(0,h*.05,0,h);cl.addColorStop(0,'#1f55bd');cl.addColorStop(.45,'#2f6fdc');cl.addColorStop(1,'#2a63cb');
+ poly([[-9,-9,0],[W+9,-9,0],[W+9,H+9,0],[-9,H+9,0]],cl);
+ // 거리를 가늠하게 포인트를 잇는 옅은 줄
+ for(let i=1;i<8;i++)line([[W*i/8,0,0],[W*i/8,H,0]],'rgba(255,255,255,.07)',1);for(let i=1;i<4;i++)line([[0,H*i/4,0],[W,H*i/4,0]],'rgba(255,255,255,.07)',1);
+ for(const[p,q]of[[[0,0],[W,0]],[[W,0],[W,H]],[[W,H],[0,H]],[[0,H],[0,0]]]){const n=p[0]===q[0]?[p[0]?-1:1,0]:[0,p[1]?-1:1];poly([[p[0],p[1],0],[q[0],q[1],0],[q[0]+n[0]*34,q[1]+n[1]*34,0],[p[0]+n[0]*34,p[1]+n[1]*34,0]],'rgba(3,12,54,.22)')}
+ const dep=([a,b])=>toCam((a[0]+b[0])/2,(a[1]+b[1])/2,0)[2];SIDES.map((x,i)=>[x,i]).sort((p,q)=>dep(q[0])-dep(p[0])).forEach(p=>rail(...p));
+ const z=R,up=p=>p.map(([x,y])=>[x,y,z]),c=s.balls[s.cue];
+ if(s.trail)for(const i of['y','r','w'])if(s.trail[i].length>1)line(up(s.trail[i]),`rgba(${RGB[i]},.8)`,i===s.cue?2:1.6);
+ if(s.path)line(up(s.path),s.dash?'rgba(95,216,238,.85)':'rgba(255,255,255,.85)',s.dash?1.6:1.4,s.dash?[6,4]:null);
+ if(!s.trail)line([[c.x,c.y,z],[c.x+Math.cos(s.a)*s.L,c.y+Math.sin(s.a)*s.L,z]],'rgba(255,255,255,.9)',1.6);
+ const B=['w','y','r'].map(i=>({i,x:s.balls[i].x,y:s.balls[i].y}));if(s.gh&&!s.trail)B.push({i:s.cue,x:s.gh.x,y:s.gh.y,g:1});else if(!s.trail)B.push({i:s.cue,x:c.x+Math.cos(s.a)*s.L,y:c.y+Math.sin(s.a)*s.L,g:1});
+ for(const b of B){const q=toCam(b.x,b.y,z);b.d=q[2];[b.u,b.v]=scr(q);b.q=cam.F*R/q[2]}
+ for(const b of B)if(b.d>NEAR&&!b.g){disc(b.x+R*.35,b.y+R*.25,0,R*1.12,'rgba(2,8,34,.24)');disc(b.x+R*.2,b.y+R*.15,0,R*.8,'rgba(2,8,34,.34)')}
+ B.sort((a,b)=>b.d-a.d);for(const b of B){if(b.d<=NEAR)continue;if(b.g){drawBall(ctx,b.u,b.v,b.q,COL[b.i],{shadow:false,alpha:.42});ctx.setLineDash([3,3]);ctx.lineWidth=1.3;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(b.u,b.v,b.q,0,7);ctx.stroke();ctx.setLineDash([])}else{if(b.i===s.cue){ctx.strokeStyle='rgba(255,106,92,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.u,b.v,b.q+3,0,7);ctx.stroke()}drawBall(ctx,b.u,b.v,b.q,COL[b.i],{shadow:false})}}
+ // 화면 밖의 공은 그쪽 가장자리에 색 화살표로 알려 준다
+ for(const b of B)if(!b.g&&b.i!==s.cue&&(b.d<=NEAR||b.u<-b.q||b.u>w+b.q||b.v>h+b.q)){const q=toCam(b.x,b.y,z),L=q[0]<0,y=b.d>NEAR?Math.max(24,Math.min(h-24,b.v)):h-30,x=L?6:w-6,m=L?1:-1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+m*15,y-10);ctx.lineTo(x+m*15,y+10);ctx.closePath();ctx.fillStyle=COL[b.i];ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(8,14,40,.75)';ctx.stroke()}
+ cam.B=B;ctx.restore()}
+// 연습 화면의 그리기 앞에서 부른다. 치는 시선으로 그렸으면 true. 공이 구르는 동안과 결과를 보는 동안은 전체가 보이게 위에서 본다
+function draw(fp){cam=null;if(fp||!can()||!S().eye)return false;const s=src().scene();if(!s||s.trail)return false;
+ if(ea==null||calm.matches||drag&&drag.m)ea=s.a;else{const d=Math.atan2(Math.sin(s.a-ea),Math.cos(s.a-ea));if(Math.abs(d)<.004)ea=s.a;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
+ paint(s);return true}
+// ----- 치는 시선: 누르기 -----
+// 옆으로 끌면 천천히 겨냥을 돌리고, 위아래로 끌면 눈높이가 바뀐다. 공이나 천을 누르면 그쪽을 겨냥한다
+function down(e){if(!cam||!cam.B)return false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:src().scene().a,h:S().h,m:''};cv.setPointerCapture(e.pointerId);return true}
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;if(!drag.m){if(Math.hypot(x,y)<7)return;drag.m=Math.abs(x)>=Math.abs(y)?'a':'h';drag.x=e.clientX;drag.y=e.clientY;return}
+ if(drag.m==='a')src().aimTo(drag.a-x/geo.sw*.45);else{S().h=Math.max(0,Math.min(1,drag.h+y/geo.sh*1.4));render()}});
+const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;if(e.type==='pointercancel'||g.m||!cam||!cam.B){save();return}
+ const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,bd=1e9;for(const b of cam.B)if(!b.g&&b.d>NEAR){const d=Math.hypot(x-b.u,y-b.v);if(d<Math.max(24,b.q+8)&&d<bd){bd=d;hit=b}}
+ if(hit){src().pickBall(hit.i);save();return}
+ // 누른 곳을 공 중심 높이의 평면에 되비춘다
+ const q=cam,a=(x-q.w/2)/q.F,b=(q.h/2-y)/q.F,vz=b*q.cp-q.sp;if(vz>-.02)return;const t=(R-q.z)/vz,g2=q.cp+b*q.sp,px=q.x+t*(q.d[0]*g2+q.r[0]*a),py=q.y+t*(q.d[1]*g2+q.r[1]*a),s=src().scene();if(!s)return;const c=s.balls[s.cue];if(Math.hypot(px-c.x,py-c.y)>R*2)src().aimTo(Math.atan2(py-c.y,px-c.x));save()};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+// ----- 고르기 -----
+const OPT=[['top','위에서'],['eye','치는 시선 3D'],['turn','반 바퀴 돌리기'],['auto','자동 돌리기']];
+const opts=()=>OPT.map(([k,n])=>[k,n,k==='top'?!S().eye:k==='eye'?S().eye:k==='auto'?S().auto&&!S().eye:null]);
+function set(k){const v=S();if(k==='eye'){v.eye=true;ea=null;src().clearTrail()}else{v.eye=false;if(k==='turn'){v.auto=false}else if(k==='auto')v.auto=!v.auto}save();render();if(k==='turn')spin(!v.flip);else follow()}
+return{flip,draw,down,follow,opts,set,can,get eye(){return can()&&S().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();
