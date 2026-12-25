@@ -98,6 +98,7 @@ function screen(c){registerSystem({
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
   nav(c.id);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
+ dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):null},
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
   const z=this.q;this.avoid=[];if(z&&z.end)return;const q=kit(g,h),it=z&&z.list[z.i],m=z?c.drawQuiz(q,it,z.f,z.res,this):c.drawLearn(q,d,this);
   const at=h.anim||m.b;if(at)q.ball(at);
@@ -125,6 +126,7 @@ screen({id:'dh-spin',name:'회전 대회전 · 파이브 앤 하프',head:'대�
  grab:(m,p)=>{const f=p.y<D*1.1,s=p.x<D*.7&&p.y>H-D*3.4||p.y>H-D*.7&&p.x<D*2.6;if(m.d)return f?{k:'f'}:s?{k:'s'}:null;const r=read(m.q.b,m.f);return f?grab('f',m.f,firstNum(p)):s||p.y>H-D*.6&&p.x<D*7?grab('s',r&&r.s,startNum(p)):null},
  drag(h,p,d){const L=d.s-d.f;if(h.k==='s'){d.s=near(S5,startNum(p));d.f=d.s-clamp(L,20,Math.min(70,d.s))}else d.f=clamp(Math.round(firstNum(p)/5)*5,Math.max(0,d.s-70),d.s-20)},
  move(h,p,q){const f=h.k==='f'?firstNum(p)+h.off:aimFrom(q.b,clamp(startNum(p)+h.off,20,95));return f==null?null:clamp(Math.round(f*2)/2,0,70)},
+ dir(d,it,f){if(f!=null){const m=read(it.b,f);return m&&[m.q,m.a]}return d?[startPt(d.s),aimPt(d.f)]:[startPt(it.s),aimPt(it.aimF)]},
  drawLearn(q,d,me){startSide(q,3);q.board(['f']);const L=d.s-d.f,b=sBall(d.s,d.f),p=me.shown?spinPath(b,d.s,d.f):null;for(const s of[40,50,60,70,80,90])if(Math.abs(s-d.s)>4)sNum(q,s);for(const v of DHR.LS)if(v!==L)q.six(v);
   q.line([startPt(d.s),aimPt(d.f)],'rgba(255,255,255,.75)',2);if(p)q.way(p,'#5fe08a');q.red(DHR.spot(L));
   sNum(q,d.s,true);fNum(q,d.f);if(DHR.LS.includes(L))q.six(L,true);const sp=startPt(d.s);d.s>50?q.grip(0,sp.y,1,0,'#ffd84d'):q.grip(Math.max(R,sp.x),H,0,-1,'#ffd84d');q.grip(clamp(aimPt(d.f).x,R,W-R),0,0,1,'#ff9d94');
@@ -163,6 +165,7 @@ screen({id:'dh-plain',name:'무회전 대회전 · 코너 라인',head:'대회�
   const now=m.f,k=(H-p.y)/D,x=(W-p.x)/D;if(p.x>W-D*.8&&p.y<H-D*.2)return{k:'k',off:Math.abs(now-k)<.4?now-k:0};const b0=pBack(m.q.b,now);return p.y>H-D*.7?{k:'p',off:b0!=null&&Math.abs(b0-x)<.6?b0-x:0}:null},
  drag(h,p,d){if(h.k==='s')d.s=near(A5,startNum(p));else d.p=clamp(Math.round(h.k==='k'?(H-p.y)/D*2:(W-p.x)/D),2,7)},
  move(h,p,q){let k;if(h.k==='k')k=(H-p.y)/D+h.off;else{const x=W-((W-p.x)/D+h.off)*D,dx=q.b.x-x;if(dx<=1)return null;k=(H-(q.b.y-(H+DF-q.b.y)*(W+DF-q.b.x)/dx))/D}return clamp(Math.round(k*20)/20,.2,4)},
+ dir(d,it,f){const long=d?d.m==='long':it.kind==='long',p=d?d.p:it.p;return f!=null?[it.b,pAim(f)]:long?[startPt((d||it).s),aimPt(0)]:[pStart(p),pAim(d?p/2:it.k)]},
  drawLearn(q,d,me){if(d.m==='long'){startSide(q,1);const b=lBall(d.s),p=longPath(b,d.s);for(const s of A5)if(s!==d.s)sNum(q,s);q.line([startPt(d.s),aimPt(0)],'rgba(255,255,255,.75)',2);if(me.shown)q.way(p,GO);q.red(DHR.plain(d.s));sNum(q,d.s,true);fNum(q,0);
    const sp=startPt(d.s);d.s>50?q.grip(0,sp.y,1,0,'#ffd84d'):q.grip(Math.max(R,sp.x),H,0,-1,'#ffd84d');for(const v of A5){const a=DHR.plain(v);if(a>0)q.rim('r',a,kan(a),OR,v===d.s);else q.tag(q.X(W)+q.o*.7,q.Y(H)+q.o*.7,'코너',d.s===40?OR:'rgba(12,16,24,.86)',d.s===40?'#15171a':OR,d.s===40)}return{b,key:'l'+d.s,soon:[p]}}
   const k=d.p/2,b=pBall(d.p),p=shortPath(b,k);shortSide(q,d.p,k,true);q.line([pStart(d.p),pAim(k)],'rgba(255,255,255,.75)',2);if(me.shown)q.way(p,GO);q.red([W-R,R]);q.rim('b',d.p,String(d.p),'#ffd84d',true);q.rim('r',k,r1(k),'#ff9d94',true);
