@@ -5,8 +5,8 @@ window.TBL=(()=>{
 const RIM=128,CUSH=50;
 const rnd=s=>()=>(s=s*16807%2147483647)/2147483647;
 // 네 변을 45도로 맞댄 사다리꼴로 나눠 차례로 그린다. f(길이 방향 L, 폭 방향 t=0 바깥 → 1 안쪽)는 가로로 누운 변 기준. lit: 그 변이 빛을 받는 정도
-function sides(g,x,y,w,h,t,rot,f){const L=rot?[.35,.1,-.3,-.1]:[.1,-.3,-.1,.35]; // 위, 오른쪽, 아래, 왼쪽(눕힌 당구대 기준)
- const T=rot?[-.1,.1,.35,-.3]:[.35,-.3,-.1,.1];
+function sides(g,x,y,w,h,t,rot,f){const L=rot?[.35,.1,-.3,-.1]:[.1,-.3,-.1,.35]; if(turn)L.push(...L.splice(0,2)); // 위, 오른쪽, 아래, 왼쪽(눕힌 당구대 기준)
+ const T=rot?[-.1,.1,.35,-.3]:[.35,-.3,-.1,.1];if(turn)T.push(...T.splice(0,2));
  [[x,y,0,w],[x+w,y,Math.PI/2,h],[x+w,y+h,Math.PI,w],[x,y+h,-Math.PI/2,h]].forEach(([a,b,r,len],i)=>{g.save();g.translate(a,b);g.rotate(r);g.beginPath();g.moveTo(0,0);g.lineTo(len,0);g.lineTo(len-t,t);g.lineTo(t,t);g.closePath();g.clip();f(len,T[i],i);g.restore()})}
 const grad=(g,t,cs)=>{const a=g.createLinearGradient(0,0,0,t);for(const[p,c]of cs)a.addColorStop(p,c);return a};
 const tone=(g,len,t,v)=>{g.fillStyle=v>0?`rgba(255,214,160,${v*.45})`:`rgba(18,6,2,${-v*.9})`;g.fillRect(0,0,len,t)};
@@ -24,7 +24,7 @@ function wood(g,x,y,w,h,t,rot){const R0=rnd(4711);sides(g,x,y,w,h,t,rot,(len,lit
  // 45도 이음매
  g.lineWidth=1;for(const[a,b,sx,sy]of[[x,y,1,1],[x+w,y,-1,1],[x+w,y+h,-1,-1],[x,y+h,1,-1]]){g.strokeStyle='rgba(20,6,0,.6)';g.beginPath();g.moveTo(a,b);g.lineTo(a+sx*t,b+sy*t);g.stroke();g.strokeStyle='rgba(255,214,160,.18)';g.beginPath();g.moveTo(a+1.2*sx,b);g.lineTo(a+sx*t+1.2*sx,b+sy*t);g.stroke()}}
 const pearl=(g,x,y,r)=>{g.fillStyle='rgba(20,7,1,.6)';g.beginPath();g.arc(x,y,r*1.28,0,7);g.fill();const a=g.createRadialGradient(x-r*.3,y-r*.35,0,x,y,r);a.addColorStop(0,'#fffdf6');a.addColorStop(.7,'#efe4cb');a.addColorStop(1,'#c9b891');g.fillStyle=a;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
-let key='',cv0=null;
+let key='',cv0=null,turn=false; // turn: 반 바퀴 돌린 당구대(빛을 받는 변이 맞은편으로)
 // w·h·fr: 눕힌 당구대 기준 크기(px), rot: 화면에서 세웠는지(빛 방향만 바뀐다)
 function make(w,h,fr,dpr,rot){const c=document.createElement('canvas');c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);const cu=fr*CUSH/RIM,wd=fr-cu;
  g.beginPath();g.roundRect?g.roundRect(0,0,w,h,fr*.42):g.rect(0,0,w,h);g.clip();
@@ -40,4 +40,4 @@ function make(w,h,fr,dpr,rot){const c=document.createElement('canvas');c.width=M
  g.strokeStyle='rgba(255,224,180,.22)';g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(.8,.8,w-1.6,h-1.6,fr*.4):g.rect(.8,.8,w-1.6,h-1.6);g.stroke();
  const o=fr*(1-DF/RIM),r=Math.max(1.7,fr*.066);for(let i=0;i<=8;i++)for(const y of[o,h-o])pearl(g,fr+(w-2*fr)*i/8,y,r);for(let i=0;i<=4;i++)for(const x of[o,w-o])pearl(g,x,fr+(h-2*fr)*i/4,r);
  return c}
-return{RIM,wood,pearl,base(g,G){const k=[G.w,G.h,G.fr,G.dpr,G.rot].join();if(k!==key){key=k;cv0=make(G.w,G.h,G.fr,G.dpr,G.rot)}g.drawImage(cv0,0,0,G.w,G.h)}}})();
+return{RIM,wood,pearl,base(g,G){const k=[G.w,G.h,G.fr,G.dpr,G.rot,!!G.flip].join();if(k!==key){key=k;turn=!!G.flip;cv0=make(G.w,G.h,G.fr,G.dpr,G.rot);turn=false}g.drawImage(cv0,0,0,G.w,G.h)}}})();

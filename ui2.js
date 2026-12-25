@@ -3,7 +3,7 @@
 // 당구대를 먼저 가장 크게 놓고, 남는 띠(아래 또는 오른쪽) 하나에 조작을 모두 모은다. 띠가 넓으면 조절 단추까지 펼치고, 좁으면 눌러서 여는 작은 판을 쓴다.
 // 개발자 모드가 꺼져 있으면 on()이 false라 지금 화면(index.html의 size, game.js의 배치)이 그대로 쓰인다.
 window.U2=(()=>{
-const IC={home:'M4 11 12 4l8 7v9h-5v-6H9v6H4z',menu:'M4 7h16M4 12h16M4 17h16',undo:'M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 9h-3',l:'M15 5 8 12l7 7',r:'M9 5l7 7-7 7',mix:'M4 7h4l8 10h4M4 17h4l8-10h4',x:'M6 6l12 12M18 6 6 18'};
+const IC={eye:'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',home:'M4 11 12 4l8 7v9h-5v-6H9v6H4z',menu:'M4 7h16M4 12h16M4 17h16',undo:'M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 9h-3',l:'M15 5 8 12l7 7',r:'M9 5l7 7-7 7',mix:'M4 7h4l8 10h4M4 17h4l8-10h4',x:'M6 6l12 12M18 6 6 18'};
 const ic=n=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const css=`
 :root.u2.u2{color-scheme:dark}html.u2,body.u2{height:100%;overflow:hidden;background:#14171a}
@@ -80,7 +80,7 @@ body.u2 #gUI{z-index:30}
 #u2p.col{padding:3px 2px}#u2p.col .hd{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}#u2p.col .hd>[data-a=padx]{order:1}#u2p.col .v{order:2;grid-column:1/3;font-size:13px;white-space:nowrap;letter-spacing:-.05em;line-height:1.15}#u2p.col .k button{letter-spacing:-.05em;font-size:13px;padding:0}#u2p.col.low:not([data-k=shot]) .hd{grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}#u2p.col.low .hd>[data-a=padx]{order:3}#u2p.col.low .hd button{height:30px}#u2p.col.low .k button{min-height:30px}#u2p.col.low{gap:2px}
 #u2p.row .hd{width:88px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center}#u2p.row .hd>[data-a=padx]{order:1}#u2p.row .v{order:2;grid-column:1/3;font-size:13px;white-space:nowrap;letter-spacing:-.04em}#u2p.row[data-k=shot] .hd{grid-template-columns:minmax(0,1fr);width:62px}
 #u2p .k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:none}#u2p.col .k{width:100%}#u2p.row .k{width:112px;grid-auto-rows:minmax(36px,56px);align-content:center;align-self:stretch}#u2p.row.nar{gap:5px}#u2p.row.nar .k{width:78px}#u2p.row.nar .hd{width:74px}#u2p.row.nar .k button{padding:0;font-size:13px;letter-spacing:-.05em}#u2p .k button{min-height:36px;background:linear-gradient(#4a555f,#343d45);font-size:14px}#u2p[data-k=pw] .k button{font-size:22px}
-#u2p.row[data-k=shot] .k{flex:1 1 0;width:auto;grid-template-columns:repeat(3,minmax(0,1fr))}#u2p.col[data-k=shot] .k{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr)}#u2p.col[data-k=shot] .k button{min-height:0}
+#u2p.row[data-k=shot] .k{flex:1 1 0;width:auto;grid-template-columns:repeat(3,minmax(0,1fr))}#u2p.col[data-k=shot] .k{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr)}#u2p.col[data-k=shot] .k button{min-height:0}#u2p.row[data-k=shot] .k.v4{grid-template-columns:repeat(3,minmax(0,1fr))}#u2p .k.v4 button{word-break:keep-all;padding-left:2px;padding-right:2px}#u2p .k button[aria-pressed=true]{background:#ffd84d;color:#14171a}/* 낮은 오른쪽 띠: 자리가 없어 처음 화면 단추 대신 보는 방향을 두고, 처음 화면은 메뉴에서 연다 */#u2d .nav .ey{display:none}#u2d.short:not(.sys) .r1 .ey,#u2d.short:not(.sys) .nav [data-a=home]{display:none}#u2d.short:not(.sys) .nav .ey{display:flex}#u2d .r1 .ey[aria-pressed=true]{background:#ffd84d}
 /* 세기 막대 10개 */
 .pwb{position:relative;display:flex;align-items:flex-end;box-sizing:border-box;width:calc(100% - 10px);height:20px;flex:none}.pwb i{flex:1 1 0;margin:0 7%;margin:0 1px;border-radius:2px 2px 1px 1px;background:#46515a}.pwb i.on{background:linear-gradient(90deg,rgba(255,255,255,.35),transparent 45%,rgba(0,0,0,.2)),var(--c)}
 .pwb i:nth-child(1){height:19%;--c:hsl(54 96% 60%)}.pwb i:nth-child(2){height:28%;--c:hsl(48 96% 59%)}.pwb i:nth-child(3){height:37%;--c:hsl(43 96% 58%)}.pwb i:nth-child(4){height:46%;--c:hsl(37 96% 57%)}.pwb i:nth-child(5){height:55%;--c:hsl(32 96% 56%)}.pwb i:nth-child(6){height:64%;--c:hsl(26 96% 56%)}.pwb i:nth-child(7){height:73%;--c:hsl(20 96% 55%)}.pwb i:nth-child(8){height:82%;--c:hsl(15 96% 54%)}.pwb i:nth-child(9){height:91%;--c:hsl(9 96% 53%)}.pwb i:nth-child(10){height:100%;--c:hsl(4 96% 52%)}
@@ -196,7 +196,7 @@ function size(){
  const{rot,side,f:fr,k}=best,slim=narrow&&side==='r',w=W*k+2*fr,h=H*k+2*fr,sw=rot?h:w,sh=rot?w:h,dpr=window.devicePixelRatio||1;
  const L=side==='b'?(AW-sw)/2:0,T=side==='r'?Math.max(0,(AH-sh)/2):0;
  cv.width=Math.round(sw*dpr);cv.height=Math.round(sh*dpr);Object.assign(cv.style,{width:sw+'px',height:sh+'px',position:'absolute',left:L+'px',top:T+'px'});
- geo={w,h,fr,k,rot,sw,sh,dpr};
+ geo={w,h,fr,k,rot,sw,sh,dpr,flip:VIEW.flip(),box:{top:[L,T,sw,sh],eye:side==='b'?[0,0,AW,sh]:[0,0,sw,AH]}};
  const dk=side==='b'?{l:0,t:sh,w:AW,h:AH-sh}:{l:sw,t:0,w:AW-sw,h:AH};
  Object.assign(d.style,{left:dk.l+'px',top:dk.t+'px',width:dk.w+'px',height:dk.h+'px'});
  const tall=side==='b'&&dk.h>=260,big=side==='b'?dk.h>=150&&(dk.w>=600||tall):dk.h>=600;
@@ -209,6 +209,7 @@ function size(){
  build();placePad();render(lastFrame);up()}
 // ----- 띠 내용 -----
 const NAV=`<div class="nav"><button data-a="home" aria-label="처음 화면">${ic('home')}</button><button data-a="menu" aria-label="메뉴">${ic('menu')}</button></div>`;
+const EYE=`<button data-a="view" class="ey" aria-label="당구대 보는 방향">${ic('eye')}</button>`;
 const wid=(k,lab,st)=>`<div class="w"><button class="o" data-a="${k}" aria-label="${lab}"><canvas></canvas><span class="t"></span></button>${st}</div>`;
 const step=(a,b,la,lb)=>`<div class="st"><button data-a="${a}" aria-label="${la}">${ic('l')}</button><button data-a="${b}" aria-label="${lb}">${ic('r')}</button></div>`;
 // 세기 막대: 한 칸이 한 단계이고 갈수록 높아진다. 위에 투명한 슬라이더를 겹쳐 누르기·끌기·키보드가 모두 된다
@@ -217,9 +218,9 @@ const bars=(e,v)=>{const b=e.querySelector('.pwb');if(!b)return;b.style.setPrope
 const KNOB=wid('th','두께 조절',step('th-','th+','두께 왼쪽으로','두께 오른쪽으로'))+wid('tp','당점 조절',step('tp-','tp+','당점 시계 반대 방향','당점 시계 방향'))+`<div class="w"><button class="o" data-a="pw" aria-label="세기 조절"><span class="t">세기</span><span class="n"></span></button>${PWB}</div>`;
 function build(){const mode=st.mode;if(vis===mode)return;vis=mode;closePad();s.hidden=true;m.hidden=true;
  const strip=s.querySelector('.strip');strip.append(q('sysGrp'),q('sysS'));
- if(mode==='game')d.innerHTML=`<div class="r1"><div class="sc"></div><div class="ms" aria-live="polite"></div><button data-a="shot" class="shb" aria-label="샷 종류"></button><button data-a="undo" aria-label="되돌리기">${ic('undo')}</button></div>${NAV}
+ if(mode==='game')d.innerHTML=`<div class="r1"><div class="sc"></div><div class="ms" aria-live="polite"></div><button data-a="shot" class="shb" aria-label="샷 종류"></button><button data-a="undo" aria-label="되돌리기">${ic('undo')}</button>${EYE}</div>${NAV.replace('</div>',EYE+'</div>')}
   <div class="wg">${KNOB}</div><button class="go" data-a="go"></button>`;
- else if(mode==='free')d.innerHTML=`<div class="r1"><button class="one" data-a="prev" aria-label="앞 해법">${ic('l')}</button><button class="sm one"></button><button class="one" data-a="next" aria-label="다음 해법">${ic('r')}</button><div class="ch"></div><button data-a="more" class="dt" aria-label="해법 설명 보기">해법</button><button data-a="mix" aria-label="새 배치">${ic('mix')}</button></div>${NAV}
+ else if(mode==='free')d.innerHTML=`<div class="r1"><button class="one" data-a="prev" aria-label="앞 해법">${ic('l')}</button><button class="sm one"></button><button class="one" data-a="next" aria-label="다음 해법">${ic('r')}</button><div class="ch"></div><button data-a="more" class="dt" aria-label="해법 설명 보기">해법</button>${EYE}<button data-a="mix" aria-label="새 배치">${ic('mix')}</button></div>${NAV.replace('</div>',EYE+'</div>')}
   <div class="wg">${KNOB}</div><button class="go" data-a="go"></button>`;
  else{d.innerHTML=`<div class="bx"><div class="u2cal"></div></div>${NAV}<div class="wg"><button data-a="more">단계·설명</button><button data-a="full"></button></div><button class="go" data-a="go" hidden></button>`;d.querySelector('.bx').prepend(q('sysS'))}
 }
@@ -231,7 +232,7 @@ const sysPri=()=>[...q('sysS').querySelectorAll('button')].find(b=>!b.disabled&&
 // 두께·당점 그림과 세기: 실전 게임과 자유 해법이 같이 쓴다
 function knobs(u,i,W2){const h=cvH(),c=W2[0].querySelector('canvas'),t=W2[1].querySelector('canvas');fitC(c,Math.min(h*1.8,W2[0].clientWidth-4),h);u.paintTh(c);fitC(t,h,h);u.paintTp(t);
  W2[0].querySelector('.t').textContent=i.th;W2[1].querySelector('.t').textContent=i.tip;W2[2].querySelector('.n').textContent=i.pw;bars(W2[2],i.pw)}
-function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;const go=d.querySelector('.go'),W2=d.querySelectorAll('.w');
+function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;for(const e of d.querySelectorAll('.ey'))e.setAttribute('aria-pressed',VIEW.eye);const go=d.querySelector('.go'),W2=d.querySelectorAll('.w');
  if(mode==='game'){const u=U(),i=u&&u.info();if(!i)return;d.querySelector('.sc').innerHTML=i.score;d.querySelector('.ms').innerHTML=i.msg;const b=d.querySelector('.shb');b.textContent=i.shot;b.setAttribute('aria-pressed',i.special);d.querySelector('[data-a=undo]').disabled=!i.undo;
   knobs(u,i,W2);go.textContent=i.done?'새 게임':'치기';go.disabled=i.busy;if(pad)paintPad()}
  else if(mode==='free'){const k=sols[sel],n=sols.length,u=U(),i=u.info(),sm=d.querySelector('.sm'),pc=(/\d+%/.exec(q('msg').textContent)||[''])[0];
@@ -244,14 +245,17 @@ function paint(){const mode=st.mode;if(vis!==mode||!d.firstChild)return;const go
   d.querySelector('[data-a=full]').textContent=d.flat?'당구대 세우기':st.u2full?'문제 보기':'당구대 크게';d.querySelector('.wg [data-a=more]').textContent=d.slim?'설명':'단계·설명';go.hidden=!st.u2full||!b;if(b)go.textContent=b.textContent}}
 // ----- 작은 조절 판(게임, 좁은 띠) -----
 function closePad(){pad=null;if(p)p.hidden=true;d&&d.querySelectorAll('.o').forEach(b=>b.removeAttribute('aria-expanded'))}
-function openPad(k){if(pad===k){closePad();return}pad=k;p.hidden=false;const X1=`<button data-a="padx" aria-label="닫기">${ic('x')}</button>`,H1=t=>`<div class="hd">${k==='shot'?`<span>${t}</span>`:[['th','두께'],['tp','당점'],['pw','세기']].map(([a,n])=>`<button class="tb" data-a="${a}" aria-pressed="${a===k}">${n}</button>`).join('')}<span class="v"></span>${X1}</div>`;
- p.dataset.k=k;p.innerHTML=k==='th'?H1('두께')+`<canvas data-c="th" role="img" aria-label="점선 공을 좌우로 끌기"></canvas><div class="k"><button data-a="th-" aria-label="두께 왼쪽으로">${ic('l')}</button><button data-a="th+" aria-label="두께 오른쪽으로">${ic('r')}</button><button data-a="fn-" aria-label="겨냥 미세 −0.2도">−0.2°</button><button data-a="fn+" aria-label="겨냥 미세 +0.2도">+0.2°</button></div>`
+const btn=k=>[...d.querySelectorAll(`[data-a=${k}]`)].find(e=>e.offsetParent);
+const isL=k=>k==='shot'||k==='view'; // 단추 목록만 있는 판
+function openPad(k){if(pad===k){closePad();return}pad=k;p.hidden=false;const X1=`<button data-a="padx" aria-label="닫기">${ic('x')}</button>`,H1=t=>`<div class="hd">${isL(k)?`<span>${t}</span>`:[['th','두께'],['tp','당점'],['pw','세기']].map(([a,n])=>`<button class="tb" data-a="${a}" aria-pressed="${a===k}">${n}</button>`).join('')}<span class="v"></span>${X1}</div>`;
+ p.dataset.k=isL(k)?'shot':k;p.innerHTML=k==='th'?H1('두께')+`<canvas data-c="th" role="img" aria-label="점선 공을 좌우로 끌기"></canvas><div class="k"><button data-a="th-" aria-label="두께 왼쪽으로">${ic('l')}</button><button data-a="th+" aria-label="두께 오른쪽으로">${ic('r')}</button><button data-a="fn-" aria-label="겨냥 미세 −0.2도">−0.2°</button><button data-a="fn+" aria-label="겨냥 미세 +0.2도">+0.2°</button></div>`
   :k==='tp'?H1('당점')+`<canvas data-c="tp" role="img" aria-label="공을 눌러 당점 정하기"></canvas><div class="k"><button data-a="tp-" aria-label="당점 시계 반대 방향">${ic('l')}</button><button data-a="tp+" aria-label="당점 시계 방향">${ic('r')}</button><button data-a="tm-">팁−</button><button data-a="tm+">팁+</button></div>`
   :k==='pw'?H1('세기')+PWB+`<div class="k"><button data-a="pw-" aria-label="세기 줄이기">−</button><button data-a="pw+" aria-label="세기 늘리기">+</button></div>`
+  :k==='view'?H1('방향')+`<div class="k v4">${VIEW.opts().map(([id,n,o])=>`<button data-w="${id}"${o==null?'':` aria-pressed="${o}"`}>${n.replace(' 돌리기','')}</button>`).join('')}</div>`
   :H1('샷 종류')+`<div class="k">${U().shots().map(([id,n,o])=>`<button data-s="${id}" aria-pressed="${o}">${n}</button>`).join('')}</div>`;
- placePad();const b=d.querySelector(`[data-a=${k}]`);if(b){const a=b.getBoundingClientRect(),c=p.getBoundingClientRect();p.style.transformOrigin=`${a.left+a.width/2-c.left}px ${a.top+a.height/2-c.top}px`;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}}
+ placePad();const b=btn(k);if(b){const a=b.getBoundingClientRect(),c=p.getBoundingClientRect();p.style.transformOrigin=`${a.left+a.width/2-c.left}px ${a.top+a.height/2-c.top}px`;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}}
 // 판은 띠 안에서만, 누른 단추 둘레로 펼친다. 당구대와 「치기」는 가리지 않아 조절하면서 겨냥선을 보고 바로 칠 수 있다
-function placePad(){if(!pad||!p||!d)return;const g=d.querySelector('.go'),b=d.querySelector(`[data-a=${pad}]`),low=d.side==='r'||d.tall,x0=d.offsetLeft+(low&&d.side==='r'?1:3),y0=d.offsetTop+3,rw=(low?d.dw:g.offsetLeft)-(low&&d.side==='r'?2:6),rh=(low?g.offsetTop:d.dh)-6,col=rw<200,w=Math.min(rw,col?rw:pad==='shot'?380:pad==='th'?390:350),h=Math.min(rh,col?(pad==='shot'?300:250):200);
+function placePad(){if(!pad||!p||!d)return;const g=d.querySelector('.go'),b=btn(pad),low=d.side==='r'||d.tall,x0=d.offsetLeft+(low&&d.side==='r'?1:3),y0=d.offsetTop+3,rw=(low?d.dw:g.offsetLeft)-(low&&d.side==='r'?2:6),rh=(low?g.offsetTop:d.dh)-6,col=rw<200,w=Math.min(rw,col?rw:isL(pad)?380:pad==='th'?390:350),h=Math.min(rh,col?(isL(pad)?300:250):200);
  const a=b?b.getBoundingClientRect():null,o=app.getBoundingClientRect(),cx=a?a.left-o.left+a.width/2:x0+rw/2,cy=a?a.top-o.top+a.height/2:y0+rh/2,mid=(c,s,l,r)=>Math.max(l,Math.min(l+r-s,c-s/2));
  p.className=(col?'col':'row')+(col&&h<225&&w>108?' low':'')+(!col&&w<310?' nar':'')+(p.classList.contains('pop')?' pop':'');Object.assign(p.style,{width:w+'px',height:h+'px',left:mid(cx,w,x0,rw)+'px',top:mid(cy,h,y0,rh)+'px'});p.style.setProperty('--fz',Math.min(1,1.12/textZoom()));paintPad()}
 function paintPad(){const u=U(),i=u&&u.info();if(!pad||!i)return;const v=p.querySelector('.v');if(v)v.textContent=pad==='th'?i.thL:pad==='tp'?i.tip:pad==='pw'?i.pw:'';bars(p,i.pw);const c=p.querySelector('canvas');
@@ -261,10 +265,11 @@ function paintPad(){const u=U(),i=u&&u.info();if(!pad||!i)return;const v=p.query
 // ----- 메뉴 -----
 function openMenu(){const g=st.game||{},o=(a,t,on)=>`<button data-a="${a}"${on==null?'':` aria-pressed="${on}"`}>${t}</button>`,port=app.clientHeight>app.clientWidth,dir=st.u2dir||'auto';s.hidden=true;closePad();m.hidden=false;
  m.innerHTML=hdr(`메뉴 <small style="font-size:12px;font-weight:500">v${GAME.ver}</small>`)+`<div class="g g3">${o('m-free','자유 해법',st.mode==='free')}${o('m-game','실전 게임',st.mode==='game')}${o('m-sys','시스템 연습',st.mode==='sys')}</div>
+ ${st.mode==='sys'?'':`<div class="lb">당구대 보는 방향</div><div class="g">${VIEW.opts().map(([k,n,on])=>`<button data-w="${k}"${on==null?'':` aria-pressed="${on}"`}>${n}</button>`).join('')}</div>`}
  ${port?`<div class="lb">세로 화면에서 당구대 방향</div><div class="g g3">${o('d-auto','알아서',dir==='auto')}${o('d-v','세우기',dir==='v')}${o('d-h','눕히기',dir==='h')}</div>`:''}
  <label>공·쿠션 소리<input type="range" id="u2vol" min="0" max="100" step="5" value="${g.vol!=null?g.vol:70}"></label><label>배경 음악<select id="u2bgm">${['끔','조용히','보통'].map((t,i)=>`<option value="${i}"${i===(g.bgm||0)?' selected':''}>${t}</option>`).join('')}</select></label>
  <label>화면 아래 여백 <small>(아래 단추가 잘릴 때)</small><select id="u2pad">${[[-1,'자동'],[0,'없음'],[24,'조금'],[56,'보통'],[90,'많이']].map(([v,t])=>`<option value="${v}"${v===(g.padB==null?-1:g.padB)?' selected':''}>${t}</option>`).join('')}</select></label>
- <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('guide','사용 안내')}${o('old','예전 화면으로 보기')}</div>`;
+ <div class="g">${st.mode==='game'?o('path','예상 경로',!!g.preview)+o('gset','핸디·저장·새 게임'):st.mode==='free'?o('hpath','예상 경로',HAND.preview)+o('line','경로 선',showLine)+o('more','해법·수구')+o('mix','새 배치'):o('more','단계·설명')}${document.documentElement.requestFullscreen?o('fs','전체 화면',!!document.fullscreenElement):''}${o('home','처음 화면')}${o('guide','사용 안내')}${o('old','예전 화면으로 보기')}</div>`;
  m.querySelector('#u2vol').oninput=e=>{st.game=st.game||{};st.game.vol=+e.target.value;save()};m.querySelector('#u2vol').onchange=()=>GAME.snd('b',2600);
  m.querySelector('#u2pad').onchange=e=>{const v=+e.target.value;st.game=st.game||{};st.game.padB=v<0?undefined:v;save();window.size()};
  m.querySelector('#u2bgm').onchange=e=>{st.game=st.game||{};st.game.bgm=+e.target.value;GAME.bgm();save()}}
@@ -274,11 +279,11 @@ function explain(){let x=s.querySelector('#u2ex');if(x)x.remove();if(!d.slim&&!d
  if(x.childNodes.length)s.querySelector('.hdr').after(x)}
 const fs=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
 function act(a){const u=U(),n=sols.length;
- if(a==='home'){if(busy||GAME.busy)return;if(st.mode==='free')stopAnim();closePad();showHome()}
+ if(a==='home'){if(busy||GAME.busy)return;m.hidden=true;if(st.mode==='free')stopAnim();closePad();showHome()}
  else if(a==='menu')m.hidden?openMenu():m.hidden=true;
  else if(a==='find'){closePad();if(!busy)solve()}
  else if(a==='go'){closePad();if(st.mode==='game')u.shoot();else if(st.mode==='free'){if(sel>=0)pick(sel);else u.shoot()}else{const b=sysPri();b&&b.click()}}
- else if(a==='undo')u.undo();else if(a==='th'||a==='tp'||a==='pw'||a==='shot')openPad(a);else if(a==='padx')closePad();
+ else if(a==='undo')u.undo();else if(a==='th'||a==='tp'||a==='pw'||isL(a))openPad(a);else if(a==='padx')closePad();
  else if(a==='th-'||a==='th+')u.th16(a==='th+'?1:-1);else if(a==='tp-'||a==='tp+')u.tipStep(a==='tp+'?.5:-.5,0);else if(a==='tm-'||a==='tm+')u.tipStep(0,a==='tm+'?.5:-.5);else if(a==='pw-'||a==='pw+')u.setPw(Math.max(1,Math.min(10,u.info().pw+(a==='pw+'?1:-1))));else if(a==='fn-'||a==='fn+')u.fine(a==='fn+'?.2:-.2);
  else if(a==='prev'||a==='next'){if(n&&!busy)pick(sel<0?(a==='next'?0:n-1):(sel+(a==='next'?1:n-1))%n,false)}
  else if(a==='mix'){m.hidden=true;q('rand').click()}else if(a==='more'){m.hidden=true;explain();s.querySelector('.hdr span').textContent=st.mode==='free'?'해법':'자세히';s.classList.toggle('nosol',!sols.length);s.hidden=false;s.scrollTop=0}
@@ -295,7 +300,7 @@ function act(a){const u=U(),n=sols.length;
  else if(a==='old'){m.hidden=true;setUI(0)}}
 // 새 화면과 지금 화면 바꾸기(개발자 모드 안에서)
 function setUI(v){if(busy||GAME.busy)return;st.ui2=v;save();GAME.unmount();window.size();setMode(st.mode)}
-function wire(){const h=e=>{const b=e.target.closest('button');if(!b&&d.slim&&e.target.closest('.bx .res')){act('more');return}if(!b||b.disabled)return;if(b.dataset.x!=null){m.hidden=true;return}if(b.dataset.i!=null){pick(+b.dataset.i,false);return}if(b.dataset.s){U().setShot(b.dataset.s);closePad();return}if(b.dataset.a)act(b.dataset.a)};
+function wire(){const h=e=>{const b=e.target.closest('button');if(!b&&d.slim&&e.target.closest('.bx .res')){act('more');return}if(!b||b.disabled)return;if(b.dataset.x!=null){m.hidden=true;return}if(b.dataset.i!=null){pick(+b.dataset.i,false);return}if(b.dataset.w){m.hidden=true;closePad();VIEW.set(b.dataset.w);up();return}if(b.dataset.s){U().setShot(b.dataset.s);closePad();return}if(b.dataset.a)act(b.dataset.a)};
  for(const e of[d,p,m])e.addEventListener('click',h);
  for(const e of[d,p])e.addEventListener('input',x=>{if(x.target.type==='range')U().setPw(+x.target.value)});
  const drag=e=>{const c=e.target.closest('canvas[data-c]');if(!c||e.type==='pointermove'&&!e.buttons)return;if(e.type==='pointerdown')c.setPointerCapture(e.pointerId);U()[c.dataset.c==='th'?'thAt':'tipAt']({currentTarget:c,offsetX:e.offsetX,offsetY:e.offsetY})};p.addEventListener('pointerdown',drag);p.addEventListener('pointermove',drag)}
