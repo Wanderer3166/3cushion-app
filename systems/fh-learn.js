@@ -48,6 +48,7 @@ registerSystem({
   z.res={ok,a};if(ok){z.ok++;if(m[k]&&--m[k]<=0)delete m[k];this.tm=setTimeout(()=>this.next(),1100)}else{m[k]=Math.min(3,(m[k]||0)+2);z.wrong.push(q)}
   this.api.save();this.show()},
  finish(){const z=this.q,d=this.d;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);d.last=[...(d.last||[]).slice(-4),z.ok];if(z.ok>=PASS)d.passed=true;this.api.save()},
+ press:true, // 3D에서는 손을 뗄 때 누른 것으로 본다(돌리려고 끌다가 답이 찍히지 않게)
  tap(p){const z=this.q;
   if(z){const q=z.list[z.i];if(z.end||z.res||q.kind!=='tap')return;const gs=q.g==='sl'||q.g==='ss'?['sl','ss']:[q.g];
    const at=near(p,gs);if(at)this.answer({at});return}

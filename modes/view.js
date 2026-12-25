@@ -6,7 +6,7 @@
 window.VIEW=(()=>{
 const S=()=>st.view||(st.view={eye:false,flip:false,auto:false,h:.9});
 const whole=()=>sys()||S().far!==false; // 3D 전체(기본) / 가까이
-// 시스템 연습(v1.98, 12-25 사용자): 숫자를 읽는 화면이라 치는 방향을 따라 돌지 않고, 당구대를 놓인 방향 그대로 뒤에서 본다(늘 전체). 세로 화면의 3D는 1쿠션을 향해 올려 치는 쪽에서 본다
+// 시스템 연습(v1.98, 12-25 사용자): 숫자를 읽는 화면이라 치는 방향을 따라 돌지 않고, 당구대를 놓인 방향 그대로 뒤에서 본다(늘 전체). 손으로 끌어 돌린 각도 a와 눈높이 p(도)는 따로 기억한다(v1.99). 세로 화면의 3D는 1쿠션을 향해 올려 치는 쪽에서 본다
 const sys=()=>st.mode==='sys',sysOk=()=>{const s=curSys();return!!s&&/^(fh|dh)-/.test(s.id)};
 const V=()=>sys()?S().sys||(S().sys={eye:false,flip:false}):S();
 const can=()=>!!(window.U2&&U2.live)&&(!sys()||sysOk());
@@ -33,7 +33,7 @@ function setAll(){const w=vw,h=vh,m=Math.min(w,h)*.025,d=[Math.cos(ea),Math.sin(
   const F=Math.min((w-2*m)/(b-a),(h-2*m)/(g-e));cam.F=F;cam.ox=w/2-F*(a+b)/2;cam.oy=h/2+F*(e+g)/2;return F};
  // 눈높이: 당구대가 거의 가장 크게 보이는 각도 가운데 가장 높은 곳. 끌어서 더 높이거나 낮출 수 있다
  let mx=0;const T=[];for(let i=64;i>=26;i-=2){const F=at(i*DEG);T.push([i,F]);mx=Math.max(mx,F)}let p=26;for(let j=0;j<T.length;j++)if(T[j][1]>=mx*.92){const a=T[j-1];p=a?T[j][0]+2*(T[j][1]-mx*.92)/(T[j][1]-a[1]):T[j][0];break}
- at(Math.max(16,Math.min(80,p+28*(S().t||0)))*DEG)}
+ if(sys()&&V().p!=null)p=V().p;else p=Math.max(16,Math.min(80,p+(sys()?0:28*(S().t||0))));at(p*DEG);cam.deg=p}
 function setCam(s){if(whole()){setAll();return}const w=vw,h=vh,c=s.balls[s.cue],d=[Math.cos(ea),Math.sin(ea)],r=[-d[1],d[0]],B=900,low=.85;
  let far=1e9;for(const[v,p,m]of[[d[0],c.x,W],[d[1],c.y,H]])if(Math.abs(v)>1e-6)far=Math.min(far,(v>0?m-p:-p)/v);far+=RAIL;
  const pts=['w','y','r'].filter(i=>i!==s.cue).map(i=>{const b=s.balls[i],x=b.x-c.x,y=b.y-c.y;return[x*d[0]+y*d[1],x*r[0]+y*r[1]]}).filter(p=>p[0]>-150&&Math.abs(p[1])<1.35*(p[0]+B));
@@ -98,13 +98,20 @@ function brush(k,fr){const c=ctx;let ox=0,oy=0,B=false;const stk=[],
   arc(x,y,r,a,b){if(B){c.arc(x,y,r,a,b);return}const q=[];for(let i=0;i<=36;i++)q.push(P(x+r*Math.cos(a+(Math.min(b,a+2*Math.PI)-a)*i/36),y+r*Math.sin(a+(Math.min(b,a+2*Math.PI)-a)*i/36)));pts(q)},
   fillText(t,x,y){const p=P(x,y);c.fillText(t,...p)}};
  return new Proxy(o,{get:(t,p)=>{if(p in t)return t[p];const v=c[p];return typeof v==='function'?v.bind(c):v},set:(t,p,v)=>{c[p]=v;return true}})}
-const yaw=()=>geo.rot?(geo.flip?0:Math.PI):geo.flip?Math.PI/2:-Math.PI/2;
-function drawSys(){const s=curSys(),G0=geo,y=yaw();geo.flip=flip();
- if(ea==null||calm.matches)ea=y;else{const d=Math.atan2(Math.sin(y-ea),Math.cos(y-ea));if(Math.abs(d)<.004)ea=y;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
+const yaw=()=>(geo.rot?(geo.flip?0:Math.PI):geo.flip?Math.PI/2:-Math.PI/2)+(V().a||0);
+// 지금 화면에서 당구대가 놓인 방향(geo.rot + geo.flip*2). 3D를 손으로 돌리면 가장 가까운 네 방향 가운데 하나로 보고, 경계에서 설명이 깜빡이지 않게 조금 더 넘어가야 바꾼다
+const QUAR=[-Math.PI/2,Math.PI,Math.PI/2,0];let quar=null;
+function pose(){const n=(geo.rot?1:0)+(geo.flip?2:0);if(!sys()||!can()||!V().eye||!V().a){quar=null;return n}
+ const y=yaw(),off=q=>Math.abs(Math.atan2(Math.sin(y-QUAR[q]),Math.cos(y-QUAR[q])));if(quar==null||off(quar)>Math.PI/4+.1)quar=[0,1,2,3].reduce((a,b)=>off(b)<off(a)?b:a);return quar}
+// 처음 한 번 끌어 볼 때까지, 당구대 위나 아래의 빈 곳에 끌 수 있다고 적어 둔다
+function hint(){if(S().dragged)return;let a=1e9,b=-1e9;for(const x of[-RAIL,W+RAIL])for(const y of[-RAIL,H+RAIL])for(const z of[ZW,-150]){const v=scr(toCam(x,y,z))[1];a=Math.min(a,v);b=Math.max(b,v)}const up=vh-b<30,gap=up?a:vh-b;if(gap<30)return;
+ ctx.save();ctx.font='600 14px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillText('빈 곳을 끌면 보는 방향이 바뀝니다',vw/2,up?a-Math.min(24,gap/2):b+Math.min(24,gap/2),vw-16);ctx.restore()}
+function drawSys(){geo.flip=flip();const s=curSys(),G0=geo,y=yaw(),n=pose();
+ if(ea==null||calm.matches||drag&&drag.m==='h')ea=y;else{const d=Math.atan2(Math.sin(y-ea),Math.cos(y-ea));if(Math.abs(d)<.004)ea=y;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
  paint(null,()=>{// 글자와 칸의 크기가 화면에 맞도록, 3D로 보이는 크기와 같은 배율의 위에서 본 당구대로 셈한다
-  const k=cam.F/toCam(W/2,H/2,0)[2],fr=RAIL*k,g=brush(k,fr),dB=window.drawBall;geo={...G0,k,fr,w:W*k+2*fr,h:H*k+2*fr};
+  const k=cam.F/toCam(W/2,H/2,0)[2],fr=RAIL*k,g=brush(k,fr),dB=window.drawBall;geo={...G0,rot:!!(n&1),flip:n>1,k,fr,w:W*k+2*fr,h:H*k+2*fr};
   window.drawBall=(a,x,y,r,col,o={})=>{if(a!==g||g.standing)return dB(a,x,y,r,col,o);const[bx,by]=g.tab(x,y),q=toCam(bx,by,R),[u,v]=scr(q),rr=Math.max(5,cam.F*R/q[2]);disc(bx+R*.2,by+R*.15,0,Math.max(R,rr*q[2]/cam.F),'rgba(2,8,34,.4)');dB(ctx,u,v,rr,col,{...o,shadow:false})};
-  try{s.draw(g,{X,Y,text:(t,x,y)=>{g.save();g.translate(x,y);g.stand();g.fillText(t,0,0);g.restore()},k,fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB;geo=G0}sysBalls=[]});
+  try{s.draw(g,{X,Y,text:(t,x,y)=>{g.save();g.translate(x,y);g.stand();g.fillText(t,0,0);g.restore()},k,fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB;geo=G0}sysBalls=[];hint()});
  return true}
 function draw(fp){cam=null;if(sys()&&can()&&V().eye)return drawSys();const s=!fp&&!sys()&&can()&&S().eye?src().scene():null;if(!s||s.trail){if(window.U2&&U2.live)stage(false);return false}
  if(drag&&drag.m==='b');else if(ea==null||calm.matches||drag&&drag.m)ea=s.a;else{const d=Math.atan2(Math.sin(s.a-ea),Math.cos(s.a-ea));if(Math.abs(d)<.004)ea=s.a;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
@@ -116,18 +123,22 @@ function ballAt(x,y,m){let hit=null,bd=1e9;for(const b of cam.B)if(!b.g&&b.d>NEA
 const loc=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 // 자유 해법에서는 공을 잡고 끌어 옮긴다(v1.98, 12-25 사용자). 옮기는 동안은 보는 자리를 멈춰 두어 공이 손끝을 따라오고, 놓으면 새 겨냥 방향으로 돌아간다
 // 옆으로 끌면 천천히 겨냥을 돌리고, 위아래로 끌면 눈높이가 바뀐다. 공이나 천을 누르면 그쪽을 겨냥한다
-// 시스템 연습에서는 누른 자리를 당구대 좌표로 바꿔 그대로 넘긴다. 잡을 것이 없는 곳을 위아래로 끌면 눈높이
+// 시스템 연습에서는 누른 자리를 당구대 좌표로 바꿔 그대로 넘긴다. 잡을 것이 없는 곳이나 당구대 바깥을 끌면 옆으로는 당구대가 돌고 위아래로는 눈높이가 바뀐다(v1.99, 12-25 사용자)
+// 당구대 밖으로 손가락 하나 넘게 벗어난 곳은 숫자를 잡은 것으로 보지 않는다
 function spot(e){const p=loc(e),q=ground(...p);if(!q)return null;return q.x>=0&&q.x<=W&&q.y>=0&&q.y<=H?q:ground(...p,ZW)}
-function down(e){if(sys()){if(!cam)return false;const s=curSys(),p=spot(e);drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:S().t||0,m:p&&s.tap&&s.tap(p)?'s':'h'};cv.setPointerCapture(e.pointerId);return true}
+function onTable(e,q){const c=(v,m)=>Math.max(-RAIL,Math.min(m+RAIL,v)),a=scr(toCam(c(q.x,W),c(q.y,H),ZW)),p=loc(e);return Math.hypot(a[0]-p[0],a[1]-p[1])<20}
+function down(e){if(sys()){if(!cam)return false;const s=curSys(),q=spot(e),p=q&&onTable(e,q)?q:null;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:V().a||0,p:cam.deg,q:p,m:p&&s.tap&&!s.press&&s.tap(p)?'s':''};cv.setPointerCapture(e.pointerId);return true}
  if(!cam||!cam.B)return false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:src().scene().a,h:S().h,t:S().t||0,m:''};if(st.mode==='free'){const p=loc(e),b=ballAt(...p,22),g=b&&ground(...p);if(g){drag.b=b.i;drag.dx=b.x-g.x;drag.dy=b.y-g.y}}cv.setPointerCapture(e.pointerId);return true}
-cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;if(drag.m==='s'){const p=spot(e);if(p)curSys().drag.set(clampB(p));render();return}if(!drag.m){if(Math.hypot(x,y)<7)return;if(drag.b){drag.m='b';drag.cam=cam;stopAnim();HAND.clear();sel=-1}else drag.m=Math.abs(x)>=Math.abs(y)?'a':'h';drag.x=e.clientX;drag.y=e.clientY;if(drag.m!=='b')return}
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;if(drag.m==='s'){const p=spot(e);if(p)curSys().drag.set(clampB(p));render();return}
+ if(sys()){if(!drag.m){if(Math.hypot(x,y)<7)return;drag.m='h';drag.x=e.clientX;drag.y=e.clientY;S().dragged=true;return}const v=V(),a=drag.a+x/Math.min(vw,vh)*2.4;v.a=Math.atan2(Math.sin(a),Math.cos(a));v.p=Math.max(16,Math.min(86,drag.p+y/vh*70));render();return}
+ if(!drag.m){if(Math.hypot(x,y)<7)return;if(drag.b){drag.m='b';drag.cam=cam;stopAnim();HAND.clear();sel=-1}else drag.m=Math.abs(x)>=Math.abs(y)?'a':'h';drag.x=e.clientX;drag.y=e.clientY;if(drag.m!=='b')return}
  if(drag.m==='b'){cam=drag.cam;const g=ground(...loc(e));if(g)moveBall(drag.b,{x:g.x+drag.dx,y:g.y+drag.dy})}else if(drag.m==='a')src().aimTo(drag.a-x/vw*.45);else{if(whole())S().t=Math.max(-1,Math.min(1,drag.t+y/vh*1.8));else S().h=Math.max(0,Math.min(1,drag.h+y/vh*1.4));render()}});
-const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;if(g.m==='b'){clearSol();save();return}if(g.m==='s'){curSys().drag.done();save();return}if(sys()){save();return}if(e.type==='pointercancel'||g.m||!cam||!cam.B){save();return}
+const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;if(g.m==='b'){clearSol();save();return}if(g.m==='s'){curSys().drag.done();save();return}if(sys()){const s=curSys();if(!g.m&&g.q&&s.press&&e.type!=='pointercancel')s.tap(g.q);save();return}if(e.type==='pointercancel'||g.m||!cam||!cam.B){save();return}
  const[x,y]=loc(e),hit=ballAt(x,y,24);if(hit){src().pickBall(hit.i);save();return}
  const p=ground(x,y),s=p&&src().scene();if(!s)return;const c=s.balls[s.cue];if(Math.hypot(p.x-c.x,p.y-c.y)>R*2)src().aimTo(Math.atan2(p.y-c.y,p.x-c.x));save()};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 // ----- 고르기 -----
 const OPT=[['top','위에서'],['all','3D 전체'],['eye','3D 가까이'],['turn','반 바퀴 돌리기'],['auto','자동 돌리기']];
 const opts=()=>sys()?[['top','위에서',!V().eye],['all','3D',V().eye],['turn','반 바퀴 돌리기',null]]:OPT.map(([k,n])=>[k,n,k==='top'?!S().eye:k==='all'?S().eye&&whole():k==='eye'?S().eye&&!whole():k==='auto'?S().auto&&!S().eye:null]);
-function set(k){if(sys()){const v=V();if(k==='turn'){spin(!v.flip);return}v.eye=k!=='top';ea=null;geo.flip=flip();save();render();return}const v=S();if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;if(k==='turn'){v.auto=false}else if(k==='auto')v.auto=!v.auto}save();render();if(k==='turn')spin(!v.flip);else follow()}
-return{flip,draw,down,follow,opts,set,get can(){return can()},get eye(){return can()&&V().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();
+function set(k){if(sys()){const v=V();if(k==='turn'){spin(!v.flip);return}if(k==='all'&&v.eye&&(v.a||v.p!=null)){v.a=0;v.p=null;save();render();return}v.eye=k!=='top';v.a=0;v.p=null;ea=null;geo.flip=flip();save();render();return}const v=S();if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;if(k==='turn'){v.auto=false}else if(k==='auto')v.auto=!v.auto}save();render();if(k==='turn')spin(!v.flip);else follow()}
+return{flip,pose,draw,down,follow,opts,set,get can(){return can()},get eye(){return can()&&V().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();
