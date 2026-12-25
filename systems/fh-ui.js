@@ -3,9 +3,9 @@ const FHU=(()=>{
 const el=i=>document.getElementById(i);
 // 당구대가 세로로 서거나(왼쪽이 위로) 반 바퀴 돌면(modes/view.js) 방향 말도 보이는 대로 바꾼다
 const DS='왼위오아',DN={왼:'왼쪽',오:'오른쪽',위:'위',아:'아래'};
-const say=t=>{const n=(geo.rot?1:0)+(geo.flip?2:0);if(!n)return t;const w=t.split(' '),v=w.filter(x=>/^(왼쪽|오른쪽|위쪽?|아래쪽?)$/.test(x)).map(x=>DS[(DS.indexOf(x[0])+n)%4]),z=w[w.length-1];
+const say=t=>{const n=pose();if(!n)return t;const w=t.split(' '),v=w.filter(x=>/^(왼쪽|오른쪽|위쪽?|아래쪽?)$/.test(x)).map(x=>DS[(DS.indexOf(x[0])+n)%4]),z=w[w.length-1];
  if(z==='코너')return`${DN[v.find(x=>'왼오'.includes(x))]} ${DN[v.find(x=>'위아'.includes(x))]} 코너`;const d=DN[v[0]];return z.endsWith('쿠션')?d+' '+z:d.length===1||d==='아래'?d+'쪽':d};
-const pose=()=>(geo.rot?1:0)+(geo.flip?2:0); // 지금 당구대가 놓인 방향
+const pose=()=>VIEW.pose(); // 지금 당구대가 놓인 방향
 // 글자를 늘 바로 세운다. 3D에서는 그 자리에 세운 팻말로 바꾼다
 const turn=g=>{if(g.stand)g.stand();else{if(geo.rot)g.rotate(-Math.PI/2);if(geo.flip)g.rotate(Math.PI)}};
 // 숫자가 있는 네 줄. at(p) = 당구대 좌표(쿠션 날 위), edge = 어느 쿠션, frame = 프레임 포인트에서 읽는지
