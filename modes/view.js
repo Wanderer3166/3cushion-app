@@ -4,11 +4,12 @@
 // 3D는 두 가지(v1.95): 「3D 전체」는 같은 방향에서 조금 높이 물러나 당구대 전체를 담고, 「3D 가까이」는 수구 바로 뒤에서 본다.
 // 새 화면(ui2.js)에서만 쓴다. 시스템 연습(v1.98)의 설명에 나오는 방향 말은 FHU.say가 보이는 방향에 맞춰 바꾼다.
 window.VIEW=(()=>{
-const S=()=>st.view||(st.view={eye:false,flip:false,auto:false,h:.9});
+// 자동 돌리기가 기본(v2.03, 12-26 사용자: 처음 쓰는 사람이 헷갈리지 않게). 예전에 저장된 설정도 한 번만 켜 주고, 그 뒤에 끄면 꺼진 채로 둔다
+const S=()=>{const v=st.view||(st.view={eye:false,flip:false,auto:true,h:.9});if(!v.on2){v.on2=1;v.auto=true;if(v.sys)v.sys.auto=true}return v};
 const whole=()=>sys()||S().far!==false; // 3D 전체(기본) / 가까이
 // 시스템 연습(v1.98, 12-25 사용자): 숫자를 읽는 화면이라 치는 방향을 따라 돌지 않고, 당구대를 놓인 방향 그대로 뒤에서 본다(늘 전체). 손으로 끌어 돌린 각도 a와 눈높이 p(도)는 따로 기억한다(v1.99). 세로 화면의 3D는 1쿠션을 향해 올려 치는 쪽에서 본다
 const sys=()=>st.mode==='sys',sysOk=()=>{const s=curSys();return!!s&&/^(fh|dh)-/.test(s.id)};
-const V=()=>sys()?S().sys||(S().sys={eye:false,flip:false}):S();
+const V=()=>sys()?S().sys||(S().sys={eye:false,flip:false,auto:true}):S();
 const can=()=>!!(window.U2&&U2.live)&&(!sys()||sysOk());
 const src=()=>st.mode==='game'?GAME:HAND;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -19,7 +20,10 @@ function spin(v){if(!!V().flip===v)return;V().flip=v;save();geo.flip=flip();rend
  if(!cam&&cv.animate&&!calm.matches)cv.animate([{transform:'rotate(180deg)'},{transform:'rotate(90deg) scale(.56)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})}
 // 치는 방향이 화면 아래로 향하면 돌린다. 옆으로 칠 때는 그대로 두어 자꾸 돌지 않게 한다
 const turns=()=>can()&&!V().eye&&V().auto;
-function follow(){if(!turns())return;clearTimeout(tm);tm=setTimeout(()=>{if(!turns()||busy||fingers||sys()&&sysAnim)return;const s=sys()?{a:heading()}:src().scene();if(!s)return;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);if(Math.abs(up)>.12)spin(up<0)},160)}
+const down0=()=>{const s=sys()?{a:heading()}:src().scene();if(!s)return null;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);return Math.abs(up)>.12?up<0:null};
+let seen='';// 연습을 열거나 화면이 돌아간 때는 빙글 도는 모습 없이 처음부터 맞춰 둔다
+function follow(){if(!turns())return;const key=st.mode+geo.rot;if(seen!==key&&!busy){seen=key;const v=down0();if(v!=null&&!!V().flip!==v){V().flip=v;geo.flip=flip();save()}return}
+ clearTimeout(tm);tm=setTimeout(()=>{if(!turns()||busy||fingers||sys()&&sysAnim)return;const v=down0();if(v!=null)spin(v)},160)}
 let fingers=0;addEventListener('pointerdown',e=>{if(e.target===cv)fingers=1},true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(fingers){fingers=0;follow()}},true);
 // ----- 치는 시선: 카메라 -----
 // 표의 x·y(mm)와 천에서의 높이 z → 화면. 눈은 수구 뒤에 있고 f 앞, r 오른쪽, u 위
@@ -142,7 +146,10 @@ const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;if(g
  const p=ground(x,y),s=p&&src().scene();if(!s)return;const c=s.balls[s.cue];if(Math.hypot(p.x-c.x,p.y-c.y)>R*2)src().aimTo(Math.atan2(p.y-c.y,p.x-c.x));save()};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 // ----- 고르기 -----
-const OPT=[['top','위에서'],['all','3D 전체'],['eye','3D 가까이'],['turn','반 바퀴 돌리기'],['auto','자동 돌리기']];
-const opts=()=>sys()?[['top','위에서',!V().eye],['all','3D',V().eye],['turn','반 바퀴 돌리기',null],['auto','자동 돌리기',!!V().auto]]:OPT.map(([k,n])=>[k,n,k==='top'?!S().eye:k==='all'?S().eye&&whole():k==='eye'?S().eye&&!whole():k==='auto'?S().auto&&!S().eye:null]);
-function set(k){if(sys()){const v=V();if(k==='turn'){v.auto=false;spin(!v.flip);return}if(k==='auto'){v.auto=!v.auto;v.a=0;save();render();follow();return}if(k==='all'&&v.eye&&(v.a||v.p!=null)){v.a=0;v.p=null;save();render();return}v.eye=k!=='top';v.a=0;v.p=null;ea=null;geo.flip=flip();save();render();return}const v=S();if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;if(k==='turn'){v.auto=false}else if(k==='auto')v.auto=!v.auto}save();render();if(k==='turn')spin(!v.flip);else follow()}
+// 자유 해법과 게임은 하나만 고른다: 자동(위에서 보며 치는 방향이 위로) / 위에서(그대로 둠) / 3D 둘. 시스템 연습의 자동은 위에서와 3D 모두에 더하는 스위치다
+const opts=()=>{const v=V(),s=sys();return s?[['auto','자동 돌리기 '+(v.auto?'켜짐':'꺼짐'),!!v.auto],['top','위에서',!v.eye],['all','3D',v.eye],['turn','반 바퀴 돌리기',null]]
+ :[['auto','자동 돌리기',v.auto&&!v.eye],['top','위에서',!v.eye&&!v.auto],['all','3D 전체',v.eye&&whole()],['eye','3D 가까이',v.eye&&!whole()],['turn','반 바퀴 돌리기',null]]};
+function set(k){const v=V();
+ if(sys()){if(k==='turn'){v.auto=false;spin(!v.flip);return}if(k==='auto'){v.auto=!v.auto;v.a=0;save();render();follow();return}if(k==='all'&&v.eye&&(v.a||v.p!=null)){v.a=0;v.p=null;save();render();return}v.eye=k!=='top';v.a=0;v.p=null;ea=null;geo.flip=flip();save();render();return}
+ if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;v.auto=k==='auto'}save();render();if(k==='turn')spin(!v.flip);else follow()}
 return{flip,pose,draw,down,follow,opts,set,get can(){return can()},get eye(){return can()&&V().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();

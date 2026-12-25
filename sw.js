@@ -1,5 +1,5 @@
 // 오프라인용 캐시: 새 버전이 있으면 네트워크 우선, 없으면 저장본으로 실행
-const C='cushion3-v2.02';
+const C='cushion3-v2.03';
 const FILES=['./','index.html','engine.js','modes/game.js','modes/hand.js','modes/why.js','modes/table.js','modes/view.js','modes/about.js','modes/guide.js','ui2.js','systems/fh-rules.js','systems/fh-ui.js','systems/fh-learn.js','systems/fh-line.js','systems/fh-tip.js','systems/fh-four.js','systems/fh-real.js','systems/dh.js','systems/plus.js','systems/plus-two.js','systems/no-english.js','privacy.html','licenses.html','licenses/Apache-2.0.txt','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cushion3-v')&&k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
