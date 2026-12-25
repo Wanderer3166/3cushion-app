@@ -32,7 +32,7 @@ registerSystem({
    else if(a.go==='check')this.check();else if(a.go==='next')this.next()};
   this.show()},
  fresh(){const d=this.d;for(let k=0;k<300;k++){const q=place(pick([38,42,44,46,48,52,54,56,58,62]),d.T,.25+Math.random()*.35);if(q){d.b=q.b;d.f=clamp(r1(q.f)+pick([-12,12]),2,65);return}}d.b={x:700,y:1000};d.f=30},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=`
+ guide(){this.rot=FHU.pose();this.body.innerHTML=`
    <div class="box"><h3>선 찾는 순서</h3><ol>
     <li><b class="c-cyan">3쿠션수</b>를 먼저 정합니다. 공을 보낼 자리입니다.</li>
     <li>그 숫자가 나오는 선을 두 개 떠올립니다. 3쿠션 20이면 50에서 30, 45에서 25입니다.</li>
@@ -73,7 +73,7 @@ registerSystem({
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${r?'next':'check'}" ${PRI}>${r?'다음':'확인'}</button></div>`}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
   this.api.render()},
- draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
+ draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q,{grip,pill,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
   const sq=s=>s<=50?{g:'sl',p:inv.start(s).p}:inv.start(s),fq=f=>({g:'f',p:inv.first(f)});
   const shot=(r,col,dash)=>{line([r.q,r.a],col,3,dash)};

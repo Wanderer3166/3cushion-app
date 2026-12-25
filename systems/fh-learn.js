@@ -33,7 +33,7 @@ registerSystem({
    else if(a.go==='step2')FHU.go('fh-line');
    else if(a.go==='next')this.next();else if(a.v)this.answer({v:+a.v})};
   this.show()},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=`
+ guide(){this.rot=FHU.pose();this.body.innerHTML=`
    <div class="box"><h3>외우는 요령</h3><ul>
     <li><b class="c-gold">출발수</b>: ${say('왼쪽 아래 코너')}가 50. 장쿠션은 한 포인트에 5씩 줄고, 단쿠션은 60, 70까지 한 포인트, 80부터는 반 포인트에 10씩 늘어납니다.</li>
     <li><b class="c-red">1쿠션수</b>: ${say('오른쪽 위 코너')}가 0. 50까지 한 포인트에 10, 그 뒤는 반 포인트에 10입니다.</li>
@@ -75,7 +75,7 @@ registerSystem({
   const ws=Object.keys(d.miss).map(k=>ALL.find(q=>key(q)===k)).filter(Boolean);
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>1단계</span></div></div>${ws.length?`<p style="margin-top:6px">다시 볼 자리: ${ws.map(q=>`${G[q.g].name} ${num(q)}`).join(', ')}</p>`:''}`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
- draw(g,h){const d=this.d;if(!d)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board,tipBall}=FHU.paint(g,h);this.avoid=[];
+ draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board,tipBall}=FHU.paint(g,h);this.avoid=[];
   // 기준 코너에서 그 자리까지 세는 선
   const count=q=>{if(!q.p)return;const c=G[q.g],a=c.at(0),b=c.at(q.p),i=geo.rot?fs*4.6:fs*3.2,off=c.edge==='b'?[0,-i]:c.edge==='t'?[0,i]:[i,0];
    const P=t=>{const m=c.at(t);return[X(m.x)+off[0],Y(m.y)+off[1]]},[x0,y0]=P(0),[x1,y1]=P(q.p);

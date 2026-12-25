@@ -1,9 +1,13 @@
 // ===== 파이브 앤 하프 배우기: 단계들이 함께 쓰는 자리·그리기 도구 =====
 const FHU=(()=>{
 const el=i=>document.getElementById(i);
-// 좁은 화면에서는 당구대가 세로로 돌아가므로(왼쪽이 위로) 방향 말도 보이는 대로 바꾼다
-const DIR={'왼쪽 아래 코너':'왼쪽 위 코너','왼쪽 위 코너':'오른쪽 위 코너','오른쪽 위 코너':'오른쪽 아래 코너','오른쪽 아래 코너':'왼쪽 아래 코너','아래 장쿠션':'왼쪽 장쿠션','위 장쿠션':'오른쪽 장쿠션','왼쪽 단쿠션':'위 단쿠션','왼쪽':'위쪽','오른쪽':'아래쪽'};
-const say=t=>geo.rot?DIR[t]:t;
+// 당구대가 세로로 서거나(왼쪽이 위로) 반 바퀴 돌면(modes/view.js) 방향 말도 보이는 대로 바꾼다
+const DS='왼위오아',DN={왼:'왼쪽',오:'오른쪽',위:'위',아:'아래'};
+const say=t=>{const n=(geo.rot?1:0)+(geo.flip?2:0);if(!n)return t;const w=t.split(' '),v=w.filter(x=>/^(왼쪽|오른쪽|위쪽?|아래쪽?)$/.test(x)).map(x=>DS[(DS.indexOf(x[0])+n)%4]),z=w[w.length-1];
+ if(z==='코너')return`${DN[v.find(x=>'왼오'.includes(x))]} ${DN[v.find(x=>'위아'.includes(x))]} 코너`;const d=DN[v[0]];return z.endsWith('쿠션')?d+' '+z:d.length===1||d==='아래'?d+'쪽':d};
+const pose=()=>(geo.rot?1:0)+(geo.flip?2:0); // 지금 당구대가 놓인 방향
+// 글자를 늘 바로 세운다. 3D에서는 그 자리에 세운 팻말로 바꾼다
+const turn=g=>{if(g.stand)g.stand();else{if(geo.rot)g.rotate(-Math.PI/2);if(geo.flip)g.rotate(Math.PI)}};
 // 숫자가 있는 네 줄. at(p) = 당구대 좌표(쿠션 날 위), edge = 어느 쿠션, frame = 프레임 포인트에서 읽는지
 const G={
  sl:{name:'출발수',set:'s',where:'아래 장쿠션',from:'왼쪽 아래 코너',base:50,col:'#ffd84d',edge:'b',frame:true,num:FHR.startLong,ps:[1,2,3,4,5,6,7],at:p=>({x:p*D,y:H}),
@@ -74,19 +78,19 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
  // 당점을 찍은 수구 그림. 공·길·숫자에서 떨어진 빈 자리에 놓고, 같은 장면(key)에서는 움직이지 않는다.
  // o: clk 당점의 시각(없으면 점을 찍지 않음), text 설명, balls 공들(당구대 좌표), soon 곧 그려질 길들. 돌려주는 값은 떠 있는 단추가 피할 점들
  const tipBall=(sys,key,o,z=1)=>{const r=z*Math.max(19,Math.min(38,(Y(H)-Y(0))*.105)),f=Math.max(z<1?10.5:12,Math.min(16,r*.52)),t=o.text||tipName(o.clk);g.font=`800 ${f}px "Noto Sans KR",sans-serif`;
-  const w0=Math.max(2*r,g.measureText(t).width+f*.9)+4,h0=2*r+f*1.6+6,[w,hh]=geo.rot?[h0,w0]:[w0,h0],k2=[key,geo.rot,Math.round(h.w)].join();
+  const w0=Math.max(2*r,g.measureText(t).width+f*.9)+4,h0=2*r+f*1.6+6,[w,hh]=geo.rot?[h0,w0]:[w0,h0],k2=[key,pose(),!!g.stand,Math.round(h.w)].join();
   let at=sys.tipAt;if(z===1&&at&&at.z<1&&(at.key===k2||h.anim))return tipBall(sys,key,o,at.z);if(!at||at.key!==k2&&!h.anim){for(const P of o.soon||[])if(P)trail(P.map(p=>Array.isArray(p)?{x:p[0],y:p[1]}:p));for(const b of o.balls||[])if(b)note(X(b.x),Y(b.y),R*h.k*2+8,R*h.k*2+8);
-   const m=6,x0=X(0)+m+w/2,x1=X(W)-m-w/2,y0=Y(0)+m+hh/2,y1=Y(H)-m-hh/2,pose=[geo.rot,Math.round(h.w),z].join();let best=null;
+   const m=6,x0=X(0)+m+w/2,x1=X(W)-m-w/2,y0=Y(0)+m+hh/2,y1=Y(H)-m-hh/2,ps=[pose(),!!g.stand,Math.round(h.w),z].join();let best=null;
    const room=(x,y)=>{let c=99;for(const[a,b]of obs){const d=Math.hypot(Math.max(Math.abs(a-x)-w/2,0),Math.max(Math.abs(b-y)-hh/2,0));if(d<c){c=d;if(c===0)break}}return c};
-   if(at&&at.pose===pose){const c=room(at.x,at.y);if(c>=9)best={v:0,x:at.x,y:at.y,c}} // 끌 때 옮겨 다니지 않게, 지금 자리가 비어 있으면 그대로
+   if(at&&at.pose===ps){const c=room(at.x,at.y);if(c>=9)best={v:0,x:at.x,y:at.y,c}} // 끌 때 옮겨 다니지 않게, 지금 자리가 비어 있으면 그대로
    if(!best)
    for(let x=x0;x<=x1;x+=7)for(let y=y0;y<=y1;y+=7){const c=room(x,y);
     // 9px 넘게 떨어지면 충분하다. 그다음은 당구대 가운데에 가까운 쪽(구석은 떠 있는 단추 자리)
     const v=Math.min(c,9)*1e4-Math.hypot(x-X(W/2),y-Y(H/2));if(!best||v>best.v)best={v,x,y,c}}
    if(best.c<4&&z>.75)return tipBall(sys,key,o,z-.14); // 길이 촘촘하면 조금 작게 해서 빈 자리를 찾는다
-   at=sys.tipAt={...best,key:k2,z,pose}}
-  const{x,y}=at;g.save();g.translate(x,y);if(geo.rot)g.rotate(-Math.PI/2);g.translate(0,-h0/2+r+2);
-  ball0(g,0,0,r,COL.w);const u=r*TIPVIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
+   at=sys.tipAt={...best,key:k2,z,pose:ps}}
+  const{x,y}=at;g.save();g.translate(x,y);turn(g);g.translate(0,-h0/2+r+2);
+  ball0(g,0,0,r,COL.w,{up:true});const u=r*TIPVIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
   if(o.up)plainDot(g,0,0,r,o.up);else if(o.clk)tipDot(g,0,0,r,o.clk);
   g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const tw=g.measureText(t).width+f*.9;g.fillStyle='rgba(12,16,24,.8)';g.beginPath();g.roundRect?g.roundRect(-tw/2,r+4,tw,f*1.5,f*.45):g.rect(-tw/2,r+4,tw,f*1.5);g.fill();g.fillStyle='#fff';g.fillText(t,0,r+4+f*.78);g.restore();
   const A=[];for(let a=-w/2;a<=w/2+1;a+=w/3)for(let b=-hh/2;b<=hh/2+1;b+=hh/3)A.push({x:x+a,y:y+b});return A};
@@ -97,7 +101,7 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
   if(c.edge==='b')y-=o;else if(c.edge==='t')y+=o;else x+=o;
   if(q.p===0&&c.edge==='b'&&c.frame)x-=fr*.5;if(q.p===0&&!c.frame&&!q.out){if(c.edge==='b')x-=fs*.8;else y+=fs*.9}return{x,y}};
  const pill=(q,t,bg,fg,big)=>{const f=big?fs*1.2:fs;g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,s=spot(q,(G[q.g].edge==='l')!==!!geo.rot?w/2:hh/2);note(s.x,s.y,w,hh);
-  g.save();g.translate(s.x,s.y);if(geo.rot)g.rotate(-Math.PI/2);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()};
+  g.save();g.translate(s.x,s.y);turn(g);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()};
  const nose=q=>{const c=G[q.g];if(c.frame)return;const a=c.at(q.p);g.strokeStyle=c.col;g.lineWidth=2.5;g.beginPath();if(c.edge==='l'){g.moveTo(X(a.x)-2,Y(a.y));g.lineTo(X(a.x)+fs*.45,Y(a.y))}else{g.moveTo(X(a.x),Y(a.y)-fs*.45);g.lineTo(X(a.x),Y(a.y)+2)}g.stroke()};
  const board=(gs,skip)=>{for(const n of gs)for(const p of[0,...G[n].ps])nose({g:n,p}); // 날 표시를 먼저 그려 틀 숫자를 가리지 않게
   for(const n of gs)for(const p of[0,...G[n].ps])if(G[n].num(p)!==skip&&!(n==='ss'&&p===0&&gs.includes('sl')))pill({g:n,p},String(G[n].num(p)),'rgba(12,16,24,.86)',G[n].col)};
@@ -112,9 +116,9 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
   const at=(e,o)=>[Math.max(x0+ux*e-uy*o,X(0)+fs*(geo.rot?.9:2.4)),Math.min(y0+uy*e+ux*o,Y(H)-fs*(geo.rot?1.7:.9))],e=h.fr+fs*2.2,all=[ball,...more];
   const room=([x,y])=>Math.min(...all.map(b=>Math.hypot(Math.max(0,Math.abs(x-X(b.x))-(geo.rot?.8:1.3)*fs),Math.max(0,Math.abs(y-Y(b.y))-(geo.rot?1.3:.8)*fs))));
   const c=[at(e,fs*2.3),at(e,-fs*2.3),at(e+fs*2.5,fs*2.3),at(e+fs*2.5,-fs*2.3),at(e+fs*5,fs*2.3)],l=c.find(p=>room(p)>fs*.9)||c.reduce((a,b)=>room(b)>room(a)?b:a);const[lx,ly]=l; // 공을 가리면 선의 반대쪽
-  g.save();g.translate(lx,ly);if(geo.rot)g.rotate(-Math.PI/2);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;note(lx,ly,w,fs*1.5);
+  g.save();g.translate(lx,ly);turn(g);g.font=`800 ${fs}px "Noto Sans KR",sans-serif`;const w=g.measureText('출발').width+fs*.8;note(lx,ly,w,fs*1.5);
   g.fillStyle=G.sl.col;g.beginPath();g.roundRect?g.roundRect(-w/2,-fs*.75,w,fs*1.5,fs*.4):g.rect(-w/2,-fs*.75,w,fs*1.5);g.fill();g.fillStyle='#15171a';g.fillText('출발',0,fs*.04);g.restore()};
  // 끌어 옮길 수 있는 자리 표시: 쿠션 날 바로 안쪽의 세모
  const grip=(q,col)=>{const c=G[q.g],a=c.at(q.p),x=X(a.x),y=Y(a.y),[dx,dy]=c.edge==='t'?[0,1]:c.edge==='b'?[0,-1]:[1,0],e=Math.max(1,((c.edge==='l')!==!!geo.rot?fs*1.15:fs*.85)-fr*.5+2)/* 숫자 칸을 덮지 않게 */;g.fillStyle=col||c.col;g.beginPath();g.moveTo(x+dx*e,y+dy*e);g.lineTo(x+dx*(e+14)-dy*8,y+dy*(e+14)-dx*8);g.lineTo(x+dx*(e+14)+dy*8,y+dy*(e+14)+dx*8);g.fill()};
  return{fs,grip,pill,nose,board,line,startBand,startTag,tipBall}}
-return{tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();
+return{pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();

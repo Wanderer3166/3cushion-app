@@ -2,20 +2,23 @@
 // 위에서 보기: 당구대 크기는 그대로 두고 반 바퀴만 돈다(geo.flip). 「자동」이면 치는 방향이 늘 화면 위쪽을 향하게 스스로 돈다.
 // 치는 시선: 수구 뒤에 선 눈으로 본 3D 그림. 규칙·겨냥 값은 모두 연습(HAND, GAME)의 scene()에서 받고 여기서는 그리기와 누르기만 한다.
 // 3D는 두 가지(v1.95): 「3D 전체」는 같은 방향에서 조금 높이 물러나 당구대 전체를 담고, 「3D 가까이」는 수구 바로 뒤에서 본다.
-// 새 화면(ui2.js)의 자유 해법과 실전 게임에서만 쓴다. 시스템 연습은 설명이 방향을 말로 적으므로 돌리지 않는다.
+// 새 화면(ui2.js)에서만 쓴다. 시스템 연습(v1.98)의 설명에 나오는 방향 말은 FHU.say가 보이는 방향에 맞춰 바꾼다.
 window.VIEW=(()=>{
 const S=()=>st.view||(st.view={eye:false,flip:false,auto:false,h:.9});
-const whole=()=>S().far!==false; // 3D 전체(기본) / 가까이
-const can=()=>!!(window.U2&&U2.live)&&st.mode!=='sys';
+const whole=()=>sys()||S().far!==false; // 3D 전체(기본) / 가까이
+// 시스템 연습(v1.98, 12-25 사용자): 숫자를 읽는 화면이라 치는 방향을 따라 돌지 않고, 당구대를 놓인 방향 그대로 뒤에서 본다(늘 전체). 세로 화면의 3D는 1쿠션을 향해 올려 치는 쪽에서 본다
+const sys=()=>st.mode==='sys',sysOk=()=>{const s=curSys();return!!s&&/^(fh|dh)-/.test(s.id)};
+const V=()=>sys()?S().sys||(S().sys={eye:false,flip:false}):S();
+const can=()=>!!(window.U2&&U2.live)&&(!sys()||sysOk());
 const src=()=>st.mode==='game'?GAME:HAND;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let drag=null,ea=null,raf=0,cam=null,tm=0;
 // ----- 위에서 보기: 반 바퀴 돌리기 -----
-const flip=()=>can()&&!!S().flip;
-function spin(v){if(!!S().flip===v)return;S().flip=v;save();geo.flip=flip();render(lastFrame);
- if(cv.animate&&!calm.matches)cv.animate([{transform:'rotate(180deg)'},{transform:'rotate(90deg) scale(.56)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})}
+const flip=(rot=geo.rot)=>can()&&(sys()?!!V().flip!==(V().eye&&!!rot):!!S().flip);
+function spin(v){if(!!V().flip===v)return;V().flip=v;save();geo.flip=flip();render(lastFrame);
+ if(!cam&&cv.animate&&!calm.matches)cv.animate([{transform:'rotate(180deg)'},{transform:'rotate(90deg) scale(.56)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})}
 // 치는 방향이 화면 아래로 향하면 돌린다. 옆으로 칠 때는 그대로 두어 자꾸 돌지 않게 한다
-function follow(){if(!can()||S().eye||!S().auto)return;clearTimeout(tm);tm=setTimeout(()=>{if(!can()||S().eye||!S().auto||busy||fingers)return;const s=src().scene();if(!s)return;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);if(Math.abs(up)>.12)spin(up<0)},160)}
+function follow(){if(sys()||!can()||S().eye||!S().auto)return;clearTimeout(tm);tm=setTimeout(()=>{if(sys()||!can()||S().eye||!S().auto||busy||fingers)return;const s=src().scene();if(!s)return;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);if(Math.abs(up)>.12)spin(up<0)},160)}
 let fingers=0;addEventListener('pointerdown',e=>{if(e.target===cv)fingers=1},true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(fingers){fingers=0;follow()}},true);
 // ----- 치는 시선: 카메라 -----
 // 표의 x·y(mm)와 천에서의 높이 z → 화면. 눈은 수구 뒤에 있고 f 앞, r 오른쪽, u 위
@@ -61,14 +64,15 @@ function rail([a,b,n],i){const t=[Math.sign(b[0]-a[0]),Math.sign(b[1]-a[1])],P=(
  Q(RAIL-9,ZW+1,RAIL,ZW-4,'rgba(255,222,176,.2)');if(face>0)Q(RAIL,ZW,RAIL,-150,'#3a1c0c');
  const N=i%2?4:8;for(let j=0;j<=N;j++){const x=a[0]+(b[0]-a[0])*j/N+n[0]*DF,y=a[1]+(b[1]-a[1])*j/N+n[1]*DF;disc(x,y,ZW+3,12,'rgba(20,7,1,.6)');disc(x,y,ZW+3,9.5,'#f6ecd4')}}
 const RGB={y:'246,194,27',r:'216,38,29',w:'255,255,255'};
-function paint(s){stage(true);const w=vw,h=vh;ctx.setTransform(geo.dpr,0,0,geo.dpr,0,0);const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0b0e11');bg.addColorStop(1,'#1c2126');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();setCam(s);
+function paint(s,after){stage(true);const w=vw,h=vh;ctx.setTransform(geo.dpr,0,0,geo.dpr,0,0);const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0b0e11');bg.addColorStop(1,'#1c2126');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();if(drag&&drag.m==='b')cam=drag.cam;else setCam(s);
  const cl=ctx.createLinearGradient(0,h*.05,0,h);cl.addColorStop(0,'#1f55bd');cl.addColorStop(.45,'#2f6fdc');cl.addColorStop(1,'#2a63cb');
  poly([[-9,-9,0],[W+9,-9,0],[W+9,H+9,0],[-9,H+9,0]],cl);
  // 거리를 가늠하게 포인트를 잇는 옅은 줄
  for(let i=1;i<8;i++)line([[W*i/8,0,0],[W*i/8,H,0]],'rgba(255,255,255,.07)',1);for(let i=1;i<4;i++)line([[0,H*i/4,0],[W,H*i/4,0]],'rgba(255,255,255,.07)',1);
  for(const[p,q]of[[[0,0],[W,0]],[[W,0],[W,H]],[[W,H],[0,H]],[[0,H],[0,0]]]){const n=p[0]===q[0]?[p[0]?-1:1,0]:[0,p[1]?-1:1];poly([[p[0],p[1],0],[q[0],q[1],0],[q[0]+n[0]*34,q[1]+n[1]*34,0],[p[0]+n[0]*34,p[1]+n[1]*34,0]],'rgba(3,12,54,.22)')}
  const dep=([a,b])=>toCam((a[0]+b[0])/2,(a[1]+b[1])/2,0)[2];SIDES.map((x,i)=>[x,i]).sort((p,q)=>dep(q[0])-dep(p[0])).forEach(p=>rail(...p));
+ if(after){after();ctx.restore();return}
  const z=R,up=p=>p.map(([x,y])=>[x,y,z]),c=s.balls[s.cue];
  if(s.trail)for(const i of['y','r','w'])if(s.trail[i].length>1)line(up(s.trail[i]),`rgba(${RGB[i]},.8)`,i===s.cue?2:1.6);
  if(s.path)line(up(s.path),s.dash?'rgba(95,216,238,.85)':'rgba(255,255,255,.85)',s.dash?1.6:1.4,s.dash?[6,4]:null);
@@ -81,22 +85,49 @@ function paint(s){stage(true);const w=vw,h=vh;ctx.setTransform(geo.dpr,0,0,geo.d
  for(const b of B)if(!b.g&&b.i!==s.cue&&(b.d<=NEAR||b.u<-b.q||b.u>w+b.q||b.v>h+b.q)){const q=toCam(b.x,b.y,z),L=q[0]<0,y=b.d>NEAR?Math.max(24,Math.min(h-24,b.v)):h-30,x=L?6:w-6,m=L?1:-1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+m*15,y-10);ctx.lineTo(x+m*15,y+10);ctx.closePath();ctx.fillStyle=COL[b.i];ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(8,14,40,.75)';ctx.stroke()}
  cam.B=B;ctx.restore()}
 // 연습 화면의 그리기 앞에서 부른다. 치는 시선으로 그렸으면 true. 공이 구르는 동안과 결과를 보는 동안은 전체가 보이게 위에서 본다
-function draw(fp){cam=null;const s=!fp&&can()&&S().eye?src().scene():null;if(!s||s.trail){if(window.U2&&U2.live)stage(false);return false}
- if(ea==null||calm.matches||drag&&drag.m)ea=s.a;else{const d=Math.atan2(Math.sin(s.a-ea),Math.cos(s.a-ea));if(Math.abs(d)<.004)ea=s.a;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
+// ----- 시스템 연습의 3D -----
+// 시스템 파일은 위에서 본 당구대에 그리는 코드 그대로 쓰고, 그리는 붓(g)만 바꾼다: 선과 도형은 점마다 3D로 옮기고, 글자 칸은 그 자리에 바로 선 팻말로 그린다(stand)
+function brush(k,fr){const c=ctx;let ox=0,oy=0,B=false;const stk=[],
+ tab=(x,y)=>{const a=(x+ox-fr)/k,b=(y+oy-fr)/k;return[a,b,a<0||b<0||a>W||b>H?ZW+4:R]},P=(x,y)=>B?[x,y]:scr(toCam(...tab(x,y))),
+ pts=a=>a.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p)),
+ box=(x,y,w,h)=>{pts([P(x,y),P(x+w,y),P(x+w,y+h),P(x,y+h)]);c.closePath()};
+ const o={tab,get standing(){return B},save(){c.save();stk.push([ox,oy,B])},restore(){c.restore();[ox,oy,B]=stk.pop()},
+  translate(x,y){if(B)c.translate(x,y);else{ox+=x;oy+=y}},rotate(a){if(B)c.rotate(a)},
+  stand(){if(B)return;const p=P(0,0),z=Math.max(.8,Math.min(1.12,cam.F/toCam(...tab(0,0))[2]/k));c.translate(...p);c.scale(z,z);B=true},
+  moveTo(x,y){c.moveTo(...P(x,y))},lineTo(x,y){c.lineTo(...P(x,y))},rect(...a){B?c.rect(...a):box(...a)},roundRect(...a){B?c.roundRect(...a):box(...a)},
+  arc(x,y,r,a,b){if(B){c.arc(x,y,r,a,b);return}const q=[];for(let i=0;i<=36;i++)q.push(P(x+r*Math.cos(a+(Math.min(b,a+2*Math.PI)-a)*i/36),y+r*Math.sin(a+(Math.min(b,a+2*Math.PI)-a)*i/36)));pts(q)},
+  fillText(t,x,y){const p=P(x,y);c.fillText(t,...p)}};
+ return new Proxy(o,{get:(t,p)=>{if(p in t)return t[p];const v=c[p];return typeof v==='function'?v.bind(c):v},set:(t,p,v)=>{c[p]=v;return true}})}
+const yaw=()=>geo.rot?(geo.flip?0:Math.PI):geo.flip?Math.PI/2:-Math.PI/2;
+function drawSys(){const s=curSys(),G0=geo,y=yaw();geo.flip=flip();
+ if(ea==null||calm.matches)ea=y;else{const d=Math.atan2(Math.sin(y-ea),Math.cos(y-ea));if(Math.abs(d)<.004)ea=y;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
+ paint(null,()=>{// 글자와 칸의 크기가 화면에 맞도록, 3D로 보이는 크기와 같은 배율의 위에서 본 당구대로 셈한다
+  const k=cam.F/toCam(W/2,H/2,0)[2],fr=RAIL*k,g=brush(k,fr),dB=window.drawBall;geo={...G0,k,fr,w:W*k+2*fr,h:H*k+2*fr};
+  window.drawBall=(a,x,y,r,col,o={})=>{if(a!==g||g.standing)return dB(a,x,y,r,col,o);const[bx,by]=g.tab(x,y),q=toCam(bx,by,R),[u,v]=scr(q),rr=Math.max(5,cam.F*R/q[2]);disc(bx+R*.2,by+R*.15,0,Math.max(R,rr*q[2]/cam.F),'rgba(2,8,34,.4)');dB(ctx,u,v,rr,col,{...o,shadow:false})};
+  try{s.draw(g,{X,Y,text:(t,x,y)=>{g.save();g.translate(x,y);g.stand();g.fillText(t,0,0);g.restore()},k,fr,w:geo.w,h:geo.h,anim:sysAnim&&sysAnim.pos})}finally{window.drawBall=dB;geo=G0}sysBalls=[]});
+ return true}
+function draw(fp){cam=null;if(sys()&&can()&&V().eye)return drawSys();const s=!fp&&!sys()&&can()&&S().eye?src().scene():null;if(!s||s.trail){if(window.U2&&U2.live)stage(false);return false}
+ if(drag&&drag.m==='b');else if(ea==null||calm.matches||drag&&drag.m)ea=s.a;else{const d=Math.atan2(Math.sin(s.a-ea),Math.cos(s.a-ea));if(Math.abs(d)<.004)ea=s.a;else{ea+=d*.22;if(!raf)raf=requestAnimationFrame(()=>{raf=0;render(lastFrame)})}}
  paint(s);return true}
 // ----- 치는 시선: 누르기 -----
+// 화면의 점을 공 중심 높이의 평면에 되비춘다(지평선 위면 null)
+function ground(x,y,z=R){const q=cam,a=(x-q.ox)/q.F,b=(q.oy-y)/q.F,vz=b*q.cp-q.sp;if(vz>-.02)return null;const t=(z-q.z)/vz,g=q.cp+b*q.sp;return{x:q.x+t*(q.d[0]*g+q.r[0]*a),y:q.y+t*(q.d[1]*g+q.r[1]*a)}}
+function ballAt(x,y,m){let hit=null,bd=1e9;for(const b of cam.B)if(!b.g&&b.d>NEAR){const d=Math.hypot(x-b.u,y-b.v);if(d<Math.max(m,b.q+8)&&d<bd){bd=d;hit=b}}return hit}
+const loc=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+// 자유 해법에서는 공을 잡고 끌어 옮긴다(v1.98, 12-25 사용자). 옮기는 동안은 보는 자리를 멈춰 두어 공이 손끝을 따라오고, 놓으면 새 겨냥 방향으로 돌아간다
 // 옆으로 끌면 천천히 겨냥을 돌리고, 위아래로 끌면 눈높이가 바뀐다. 공이나 천을 누르면 그쪽을 겨냥한다
-function down(e){if(!cam||!cam.B)return false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:src().scene().a,h:S().h,t:S().t||0,m:''};cv.setPointerCapture(e.pointerId);return true}
-cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;if(!drag.m){if(Math.hypot(x,y)<7)return;drag.m=Math.abs(x)>=Math.abs(y)?'a':'h';drag.x=e.clientX;drag.y=e.clientY;return}
- if(drag.m==='a')src().aimTo(drag.a-x/vw*.45);else{if(whole())S().t=Math.max(-1,Math.min(1,drag.t+y/vh*1.8));else S().h=Math.max(0,Math.min(1,drag.h+y/vh*1.4));render()}});
-const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;if(e.type==='pointercancel'||g.m||!cam||!cam.B){save();return}
- const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,bd=1e9;for(const b of cam.B)if(!b.g&&b.d>NEAR){const d=Math.hypot(x-b.u,y-b.v);if(d<Math.max(24,b.q+8)&&d<bd){bd=d;hit=b}}
- if(hit){src().pickBall(hit.i);save();return}
- // 누른 곳을 공 중심 높이의 평면에 되비춘다
- const q=cam,a=(x-q.ox)/q.F,b=(q.oy-y)/q.F,vz=b*q.cp-q.sp;if(vz>-.02)return;const t=(R-q.z)/vz,g2=q.cp+b*q.sp,px=q.x+t*(q.d[0]*g2+q.r[0]*a),py=q.y+t*(q.d[1]*g2+q.r[1]*a),s=src().scene();if(!s)return;const c=s.balls[s.cue];if(Math.hypot(px-c.x,py-c.y)>R*2)src().aimTo(Math.atan2(py-c.y,px-c.x));save()};
+// 시스템 연습에서는 누른 자리를 당구대 좌표로 바꿔 그대로 넘긴다. 잡을 것이 없는 곳을 위아래로 끌면 눈높이
+function spot(e){const p=loc(e),q=ground(...p);if(!q)return null;return q.x>=0&&q.x<=W&&q.y>=0&&q.y<=H?q:ground(...p,ZW)}
+function down(e){if(sys()){if(!cam)return false;const s=curSys(),p=spot(e);drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:S().t||0,m:p&&s.tap&&s.tap(p)?'s':'h'};cv.setPointerCapture(e.pointerId);return true}
+ if(!cam||!cam.B)return false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:src().scene().a,h:S().h,t:S().t||0,m:''};if(st.mode==='free'){const p=loc(e),b=ballAt(...p,22),g=b&&ground(...p);if(g){drag.b=b.i;drag.dx=b.x-g.x;drag.dy=b.y-g.y}}cv.setPointerCapture(e.pointerId);return true}
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;if(drag.m==='s'){const p=spot(e);if(p)curSys().drag.set(clampB(p));render();return}if(!drag.m){if(Math.hypot(x,y)<7)return;if(drag.b){drag.m='b';drag.cam=cam;stopAnim();HAND.clear();sel=-1}else drag.m=Math.abs(x)>=Math.abs(y)?'a':'h';drag.x=e.clientX;drag.y=e.clientY;if(drag.m!=='b')return}
+ if(drag.m==='b'){cam=drag.cam;const g=ground(...loc(e));if(g)moveBall(drag.b,{x:g.x+drag.dx,y:g.y+drag.dy})}else if(drag.m==='a')src().aimTo(drag.a-x/vw*.45);else{if(whole())S().t=Math.max(-1,Math.min(1,drag.t+y/vh*1.8));else S().h=Math.max(0,Math.min(1,drag.h+y/vh*1.4));render()}});
+const end=e=>{if(!drag||e.pointerId!==drag.id)return;const g=drag;drag=null;if(g.m==='b'){clearSol();save();return}if(g.m==='s'){curSys().drag.done();save();return}if(sys()){save();return}if(e.type==='pointercancel'||g.m||!cam||!cam.B){save();return}
+ const[x,y]=loc(e),hit=ballAt(x,y,24);if(hit){src().pickBall(hit.i);save();return}
+ const p=ground(x,y),s=p&&src().scene();if(!s)return;const c=s.balls[s.cue];if(Math.hypot(p.x-c.x,p.y-c.y)>R*2)src().aimTo(Math.atan2(p.y-c.y,p.x-c.x));save()};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 // ----- 고르기 -----
 const OPT=[['top','위에서'],['all','3D 전체'],['eye','3D 가까이'],['turn','반 바퀴 돌리기'],['auto','자동 돌리기']];
-const opts=()=>OPT.map(([k,n])=>[k,n,k==='top'?!S().eye:k==='all'?S().eye&&whole():k==='eye'?S().eye&&!whole():k==='auto'?S().auto&&!S().eye:null]);
-function set(k){const v=S();if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;if(k==='turn'){v.auto=false}else if(k==='auto')v.auto=!v.auto}save();render();if(k==='turn')spin(!v.flip);else follow()}
-return{flip,draw,down,follow,opts,set,can,get eye(){return can()&&S().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();
+const opts=()=>sys()?[['top','위에서',!V().eye],['all','3D',V().eye],['turn','반 바퀴 돌리기',null]]:OPT.map(([k,n])=>[k,n,k==='top'?!S().eye:k==='all'?S().eye&&whole():k==='eye'?S().eye&&!whole():k==='auto'?S().auto&&!S().eye:null]);
+function set(k){if(sys()){const v=V();if(k==='turn'){spin(!v.flip);return}v.eye=k!=='top';ea=null;geo.flip=flip();save();render();return}const v=S();if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;if(k==='turn'){v.auto=false}else if(k==='auto')v.auto=!v.auto}save();render();if(k==='turn')spin(!v.flip);else follow()}
+return{flip,draw,down,follow,opts,set,get can(){return can()},get eye(){return can()&&V().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();

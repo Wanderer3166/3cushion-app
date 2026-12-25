@@ -18,7 +18,7 @@ if(typeof module!=='undefined')module.exports=DHR;
 if(typeof registerSystem==='function')(()=>{
 const N=10,PASS=8,POW=7000; // POW: 여섯 쿠션까지 도는 세기(엔진 눈금)
 const{el,PRI,aimPt,startPt,read,ballOn,firstNum,startNum,aimFrom,grab,inv,TIP}=FHU;
-const say=t=>geo.rot&&t==='오른쪽 단쿠션'?'아래 단쿠션':FHU.say(t);
+const say=FHU.say;
 const pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),near=(a,v)=>a.reduce((x,y)=>Math.abs(y-v)<Math.abs(x-v)?y:x);
 const kan=p=>{const n=Math.round(Math.abs(p)*10)/10,i=Math.floor(n);return n-i===.5?(i?i+'칸 반':'반 칸'):n+'칸'};
@@ -47,7 +47,7 @@ const TABS=[['dh-spin','회전','파이브 앤 하프'],['dh-plain','무회전',
 const nav=now=>{const e=el('dhNav');if(e)e.innerHTML=TABS.map(([id,a,b])=>`<button ${id===now?'aria-current="page"':''} data-tab="${id}" style="min-height:40px;padding:0 4px;border-radius:8px;border:${id===now?'3px solid var(--acc)':'1px solid var(--line,rgba(128,128,128,.4))'};background:${id===now?'var(--card,transparent)':'transparent'};color:${id===now?'var(--ink)':'var(--mute)'};font-size:14px;font-weight:${id===now?800:600};cursor:pointer">${a} · ${b}${(st.sd[id]||{}).passed?' ✓':''}</button>`).join('')};
 // ----- 그리기 -----
 function kit(g,h){const u=FHU.paint(g,h),{X,Y,k,fr}=h,{fs}=u,obs=[];
- const tag=(x,y,t,bg,fg,big)=>{const f=big?fs*1.15:fs;g.save();g.font=`800 ${f}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */g.translate(x,y);if(geo.rot)g.rotate(-Math.PI/2);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore();obs.push({x:(x-X(0))/k,y:(y-Y(0))/k})};
+ const tag=(x,y,t,bg,fg,big)=>{const f=big?fs*1.15:fs;g.save();g.font=`800 ${f}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */g.translate(x,y);FHU.turn(g);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore();obs.push({x:(x-X(0))/k,y:(y-Y(0))/k})};
  const o=fr*.5,DARK='rgba(12,16,24,.86)';
  // 틀 위의 숫자. e: b 아래, r 오른쪽 / p는 오른쪽 아래 코너에서의 칸 수
  const rim=(e,p,t,col,on)=>tag(e==='b'?X(W-p*D):X(W)+o,e==='b'?Y(H)+o:Y(H-p*D),t,on?col:DARK,on?'#15171a':col,on);
@@ -84,7 +84,7 @@ function screen(c){registerSystem({
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
- guide(){this.rot=!!geo.rot;this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||2.5)}},
+ guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||2.5)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},
@@ -98,7 +98,7 @@ function screen(c){registerSystem({
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
   nav(c.id);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
- draw(g,h){const d=this.d;if(!d)return;if(this.rot!==!!geo.rot){this.rot=!!geo.rot;setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
+ draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
   const z=this.q;this.avoid=[];if(z&&z.end)return;const q=kit(g,h),it=z&&z.list[z.i],m=z?c.drawQuiz(q,it,z.f,z.res,this):c.drawLearn(q,d,this);
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
