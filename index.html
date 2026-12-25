@@ -383,14 +383,22 @@ function done2(out){
  if(out.length)pick(0,false);else show();
  setSolveLabel();
 }
+/* v1.94 샷 이름(사용자 의견: 해법의 돌리기 용어가 뒤섞임 → 자료로 기준 통일)
+ 근거: PBA 공식 용어(옆돌리기 side angle·앞돌리기 inside angle·뒤돌리기 outside angle·비껴치기 bias angle·더블 레일/되돌리기·대회전),
+ 당구박사 「3구 당구기술의 분류」: 옆·앞돌리기 = 회전 준 쪽(수구가 꺾이는 쪽)으로 도는 샷, 뒤돌리기·비껴치기 = 반대쪽,
+ 3C-Master 용어사전: 뒤돌리기 = 제1적구 뒷부분을 돌아 진행, 비껴치기 = 제1적구 앞으로 비껴 진행, 더블 쿠션 = 장장단·단단장, 횡단 = 같은 쿠션 연속.
+ 판정: ① 수구가 꺾인 쪽(맞힌 면)과 테이블을 도는 방향이 같으면 옆돌리기(첫 쿠션 장)·앞돌리기(첫 쿠션 단)
+       ② 반대면 뒤돌리기(첫 쿠션 장, 적구 뒤를 돌아 나감)·비껴치기(첫 쿠션 단, 적구와 쿠션을 비껴 나감). 맞힌 면 좌표로 가르면 비슷한 샷이 둘로 갈려서 첫 쿠션으로 가름
+       ③ 마주 보는 쿠션을 연달아 맞으면 더블 레일(되돌리기), 셋 다 그러면 횡단. 첫 세 쿠션 기준(사용자 기준, 대회전도 따로 부르지 않음) */
+const SHOT_DEF={'옆돌리기':'제1적구를 맞힌 쪽으로 빠져 장쿠션부터 도는 길','앞돌리기':'제1적구를 맞힌 쪽으로 빠져 단쿠션부터 크게 도는 길','뒤돌리기':'제1적구 뒤를 돌아 장쿠션부터, 맞힌 쪽과 반대로 도는 길','비껴치기':'제1적구를 비껴 단쿠션부터, 맞힌 쪽과 반대로 도는 길','더블 레일':'마주 보는 쿠션을 연달아 맞는 길(되돌리기, 장장단·단단장)','횡단':'같은 종류의 쿠션을 세 번 연달아 맞는 길'};
 function shotName(f,obs){
  const nb=f.info.cushBefore;if(nb>0)return`빈쿠션 ${nb}뱅크`;
- const rs=f.rails; // 쿠션 수가 많아도 첫 세 쿠션과 맞히는 면으로 이름을 정한다(사용자 기준)
- // 사용자 기준: 단쿠션 먼저 = 앞돌리기, 장-단-장 중 적구의 쿠션 쪽 면을 맞히는 것 = 뒤돌리기, 나머지 장-단-장 = 옆돌리기
- const r1=rs[0];if(r1===1||r1===3)return'앞돌리기';
- if(rs[1]!==undefined&&(rs[1]===0||rs[1]===2)&&rs[1]!==r1)return'장-장 횡단';
- const o=obs[f.first],gy=f.info.ghost[1],behind=r1===0?gy<o.y:gy>o.y; // 수구가 적구의 첫 쿠션 쪽 면을 맞히고 그 장쿠션으로 가면 뒤돌리기
- return behind?'뒤돌리기':'옆돌리기';
+ const rs=f.rails,r1=rs[0],r2=rs[1],lng=r=>r===0||r===2,d2=r2===undefined?-1:(r2-r1+4)%4;
+ if(d2===2)return(rs[2]!==undefined&&(rs[2]-r2+4)%4===2)?'횡단':'더블 레일';
+ /* 쿠션 번호: 0 위, 1 오른쪽, 2 아래, 3 왼쪽(화면). d2 1 = 시계 방향으로 돎. cut>0 = 적구 왼쪽을 맞힘 = 수구가 왼쪽(시계 반대)으로 꺾임 */
+ const cw=d2===1,ccwDefl=f.info.cut>0,same=d2<0?true:(cw!==ccwDefl);
+ if(same)return lng(r1)?'옆돌리기':'앞돌리기';
+ return lng(r1)?'뒤돌리기':'비껴치기';
 }
 function points(k,c,obs,A){
  const o2=NM[obs[1-k.f.first].id],out=[],cut0=Math.abs(k.f.info.cut);
@@ -513,7 +521,7 @@ function show(){
  if(!k){$('ttl').textContent='3쿠션 해법 연습';$('sub').textContent='공을 끌어서 배치하고 ‘해법 찾기’를 누르세요.';$('rows').innerHTML='<div><span>안내</span>당구대의 공을 손가락으로 끌어 옮길 수 있습니다.</div>';$('pts').innerHTML='<li>해법을 고르면 표시됩니다.</li>';render();return}
  const obs=obsNow(),o1=NM[obs[k.f.first].id],o2=NM[obs[1-k.f.first].id],c=st.balls[st.cue];
  const ew=k.w*0.1,el=ew>=1.2?'쉬움':ew>=0.5?'보통':'어려움';
- $('ttl').innerHTML=`<b>${sel+1}</b> ${k.name} <small style="font-size:14px;color:var(--mute);font-weight:400">(추정)</small>`;
+ $('ttl').innerHTML=`<b>${sel+1}</b> ${k.name} <small style="font-size:14px;color:var(--mute);font-weight:400">(추정)</small>`+(SHOT_DEF[k.name]?`<br><small style="font-size:12px;color:var(--mute);font-weight:400">${SHOT_DEF[k.name]}</small>`:'');
  $('sub').textContent=`${o1} 먼저 → ${o2}`+(k.full.kiss?' · 키스 주의':'');
  $('rows').innerHTML=[
   ['조준선',diamond(c.x,c.y,Math.cos(k.ang),Math.sin(k.ang))+' 방향'],
