@@ -77,6 +77,7 @@ registerSystem({
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${done?PRI:'disabled'}>다음</button></div>`}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>3단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
+ dir(){const z=this.q,d=this.d;if(!d||!this.L||z&&z.end)return null;let b,f;if(!z){f=d.s-d.c;b=(this.L[d.s]||{}).b||place(d.s,f)}else{const q=z.list[z.i],r=z.res;if(q.kind!=='land'&&q.kind!=='clock'&&!r)return null;b=q.ok.b;f=q.f}const m=b&&read(b,f);return m&&[m.q,m.a]},
  draw(g,h){if(!this.d||!this.L)return;const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h);this.avoid=[];
   const dot=(p,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(p.x),Y(H),6,0,7);g.fill();g.stroke()};
   const path=(p,c,w,dash)=>{line(p.path.map(([x,y])=>({x,y})),c,w,dash);dot(p,c);for(let i=0;i<p.path.length;i+=6)this.avoid.push({x:X(p.path[i][0]),y:Y(p.path[i][1])})};

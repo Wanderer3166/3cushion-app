@@ -82,6 +82,7 @@ registerSystem({
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?PRI:'disabled'}>다음</button></div>`}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>4단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
+ dir(){const z=this.q,C=this.C;if(!C||z&&z.end)return null;let b,f;if(!z){const no=this.last==='no';b=(no?C.no:C.ok).b;f=no?raw(this.d.s,this.d.L):aim(this.d.s,this.d.L)}else{if(!z.res)return null;const q=z.list[z.i];f=aim(q.s,q.L);b=from(q.s,f).b}const m=b&&read(b,f);return m&&[m.q,m.a]},
  draw(g,h){if(!this.d||!this.C)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;this.avoid=z&&z.end?[]:LS.map(n=>({x:X(0)+20,y:Y(FHR.line4[n]*D)}));if(z&&z.end)return;
   const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{grip,pill,nose,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),r=z&&z.res;
