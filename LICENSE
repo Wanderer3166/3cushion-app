@@ -1,0 +1,36 @@
+3쿠션 해법 연습
+Copyright © 2026 이철성 (Lee Cheol Seong). All rights reserved.
+
+이 앱과 이 저장소의 저작권은 이철성에게 있습니다.
+저장소가 공개되어 있어도 사용을 자유롭게 허락하는 오픈소스는 아닙니다.
+
+1. 허락 없이 할 수 있는 일
+   - 앱을 열거나 설치해 이용하고, 앱 주소를 다른 사람에게 알리는 일
+   - GitHub에서 소스를 보는 일, GitHub 서비스 약관이 허용하는 범위의 포크
+   - 그 밖에 저작권법이 허용하는 이용
+
+2. 미리 서면(이메일 포함) 허락을 받아야 하는 일
+   - 앱이나 소스의 전부 또는 일부를 복제해 배포하거나 다른 곳에 올리는 일
+   - 고치거나 변형한 앱을 만들어 배포하는 일
+   - 판매하거나 그 밖의 상업적 목적으로 쓰는 일
+
+3. 이 문구가 적용되지 않는 부분
+   - engine.js(이전 버전 폴더의 것 포함) 가운데 pooltool에서 옮긴 코드:
+     Apache License 2.0을 따릅니다. licenses/Apache-2.0.txt를 보세요.
+   - 글꼴, 참고한 논문과 강의: 권리는 각 저작자에게 있습니다.
+     licenses.html과 앱의 「앱 소개」를 보세요.
+
+문의와 이용 허락 요청: cslee3@knou.ac.kr
+
+----------------------------------------------------------------------
+
+English summary
+
+This repository is public, but it is not open source. You may use the app,
+share its address, view the source, and fork it on GitHub as GitHub's Terms
+of Service allow. Copying, redistributing, modifying for distribution, or
+commercial use of the app or its source requires prior written permission.
+
+This notice does not cover third-party material. Portions of engine.js derived
+from pooltool remain under the Apache License 2.0 (licenses/Apache-2.0.txt).
+Fonts, papers and lectures belong to their respective owners.
