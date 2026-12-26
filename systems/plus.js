@@ -1,95 +1,90 @@
-// ===== 시스템: 플러스 (단-장-장, 수구수 + 1쿠션수 = 3쿠션수) =====
-// 좌표 약속: 수구수·3쿠션수 = 위 장쿠션(y=0), 왼쪽 코너에서 포인트마다 10.
-// 1쿠션 = 왼쪽 단쿠션, 아래 코너에서 위로: 반 포인트 20, 1포인트 30, 1.5포인트 40, 2포인트 50.
-// 2쿠션 = 아래 장쿠션. 화면의 경로는 시스템이 예측하는 이상적인 경로(물리 계산 아님).
-// 근거: INPROD「3쿠션 당구 플러스 시스템」, japong.com 플러스 시스템.
-(()=>{ // 함수 이름이 index.html 전역(solve 등)을 덮어쓰지 않도록 감쌈
-const ID='plus';
-/* v1.55: 수구수·1쿠션수는 프레임 포인트 줄(쿠션 날에서 DF 바깥)에서 읽음 */
-const cuePos=c=>({x:c/10*D,y:-DF});
-const firstPos=f=>({x:-DF,y:H-(0.5+(f-20)/20)*D});
-const firstNum=y=>20+((H-y)/D-0.5)*20;
-const topNum=x=>x/D*10;
-function backHit(f,p){const a=firstPos(f),dx=p.x-a.x,dy=p.y-a.y;if(dy>=-1e-6||dx<=0)return null;const u=(-DF-a.y)/dy,x=a.x+dx*u;return x>=0&&x<=W?{x,y:-DF}:null}
-function solveF(p,T){let prev=null;
- for(let f=15;f<=60;f+=0.25){const q=backHit(f,p);if(!q){prev=null;continue}const g=topNum(q.x)+f-T;
-  if(prev&&prev.g*g<=0){const F=prev.f+(f-prev.f)*prev.g/(prev.g-g),q2=backHit(F,p);return{F,C:topNum(q2.x),q:q2}}prev={f,g}}
- return null}
-// 시스템 예측 경로: 수구 → 1쿠션 → 2쿠션(아래) → 3쿠션 도착(위)
-function track(p,f){const q=backHit(f,p);if(!q)return null;const C=topNum(q.x),T=C+f,a=firstPos(f),xt=T/10*D;
- /* 공 중심 경로: 겨냥선이 쿠션 날(x=R)에 닿는 곳 → 아래 장쿠션(거울) → 3쿠션 날 */const t1=(R-p.x)/(a.x-p.x),P1=[R,p.y+(a.y-p.y)*t1],P3=[Math.max(R,Math.min(W-R,xt)),R],my=2*(H-R)-R,u=(H-R-P1[1])/(my-P1[1]),P2=[P1[0]+(P3[0]-P1[0])*u,H-R];
- return{C,T,path:[[p.x,p.y],P1,P2,P3]}}
-const f1=n=>(Math.round(n*10)/10).toString();
-const S=()=>SYSTEMS.find(x=>x.id===ID);
-registerSystem({
- id:ID,group:'돌리기 계열',name:'플러스 시스템',
- mount(strip,body,api){
-  this.api=api;const d=api.data(ID);this.d=d;d.show=d.show||{c:true,f:true};d.stats=d.stats||{n:0,ok:0,last:[]};
-  if(!d.cb)this.newProblem();
-  strip.innerHTML=`
-   <div class="box"><h4>목표 3쿠션</h4><div class="big c-cyan" id="plT">–</div></div>
-   <div class="box"><h4>내 1쿠션 겨냥</h4><div class="big c-gold" id="plF">–</div>
-    <div class="g2"><button class="sbtn" data-df="-5">−5</button><button class="sbtn" data-df="5">+5</button><button class="sbtn" data-df="-1">−1</button><button class="sbtn" data-df="1">+1</button></div></div>
-   <button class="sbtn pri" id="plShoot">치기</button>
-   <div class="box res" id="plRes" aria-live="polite">겨냥값을 정하고 ‘치기’</div>
-   <button class="sbtn" id="plAns">정답 보기</button>
-   <button class="sbtn" id="plNew">새 문제</button>`;
-  body.innerHTML=`
-   <div class="box"><h3><i>①</i>원리</h3>
-    <div class="f">수구수 + 1쿠션수 = 3쿠션수</div>
-    <ul><li>경로: 1쿠션 단쿠션 → 2쿠션 장쿠션 → 3쿠션 장쿠션(수구수와 같은 쿠션)</li>
-    <li>당점: 상단 2팁이 기본입니다. 좌우 회전량은 참고 자료에 따로 나와 있지 않습니다.</li>
-    <li>수구수는 겨냥선을 뒤로 연장해 닿는 장쿠션의 숫자입니다. 적구를 먼저 맞히는 경우에는 적구를 맞힌 뒤 수구가 나가는 방향을 뒤로 연장해 읽습니다.</li></ul></div>
-   <div class="box"><h3><i>②</i>숫자 표시</h3>
-    <div class="lg"><button id="plLc" class="c-red">수구수·3쿠션수</button><button id="plLf" class="c-gold">1쿠션수</button></div>
-    <p style="font-size:13px;color:var(--mute);margin-top:6px">수구수와 3쿠션수는 같은 장쿠션을 쓰며 코너 0에서 포인트마다 10씩 늘어납니다. 1쿠션수는 단쿠션 코너에서 반 포인트가 20, 1포인트가 30, 그 뒤 반 포인트마다 10씩 늘어납니다. 1쿠션 20보다 코너 쪽은 0으로 계산하지 않습니다.</p></div>
-   <div class="box"><h3><i>③</i>계산</h3><div id="plCalc"></div></div>
-   <div class="box"><h3><i>④</i>연습 기록</h3><div class="stat" id="plStat"></div>
-    <p style="font-size:13px;color:var(--mute);margin-top:6px">정답 기준: 1쿠션수가 시스템 값과 ±2 이내. 수구를 끌어 옮기면 같은 목표로 다시 계산합니다.</p></div>
-   <div class="box"><h3><i>⑤</i>보정 메모</h3><ul>
-    <li><b>수구수 10~30</b>: 계산보다 길어집니다. 수구가 0~30에서 출발하면 공식을 그대로 쓰지 않습니다.</li>
-    <li><b>수구수 50~80</b>: 계산보다 짧아집니다.</li>
-    <li><b>1쿠션이 코너 쪽(10 방향)</b>: 회전이 배로 걸려 짧아지므로 회전을 빼거나 보정합니다.</li>
-    <li><b>화면의 경로</b>는 시스템이 예측하는 이상적인 선입니다. 실제 공은 위 보정만큼 달라집니다.</li></ul>
-    <p style="font-size:13px;color:var(--mute);margin-top:6px">참고: <a href="https://inprod.co.kr/3%EC%BF%A0%EC%85%98-%EB%8B%B9%EA%B5%AC-%ED%94%8C%EB%9F%AC%EC%8A%A4-%EC%8B%9C%EC%8A%A4%ED%85%9C/">INPROD 플러스 시스템</a>, <a href="https://japong.com/billiards/3cushion/system_plus/plus_system.html">japong 플러스 시스템</a></p></div>`;
-  const $=i=>document.getElementById(i);
-  strip.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{d.F=Math.max(20,Math.min(60,(d.F??30)+ +b.dataset.df));d.shot=null;this.show()});
-  $('plShoot').onclick=()=>this.shoot();
-  $('plAns').onclick=()=>{d.reveal=true;this.show();if(d.ans){const t=track(d.cb,d.ans.F);if(t)api.animPath(t.path,()=>this.show())}};
-  $('plNew').onclick=()=>{api.stopAnim();this.newProblem();this.show()};
-  [['plLc','c'],['plLf','f']].forEach(([id,k])=>$(id).onclick=()=>{d.show[k]=!d.show[k];this.show()});
-  this.show();
- },
- newProblem(){const d=this.d;
-  for(let t=0;t<300;t++){const C=30+5*Math.floor(Math.random()*7),F=20+5*Math.floor(Math.random()*7),T=C+F;if(T>80)continue;
-   const o=cuePos(C),a=firstPos(F),u=0.2+Math.random()*0.4,p={x:o.x+(a.x-o.x)*u,y:o.y+(a.y-o.y)*u};
-   if(p.x<R+8||p.y<R+8||p.y>H-R-8)continue;d.cb=p;d.T=T;break}
-  d.shot=null;d.reveal=false;d.scored=false;this.solve();d.F=d.ans&&Math.abs(d.ans.F-30)<8?50:30;this.api.save()},
- solve(){this.d.ans=solveF(this.d.cb,this.d.T)},
- shoot(){const d=this.d,api=this.api;if(api.animating)return;const t=track(d.cb,d.F);d.shot=t;
-  if(t&&!d.scored&&d.ans){d.scored=true;const ok=Math.abs(d.F-d.ans.F)<=2;d.stats.n++;if(ok)d.stats.ok++;d.stats.last=[...d.stats.last.slice(-9),ok?1:0]}
-  if(t)api.animPath(t.path,()=>this.show());this.show();api.save()},
- show(){const d=this.d,api=this.api,$=i=>document.getElementById(i);
-  api.setHead('플러스 시스템','돌리기 계열 · 수구수 + 1쿠션수 = 3쿠션수');api.setTip(0,2);
-  $('plT').textContent=d.T;$('plF').textContent=d.F;
-  [['plLc','c'],['plLf','f']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',d.show[k]));
-  const s=d.shot,a=d.ans;
-  $('plRes').innerHTML=!s?'겨냥값을 정하고 ‘치기’':`<b class="c-cyan">예측 3쿠션 ${f1(s.T)}</b>수구수 ${f1(s.C)} + ${d.F}`+(a?`<br>${Math.abs(d.F-a.F)<=2?'<span class="c-gold">계산 정답</span>':'계산 다시 확인'}`:'');
-  const st=d.stats,rate=st.n?Math.round(st.ok/st.n*100):0;
-  $('plStat').innerHTML=`<div><b>${st.n}</b><span>푼 문제</span></div><div><b>${st.ok}</b><span>계산 정답</span></div><div><b>${rate}%</b><span>정답률</span></div><div><b>${st.last.length?st.last.map(v=>v?'●':'○').join(''):'–'}</b><span>최근</span></div>`;
-  $('plCalc').innerHTML=!a?'<p>이 위치에서는 시스템 경로가 나오지 않습니다. 수구를 옮기거나 새 문제를 누르세요.</p>':!d.reveal?`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>수구를 지나는 겨냥선을 뒤로 연장해 위 장쿠션에서 수구수를 읽습니다.</li><li>${d.T} − 수구수 = 1쿠션수. 겨냥선이 그 숫자를 지나도록 맞추세요.</li></ol><p style="font-size:13px;color:var(--mute)">‘정답 보기’를 누르면 단계별 값이 나옵니다.</p>`:`<ol><li>목표 3쿠션수: <b class="c-cyan">${d.T}</b></li><li>겨냥선 연장 → 수구수 <b class="c-red">${f1(a.C)}</b></li><li>${d.T} − ${f1(a.C)} = 1쿠션수 <b class="c-gold">${f1(a.F)}</b></li></ol>`;
-  api.render()},
- drag:{get(){return S().d.cb},set(p){const s=S();s.d.cb=p;s.d.shot=null},done(){const s=S();s.d.scored=false;s.d.reveal=false;s.solve();s.show()}},
- draw(g,h){const d=this.d;if(!d)return;const{X,Y,text,fr,k}=h;
-  const fs=Math.max(10,fr*.46);g.font=`700 ${fs}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';
-  if(d.show.c){g.fillStyle='#ff8a7a';for(let i=0;i<=8;i++)text(i*10,X(i*D),fr*.58)}
-  if(d.show.f){g.fillStyle='#ffd84d';[[0.5,20],[1,30],[1.5,40],[2,50],[2.5,60]].forEach(([dd,v])=>text(v,fr*.5,Y(H-dd*D)))}
-  if(d.T!=null){const x=X(d.T/10*D);g.fillStyle='rgba(95,216,238,.35)';g.strokeStyle='#7fe6f7';g.lineWidth=2;g.beginPath();g.arc(x,Y(0)+R*k,R*k*1.6,0,7);g.fill();g.stroke()}
-  const a=d.ans;
-  if(d.reveal&&a){const f=firstPos(a.F);g.strokeStyle='rgba(255,216,77,.9)';g.lineWidth=1.5;g.setLineDash([6,4]);g.beginPath();g.moveTo(X(a.q.x),Y(a.q.y));g.lineTo(X(f.x),Y(f.y));g.stroke();g.setLineDash([])}
-  if(!h.anim){const f=firstPos(d.F);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(X(d.cb.x),Y(d.cb.y));g.lineTo(X(f.x),Y(f.y));g.stroke()}
-  const s=h.anim?null:(d.reveal&&a?track(d.cb,a.F):d.shot);
-  if(s){g.strokeStyle=d.reveal?'rgba(255,216,77,.85)':'rgba(255,255,255,.85)';g.lineWidth=1.4;g.beginPath();s.path.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke()}
-  const b=h.anim||d.cb;g.strokeStyle='rgba(255,106,92,.9)';g.lineWidth=2;g.beginPath();g.arc(X(b.x),Y(b.y),R*k+4,0,7);g.stroke();drawBall(g,X(b.x),Y(b.y),R*k,COL.w)}
-});
+// ===== 플러스 · 플러스 2 (단쿠션 → 장쿠션 → 장쿠션) =====
+// 2026-12-26 새로 만듦. 화면 틀은 dh.js의 LINEKIT을 함께 쓴다.
+// 자리: 출발과 도착은 아래 장쿠션, 왼쪽 아래 코너가 0이고 한 칸에 10. 1쿠션은 왼쪽 단쿠션, 왼쪽 위 코너에서 내려온 칸 수 p.
+// 숫자는 모두 틀의 포인트에서 읽는다. 3쿠션도 공이 그 포인트를 향해 들어오는 것으로 본다.
+// 근거(레슨 영상의 말과 화면을 직접 확인, 2026-12-26)
+//  이름의 구분(출발 20 이상 = 플러스, 20 안쪽 = 20을 더하는 플러스 2): 뽠주TV 185화 xQfUe3_3iK4
+//  플러스 1쿠션 20·30·50 자리: 뽠주TV 176화 C0TPTStL64M, 양빵당구 Ke5GAlUJuRk
+//  코너를 쳤을 때(출발 30 이상은 60과의 한가운데): 쫑프로 8FYMo5XUTvw, 양빵당구 코너값 표와 같음. 출발 20은 양빵당구 37.5
+//  출발 5·10·15의 한 칸 값 5·7.5·10: 양빵당구 표, 뽠주TV 185화의 15 출발과 같음
+const PSR=(()=>({
+ rate:s=>2.5+s/2,                                            // 플러스 2: 1쿠션이 한 칸 내려올 때 늘어나는 값
+ two:s=>s<20,                                                // 플러스 2로 계산하는 출발
+ first(s,p){return PSR.two(s)?PSR.rate(s)*p:p>=.5?10+20*p:PSR.corner(s)-s+(20-(PSR.corner(s)-s))*p/.5}, // 1쿠션수. 플러스에서 코너 쪽은 출발마다 달라 코너값과 20 사이를 잇는다
+ corner:s=>PSR.two(s)?s+20:s<30?37.5+(s-20)*.75:(s+60)/2,    // 코너를 쳤을 때의 도착
+ land:(s,p)=>s+PSR.first(s,p)+(PSR.two(s)?20:0)              // 도착수
+}))();
+if(typeof module!=='undefined')module.exports=PSR;
+if(typeof registerSystem==='function')(()=>{
+const{screen,kit,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,CLK=1.5,POW=SPEEDS[1];
+const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',DARK='rgba(12,16,24,.86)',INK='#15171a';
+const n1=v=>String(Math.round(v*10)/10),kan=p=>p===0?'코너':p===.5?'반 칸':p%1?Math.floor(p)+'칸 반':p+'칸';
+const S0=s=>({x:s/10*D,y:H+DF}),A0=p=>({x:-DF,y:p*D});
+const onS=(s,p,u)=>{const q=S0(s),a=A0(p);return{x:q.x+(a.x-q.x)*u,y:q.y+(a.y-q.y)*u}};
+const startOf=(b,p)=>{const a=A0(p),dy=b.y-a.y;return dy<=1?null:(a.x+(b.x-a.x)*(H+DF-a.y)/dy)/D*10}; // 1쿠션 p와 수구를 잇는 선의 출발수
+const ballAt=(s,p)=>place(u=>onS(s,p,u),.06);
+// 도착 T: 2쿠션에서 틀의 T 포인트를 향해 들어와 날에 닿고, 튀어나와 T 포인트 앞에 있는 빨간 공(redAt)을 맞힌다
+const redAt=T=>({x:clamp(T/10*D,R,W-R),y:H-R-(DF+R)});
+const endOf=(q,T)=>{const x=T/10*D,t=(H-R-q[1])/(H+DF-q[1]),n=[clamp(q[0]+(x-q[0])*t,R,W-R),H-R],r=redAt(T),dx=r.x-n[0],dy=r.y-n[1],k=1-2*R/Math.hypot(dx,dy);return[n,[n[0]+dx*k,n[1]+dy*k]]};
+// 2쿠션까지는 엔진, 도착은 자료의 숫자. 코너 가까이에서는 두 쿠션을 어느 쪽부터 맞아도 된다
+function track(b,s,p){const a=A0(p),t=TIP(CLK),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),POW,t[0],3-t[1],[],130,true,true);if(!r||!r.path)return null;
+ const out=[r.path[0]];let l=false,u=false;for(const q of r.path.slice(1)){out.push(q);if(q[0]<R+1.5)l=true;if(q[1]<R+1.5)u=true;if(l&&u)break}
+ if(!u)return null;return[...out,...endOf(out[out.length-1],PSR.land(s,p))]}
+const sum=(s,p)=>{const T=n1(PSR.land(s,p)),f=n1(PSR.first(s,p));return PSR.two(s)?`출발 ${s} + 1쿠션 ${f} + 20 = 도착 ${T}`:p===0?`출발 ${s}에서 코너 = 도착 ${T}`:`출발 ${s} + 1쿠션 ${f} = 도착 ${T}`};
+const cornerWhy=s=>PSR.two(s)?`출발 ${s}에 20을 더해 ${s+20}입니다.`:s===20?'출발 20에서 코너를 치면 37.5입니다.':`출발 ${s}${s===60?'이면 그대로 60':`과 60의 한가운데, ${n1(PSR.corner(s))}`}입니다.`;
+const drawDeal=(z,s,p)=>{z.s=s;z.p=p;z.T=PSR.land(s,p);z.b=z.b||ballAt(s,p);z.path=z.b&&track(z.b,s,p);return z};
+// ----- 그리기: 틀의 숫자. 출발과 도착은 같은 줄의 같은 숫자다 -----
+function rail(q,s,T,ps,showS){const{X,Y,o}=q,bot=(v,bg,fg,big)=>q.tag(X(v/10*D),Y(H)+o,n1(v),bg,fg,big),hide=v=>showS&&Math.abs(v-s)<4||T!=null&&Math.abs(v-T)<4;
+ q.band([[X(0),Y(H)+o],[X(W),Y(H)+o]],'rgba(255,216,77,.28)');
+ for(let v=0;v<=80;v+=10)if(!hide(v))bot(v,DARK,YEL);
+ if(showS&&T!=null&&Math.abs(s-T)<4)q.tag(X(s/10*D),Y(H)+o,'출발 = 도착 '+n1(T),PUR,INK,true);
+ else{if(showS)bot(s,YEL,INK,true);if(T!=null)bot(T,PUR,INK,true)}
+ for(const[p,t,on]of ps)q.tag(X(0)-o,Y(p*D),t,on===2?'#1f8a4c':on?PNK:DARK,on===2?'#fff':on?INK:PNK,!!on)}
+const POS=[0,.5,1,1.5,2],labels=(s,hot,mark=1)=>POS.filter(p=>p===hot||!(s===10&&p%1)).map(p=>[p,p===0&&!PSR.two(s)?'코너':n1(PSR.first(s,p)),p===hot?mark:0]);
+const line=(q,s,p,c,w=2,dash)=>q.line([S0(s),A0(p)],c,w,dash);
+const grips=(q,s,p)=>{q.grip(clamp(s/10*D,R,W-R),H,0,-1,YEL);q.grip(0,Math.max(R,p*D),1,0,PNK)};
+const TABS=[['ps-plus','플러스','출발 20 이상'],['ps-two','플러스 2','출발 20 안쪽']];
+const DIFF=`<div class="box"><h3>플러스와 플러스 2의 차이</h3><ul><li>둘 다 <b>단쿠션 → 장쿠션 → 장쿠션</b>으로 돌아오는 길이고, 숫자를 <b>더해서</b> 도착을 구합니다.</li><li><b>플러스</b>: 출발이 20 이상일 때. 출발 + 1쿠션 = 도착.</li><li><b>플러스 2</b>: 출발이 20 안쪽일 때. 한 번 더 <b>20</b>을 더합니다. 이름의 2가 이 20입니다.</li><li>이름은 사람마다 다르게 씁니다. 두 구간을 묶어 모두 플러스 투라고 부르는 강의도 많습니다. 부르는 이름이 달라도 숫자는 같습니다.</li></ul></div>`;
+const TIPS=tipBox('1시 반 3팁',['두 시스템 모두 <b>1시 반 3팁</b>입니다.','강의에서 「2팁」이라고 하는 당점이 이 자리입니다.','연습: 출발 60에서 코너를 쳐서 60으로 돌아오면 당점과 세기가 맞는 것입니다.']);
+const SRC=[['뽠주TV 185화','xQfUe3_3iK4','플러스와 플러스 2의 구분, 20 안쪽의 숫자'],['뽠주TV 176화','C0TPTStL64M','플러스의 숫자, 공을 먼저 맞힐 때'],['야매당구쫑프로','8FYMo5XUTvw','코너를 치면 60과의 한가운데'],['양빵당구 통합편','Ke5GAlUJuRk','좁은 구간 표, 코너값, 1쿠션 자리']];
+// 두 화면은 출발 구간만 다르다. o: 출발들, 문제 만들기, 설명
+function make(o){const lim=(s,p)=>{while(p>0&&PSR.land(s,p)>80)p-=.5;return p};
+screen({id:o.id,name:o.name,head:o.head,sub:o.sub,group:'플러스 시스템',navName:'플러스 종류',tabs:TABS,clk:CLK,tipText:'1시 반 3팁',src:SRC,
+ init(d){d.s=o.S.includes(d.s)?d.s:o.s0;d.p=lim(d.s,POS.includes(d.p)?d.p:1)},
+ path:d=>{const b=ballAt(d.s,d.p);return b&&track(b,d.s,d.p)},
+ act:()=>false,base:[S0(o.s0),A0(1)],
+ learn:d=>`<div class="res" aria-live="polite" style="margin-top:4px;min-height:44px"><b class="big">${sum(d.s,d.p)}</b>${d.p===0?cornerWhy(d.s):`1쿠션은 ${say('왼쪽 위 코너')}에서 ${kan(d.p)}입니다.`}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">출발과 1쿠션의 세모를 손으로 끌어 옮깁니다.</p>`,
+ grab(m,p){const f=p.x<D*.8&&p.y<H-D*.7,s=p.y>H-D*.7;if(m.d)return f?{k:'p'}:s?{k:'s'}:null;const now=startOf(m.q.b,m.f),x=p.x/D*10,y=p.y/D;
+  return f?{k:'p',off:Math.abs(m.f-y)<.4?m.f-y:0}:s?{k:'s',off:now!=null&&Math.abs(now-x)<6?now-x:0}:null},
+ drag(h,p,d){if(h.k==='s')d.s=near(o.S,p.x/D*10);else d.p=near(POS,p.y/D);d.p=lim(d.s,d.p)},
+ move(h,p,q){let v;if(h.k==='p')v=p.y/D+h.off;else{const s=S0(p.x/D*10+h.off),dx=s.x-q.b.x;if(dx<=1)return null;v=(q.b.y-(s.y-q.b.y)*(q.b.x+DF)/dx)/D}return clamp(Math.round(v*20)/20,0,2.6)},
+ dir(d,it,f){if(f!=null)return[it.b,A0(f)];const z=d||it;return[S0(z.s),A0(z.p)]},
+ drawLearn(q,d,me){const b=ballAt(d.s,d.p),T=PSR.land(d.s,d.p),p=track(b,d.s,d.p);rail(q,d.s,T,labels(d.s,d.p),true);line(q,d.s,d.p,'rgba(255,255,255,.75)');if(me.shown)q.way(p,GRN);{const e=redAt(T);q.red([e.x,e.y])}grips(q,d.s,d.p);return{b,key:o.id+[d.s,d.p],soon:[p],balls:[redAt(T)]}},
+ drawQuiz(q,it,f,r,me){const ln=it.kind==='line',end=redAt(it.T),s=ln&&!r?startOf(it.b,f):it.s,seen=it.kind!=='corner'||r;
+  if(ln&&!r){const near5=s!=null?clamp(Math.round(s),0,80):0;rail(q,0,null,[...labels(o.two?near(o.S,near5):30,null).filter(([p])=>Math.abs(p-f)>.3),[f,!o.two&&f<.45?'코너 쪽':n1(Math.round(PSR.first(clamp(o.two?Math.min(s==null?0:s,19):Math.max(s==null?20:s,20),0,80),f))),1]],false);
+   if(s!=null){q.line([{x:s/10*D,y:H+DF},A0(f)],'#fff',2.5);if(s<80)grips(q,s,f)}}
+  else{rail(q,it.s,r?it.T:null,it.kind==='corner'?[[0,'코너',1]]:labels(it.s,r?it.p:null,2),true);if(r||it.kind==='corner')line(q,it.s,it.p,'rgba(255,255,255,.75)');
+   if(r&&ln&&!r.ok){const s2=startOf(it.b,f);if(s2!=null)q.line([S0(s2),A0(f)],'#ff6a5c',2.5,[9,6])}
+   if(r&&me.shown)q.way(it.path,GRN)}
+  if(seen)q.red([end.x,end.y]);return{b:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[end]:[]}},
+ deal:o.deal,guide:()=>o.guide()+DIFF+TIPS+o.note})}
+// 문제 섞기: 코너 cn개, 계산 5개까지, 나머지는 손으로 선 찾기
+const deal=(cs,cn,aims,lines)=>()=>{const out=[];
+ for(const s of shuf([...cs]).slice(0,cn)){const a=PSR.corner(s),op=new Set([a]);for(const v of shuf([a-5,a+5,a+10,a-10]))if(op.size<4&&v>s-15)op.add(v);out.push(drawDeal({kind:'corner',o:[...op].sort((x,y)=>x-y),ans:a,ask:`출발 ${s}에서 코너를 치면 도착은?`,why:cornerWhy(s)},s,0))}
+ for(const[s,p]of shuf([...aims]).slice(0,5-cn)){const f=PSR.first(s,p),op=[...new Set([f,...POS.filter(v=>PSR.two(s)?s!==10||v%1===0:v>0).map(v=>PSR.first(s,v))])].sort((a,b)=>a-b);out.push(drawDeal({kind:'aim',o:op,ans:f,ask:`출발 ${s}에서 빨간 공을 맞히는 1쿠션수는?`,why:sum(s,p)},s,p))}
+ for(const[s,p]of shuf([...lines])){if(out.length>=10)break;const b=onS(s,p,.2+Math.random()*.3);if(!inside(b)||b.x<R+60)continue;
+  out.push(drawDeal({kind:'line',b,ans:p,tol:.15,f0:clamp(p+(p<.9?1:p>1.6?-1:pick([-1,1]))*(.6+Math.random()*.4),0,2.6),ask:'이 수구로 빨간 공을 맞히는 선을 찾으세요',why:sum(s,p)},s,p))}
+ return out};
+const grid=(S,P,ok)=>S.flatMap(s=>P.filter(p=>ok(s,p)).map(p=>[s,p]));
+const plusOk=(s,p)=>PSR.land(s,p)<=80&&(s>20||p<=1); // 출발 20에서 멀리 보내는 길은 강의에 예가 적고 엔진과도 5 넘게 달라 문제에서 뺌
+make({id:'ps-plus',name:'플러스 · 출발 20 이상',head:'<b>플러스</b> 시스템',sub:'출발수와 1쿠션수를 더하면 도착입니다.',S:[20,30,40,50,60,70,80],s0:30,
+ deal:deal([30,40,50,60,70,80],2,grid([20,30,40,50],[.5,1,1.5,2],plusOk),grid([25,30,35,40,45,50],[.5,1,1.5,2],plusOk)),
+ guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li>맞힐 공이 있는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">도착수</b>를 ${say('아래 장쿠션')}에서 읽습니다. ${say('왼쪽 아래 코너')}가 0이고 한 칸마다 10입니다. 공은 그 포인트를 향해 들어와 쿠션을 맞고 튀어나옵니다.</li><li><b class="c-gold">출발수</b>도 같은 쿠션, 같은 숫자입니다. 수구와 1쿠션을 잇는 선을 뒤로 늘여 틀의 포인트에서 읽습니다.</li><li>도착에서 출발을 뺀 값이 <b class="c-red">1쿠션수</b>입니다. 도착 60, 출발 30이면 30을 칩니다.</li></ol><p style="margin:6px 0 0">1쿠션수는 ${say('왼쪽 위 코너')}에서 반 칸이 20, 1칸이 30, 1칸 반이 40, 2칸이 50입니다.</p></div>
+  <div class="box"><h3>코너를 칠 때</h3><p>코너는 0으로 더하지 않습니다. 출발 30부터는 출발과 <b>60의 한가운데</b>로 갑니다.</p><div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px">${[30,40,50,60,70,80].map(s=>`<div>${s}<br><b style="font-size:16px">${PSR.corner(s)}</b></div>`).join('')}</div></div>`,
+ note:`<div class="box"><h3>공을 먼저 맞힐 때</h3><ul><li>수구 자리가 아니라, 제1적구를 맞고 나가는 선을 뒤로 늘여 출발수를 읽습니다.</li><li>많이 꺾여 나가면 회전이 늘어 짧아지고, 거의 곧게 밀고 나가면 휘어서 달라집니다. 빈쿠션으로 숫자를 익힌 뒤에 맞춰 보세요.</li><li>새 천에서는 미끄러져 조금 길어집니다.</li></ul></div>`});
+make({id:'ps-two',two:true,name:'플러스 2 · 출발 20 안쪽',head:'<b>플러스 2</b> 시스템',sub:'출발수와 1쿠션수를 더하고 20을 더 더합니다.',S:[5,10,15],s0:15,
+ deal:deal([5,10,15],1,grid([5,10,15],POS,(s,p)=>p>0&&(s!==10||p%1===0)),[...grid([5,10,15],[0,1,2],()=>true),[15,.5],[15,1.5]]),
+ guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li><b style="color:light-dark(#7a3fb0,#e3b8ff)">도착수</b>에서 먼저 <b>20을 뺍니다.</b></li><li>거기서 <b class="c-gold">출발수</b>를 빼면 <b class="c-red">1쿠션수</b>입니다. 도착 45, 출발 15이면 45 − 20 − 15 = 10입니다.</li></ol><p style="margin:6px 0 0">출발이 코너에 가까울수록 1쿠션 한 칸의 값이 작아집니다. 코너는 늘 0입니다.</p>
+  <table style="width:100%;text-align:center;border-collapse:collapse;margin-top:8px;font-size:14px"><tr><th>출발</th><th>코너</th><th>1칸</th><th>2칸</th></tr>${[5,10,15].map(s=>`<tr><td>${s}</td>${[0,1,2].map(p=>`<td style="padding:3px 0"><b>${n1(PSR.first(s,p))}</b> → ${n1(PSR.land(s,p))}</td>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0;font-size:13px;color:var(--mute)">굵은 글씨가 1쿠션수, 화살표 뒤가 도착수입니다.</p></div>`,
+ note:`<div class="box"><h3>언제 쓰나요</h3><ul><li>수구가 단쿠션에 가까워 좁게 돌아 나오는 앞돌리기, 짧은 비껴치기, 3뱅크에 씁니다.</li><li>공이 가파르게 들어오므로 도착 40 안쪽에서는 조금 짧게 떨어질 수 있습니다.</li></ul></div>`});
 })();

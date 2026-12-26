@@ -229,8 +229,8 @@ function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px'
 // def: {id, group(분류), name, sub, tip:{sd,vn}, mount(strip,body,api), draw(g,h), drag:{get,set,done}, tap(p)(누르기 화면, true를 돌려주면 이어서 drag.set으로 끌기), show()}
 const SYSTEMS=[];
 function registerSystem(def){SYSTEMS.push(def)}
-/* v1.66(사용자: 시스템 연습은 모두에게 열고, 플러스 계열은 검증 전이라 잠금 — 개발자 모드에서만 열림) */
-const SYS_LOCK=['plus','plus-two','no-english'],sysOpen=s=>!SYS_LOCK.includes(s.id)||(typeof DEV==='function'&&DEV());
+/* 검증이 끝나지 않은 시스템은 잠금 — 개발자 모드에서만 열림 */
+const SYS_LOCK=['no-english'],sysOpen=s=>!SYS_LOCK.includes(s.id)||(typeof DEV==='function'&&DEV());
 const curSys=()=>{const s=SYSTEMS.find(s=>s.id===st.sys);return s&&sysOpen(s)?s:SYSTEMS.find(sysOpen)||SYSTEMS[0]};
 const sysData=id=>st.sd[id]||(st.sd[id]={});
 const API={
@@ -486,7 +486,7 @@ function railPts(k){ // 수구 경로에서 적구 맞은 뒤의 쿠션 접점�
 // 시스템 계산값을 기준으로, 이 샷이 얼마나 길게/짧게 가는지(보정)와 그 이유
 function sysExplain(k,o){
  const sd=Math.abs(k.sd),vn=VN(k.vt),why=[],t=o.std;
- const rr=n=>Math.round(n*2)/2;o.C=rr(o.C);o.F=rr(o.F);o.sim=rr(o.sim);o.calc=o.f.includes('−')?o.C-o.F:o.C+o.F;
+ const rr=n=>Math.round(n*2)/2;o.C=rr(o.C);o.F=rr(o.F);o.sim=rr(o.sim);o.calc=o.f.includes('−')?o.C-o.F:o.C+o.F+(o.add||0);
  if(t.sd!=null&&sd!==t.sd)why.push(sd?`좌우 회전 ${sd}팁(기준 ${t.sd}팁)`:`무회전(기준 좌우 ${t.sd}팁)`);
  if(t.vn!=null&&vn!==t.vn)why.push(vn>0?`상단 ${vn}팁`:vn<0?`하단 ${-vn}팁`:'상하 중앙'+(t.vn?`(기준 상단 ${t.vn}팁)`:''));
  if(t.sp!=null&&k.sp!==t.sp)why.push(`세기 ${SPN[k.sp]}(기준 ${SPN[t.sp]})`);
@@ -513,14 +513,15 @@ function readSystem(k){
   if(C<5||C>120||F<0)return null;
   return sysExplain(k,{sys:'파이브 앤 하프',f:'수구수 − 1쿠션',C,F,calc:C-F,sim:A3,std:{sd:3,vn:0,sp:2},engine:C<50?'수구수 50 미만(앱 엔진이 실제보다 길게 나가는 구간)':''});
  }
- // 단-장-장 → 플러스 시스템 (1쿠션 왼쪽 단쿠션, 2쿠션 아래 장쿠션, 3쿠션 위 장쿠션으로 돌려서 읽음)
+ // 단-장-장 → 플러스(출발 20 이상)·플러스 2(20 안쪽). 숫자 규칙은 systems/plus.js의 PSR, 도착도 프레임 포인트에서 읽음 (1쿠션 왼쪽 단쿠션, 2쿠션 아래 장쿠션, 3쿠션 위 장쿠션으로 돌려서 읽음)
  if(!long(rs[0])&&long(rs[1])&&rs[2]===(rs[1]+2)%4){
   const fx=rs[0]===1,fy=rs[1]===0,T=([x,y])=>[fx?W-x:x,fy?H-y:y];
   const a=T(cp[0].p),b=T(cp[0].prev),c=T(cp[2].p);
   const dx=b[0]-a[0],dy=b[1]-a[1];if(dx<=0||dy>=0)return null;
   const y1=a[1]-dy*((a[0]+DF)/dx),u=(-DF-a[1])/dy,xt=a[0]+dx*u;if(xt<0||xt>W)return null;
-  const C=xt/D*10,F=20+((H-y1)/D-0.5)*20,A3=c[0]/D*10;
-  return sysExplain(k,{sys:'플러스 시스템',f:'수구수 + 1쿠션',C,F,calc:C+F,sim:A3,std:{vn:2}});
+  const C=xt/D*10,p=(H-y1)/D,e=T(cp[2].prev);if(C>80||p<0||e[1]<=c[1])return null;
+  const two=PSR.two(C),F=PSR.first(C,p),A3=(c[0]+(c[0]-e[0])/(e[1]-c[1])*(DF+R))/D*10;
+  return sysExplain(k,{sys:two?'플러스 2 시스템':'플러스 시스템',f:'수구수 + 1쿠션'+(two?' + 20':''),add:two?20:0,C,F,sim:A3,std:{sd:2,vn:2}});
  }
  return null;
 }
@@ -577,7 +578,7 @@ let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden
 /* v1.60(사용자: 개발자 모드 진입이 안 됨): 아티팩트 안에서는 localStorage가 막힐 수 있어 앱 저장값 st.dev에도 기억. 손가락이 조금 움직여도(pointerleave) 끊지 않고, 5번 빠르게 눌러도 켜짐 */
 const DEV=()=>{if(st.dev===1)return true;if(st.dev===0)return false;try{return localStorage.getItem('cushion3-dev')==='1'}catch(e){return false}};
 function setDev(on){st.dev=on?1:0;try{localStorage.setItem('cushion3-dev',on?'1':'0')}catch(e){}try{save()}catch(e){}}
-function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 대회전 라인';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
+function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 플러스 · 대회전';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
 {const c=document.querySelector('#home .cred');let t=null,taps=[];const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent=window.U2?U2.cred():'제작 : 이철성',1800)};
  const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();size();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
  c.addEventListener('pointerdown',e=>{clearTimeout(t);t=setTimeout(flip,2000);const n=Date.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=5)flip()});
@@ -702,7 +703,6 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/fh-real.js"></script>
 <script src="systems/dh.js"></script>
 <script src="systems/plus.js"></script>
-<script src="systems/plus-two.js"></script>
 <script src="systems/no-english.js"></script>
 <script src="modes/game.js"></script>
 <script src="modes/hand.js"></script>

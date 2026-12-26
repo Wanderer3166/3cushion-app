@@ -44,7 +44,7 @@ const zero=(v,lo,hi)=>{const a=v(lo),b=v(hi);if(a==null||b==null||a*b>0)return n
 const pSolve=b=>zero(k=>{const p=pBack(b,k);return p==null?-99:k-p/2},.3,3.9);
 const sSolve=(b,L)=>zero(f=>{const r=read(b,f);return r?r.t-L:null},0,70);
 const TABS=[['dh-spin','회전','파이브 앤 하프'],['dh-plain','무회전','코너 라인']];
-const nav=now=>{const e=el('dhNav');if(e)e.innerHTML=TABS.map(([id,a,b])=>`<button ${id===now?'aria-current="page"':''} data-tab="${id}" style="min-height:40px;padding:0 4px;border-radius:8px;border:${id===now?'3px solid var(--acc)':'1px solid var(--line,rgba(128,128,128,.4))'};background:${id===now?'var(--card,transparent)':'transparent'};color:${id===now?'var(--ink)':'var(--mute)'};font-size:14px;font-weight:${id===now?800:600};cursor:pointer">${a}<span class="m"> · ${b}</span>${(st.sd[id]||{}).passed?' ✓':''}</button>`).join('')};
+const nav=(now,tabs)=>{const e=el('dhNav');if(e)e.innerHTML=tabs.map(([id,a,b])=>`<button ${id===now?'aria-current="page"':''} data-tab="${id}" style="min-height:40px;padding:0 4px;border-radius:8px;border:${id===now?'3px solid var(--acc)':'1px solid var(--line,rgba(128,128,128,.4))'};background:${id===now?'var(--card,transparent)':'transparent'};color:${id===now?'var(--ink)':'var(--mute)'};font-size:14px;font-weight:${id===now?800:600};cursor:pointer">${a}<span class="m"> · ${b}</span>${(st.sd[id]||{}).passed?' ✓':''}</button>`).join('')};
 // ----- 그리기 -----
 function kit(g,h){const u=FHU.paint(g,h),{X,Y,k,fr}=h,{fs}=u,obs=[];
  const tag=(x,y,t,bg,fg,big)=>{const f=big?fs*1.15:fs;g.save();g.font=`800 ${f}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */g.translate(x,y);FHU.turn(g);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore();obs.push({x:(x-X(0))/k,y:(y-Y(0))/k})};
@@ -64,10 +64,10 @@ const tipBox=(t,li)=>`<div class="box"><h3>당점</h3><div style="display:grid;g
 const src=a=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a href="https://youtu.be/${id}" target="_blank" rel="noopener" style="color:inherit">${t}</a>: ${w}</li>`).join('')}</ul><p style="font-size:13px;color:var(--mute);margin:6px 0 0">당구대 위의 길은 자료에 나온 도착 자리에 맞춰 그렸습니다. 실제 당구대에서는 천과 쿠션에 따라 반 칸쯤 다를 수 있으니 몇 번 쳐 보고 맞추세요.</p></div>`;
 // ----- 두 화면이 함께 쓰는 틀 -----
 // c: id,name,head,sub,tip,tipText,init(d),guide(),deal(),learn(d)→HTML,act(d,data)→바뀜?,tap(sc,p),pull(sc,p),drawLearn,drawQuiz,rollOf
-function screen(c){registerSystem({
- id:c.id,group:'대회전 라인',name:c.name,
+function screen(c){const tabs=c.tabs||TABS;registerSystem({
+ id:c.id,group:c.group||'대회전 라인',name:c.name,
  mount(strip,body,api){this.api=api;const d=api.data(c.id);this.d=d;c.init(d);this.q=null;this.run=(this.run||0)+1;this.shown=false;
-  strip.innerHTML='<nav id="dhNav" aria-label="대회전 종류" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px"></nav><div class="box grow" id="dhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.innerHTML='<nav id="dhNav" aria-label="'+(c.navName||'대회전 종류')+'" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px"></nav><div class="box grow" id="dhBox"></div>';this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.tab){if(a.tab!==c.id)FHU.go(a.tab);return}
    if(a.a!=null)this.answer(+a.a);
@@ -84,7 +84,7 @@ function screen(c){registerSystem({
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
- guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||2.5)}},
+ guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||c.clk||2.5)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},
@@ -96,16 +96,17 @@ function screen(c){registerSystem({
     ${q.o?`<div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
     <div class="res" aria-live="polite" style="margin:6px 0;min-height:${r?40:0}px">${r?`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}</b>${q.why}`:''}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
-  nav(c.id);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
+  nav(c.id,tabs);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
- dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):null},
+ dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return c.base||null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):c.base||null}, // c.base: 답을 감춘 동안 쓰는 보통 방향
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
   const z=this.q;this.avoid=[];if(z&&z.end)return;const q=kit(g,h),it=z&&z.list[z.i],m=z?c.drawQuiz(q,it,z.f,z.res,this):c.drawLearn(q,d,this);
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
-  this.avoid.push(...q.tipBall(this,m.key,{clk:2.5,up:c.up,text:c.tipText,balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
+  this.avoid.push(...q.tipBall(this,m.key,{clk:c.clk||2.5,up:c.up,text:c.tipText,balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
  _t:{deal:c.deal}
 })}
+window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스 계열(plus.js)도 같은 틀을 쓴다
 // ===== 회전 =====
 const S5=[40,45,50,55,60,65,70,80,90],sBall=(s,f)=>place(u=>ballOn(s,f,u));
 const eq=(s,f)=>`출발 ${s} − 1쿠션 ${f} = 라인 ${s-f}`;
