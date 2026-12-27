@@ -22,7 +22,7 @@ function hits(g,q){ // 3쿠션 뒤 구간이 목표 공을 지나는지
  const[a,b]=[g.path[3],g.path[4]||g.path[3]];const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(!L2)return false;
  const t=Math.max(0,Math.min(1,((q.x-a[0])*dx+(q.y-a[1])*dy)/L2));return Math.hypot(a[0]+dx*t-q.x,a[1]+dy*t-q.y)<2*R}
 registerSystem({
- id:ID,group:'무회전 계열',name:'무회전 (반사각 원리)',
+ id:ID,group:'무회전 계열',name:'무회전 (반사각 원리)',short:'반사각 원리',tag:'무회전 반사각',
  mount(strip,body,api){
   this.api=api;const d=api.data(ID);this.d=d;d.stats=d.stats||{n:0,ok:0,last:[]};
   if(!d.cb)this.newProblem();

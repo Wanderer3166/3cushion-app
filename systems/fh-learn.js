@@ -21,7 +21,7 @@ function options(q){const v=num(q),all=[...new Set(G[q.g].ps.map(G[q.g].num))].f
 function near(p,gs){let best=null,bd=D*0.6;for(const g of gs){const c=G[g];for(const s of[0,...c.ps]){const a=c.at(s),d=Math.hypot(a.x-p.x,(a.y-p.y)*0.8);
   if(d<bd){bd=d;best={g,p:s}}}}return best}
 registerSystem({
- id:ID,group:'파이브 앤 하프 배우기',name:'1단계 · 숫자 자리 익히기',
+ id:ID,group:'파이브 앤 하프 배우기',name:'1단계 · 숫자 자리 익히기',short:'1. 숫자 자리',tag:'파이브앤하프 1',
  mount(strip,body,api){
   this.api=api;const d=api.data(ID);this.d=d;d.miss=d.miss||{};d.set=d.set||'all';this.q=null;this.sel=null;clearTimeout(this.tm);
   strip.innerHTML=FHU.BOX;
