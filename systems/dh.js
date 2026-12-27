@@ -67,7 +67,7 @@ const src=a=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a hr
 function screen(c){const tabs=c.tabs||TABS;registerSystem({
  id:c.id,group:c.group||'대회전 라인',name:c.name,short:(tabs.find(t=>t[0]===c.id)||[])[1],tag:c.tag,note:(tabs.find(t=>t[0]===c.id)||[])[2],
  mount(strip,body,api){this.api=api;const d=api.data(c.id);this.d=d;c.init(d);this.q=null;this.run=(this.run||0)+1;this.shown=false;
-  strip.innerHTML='<nav id="dhNav" aria-label="'+(c.navName||'대회전 종류')+'" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px"></nav><div class="box grow" id="dhBox"></div>';this.body=body;this.guide();FHU.noTip();
+  strip.innerHTML='<nav id="dhNav" aria-label="'+(c.navName||'대회전 종류')+'" style="flex:1 1 100%;display:grid;grid-template-columns:repeat('+tabs.length+',minmax(0,1fr));gap:4px"></nav><div class="box grow" id="dhBox"></div>';this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
    if(a.tab){if(a.tab!==c.id)FHU.go(a.tab);return}
    if(a.a!=null)this.answer(+a.a);
@@ -93,7 +93,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   else if(z.end){const ok=z.ok>=PASS;box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'통과했습니다.':`${PASS}개부터 통과입니다.`}</div>${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.why}</li>`).join('')}</ul>`:''}<div class="g2"><button class="sbtn" data-go="learn">라인 보기</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
   else{const q=z.list[z.i],r=z.res;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div><div class="res" style="margin-top:4px"><b>${q.ask}</b></div>
-    ${q.o?`<div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
+    ${q.o?`<div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
     <div class="res" aria-live="polite" style="margin:6px 0;min-height:${r?40:0}px">${r?`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}</b>${q.why}`:''}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
   nav(c.id,tabs);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
@@ -103,10 +103,10 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   const z=this.q;this.avoid=[];if(z&&z.end)return;const q=kit(g,h),it=z&&z.list[z.i],m=z?c.drawQuiz(q,it,z.f,z.res,this):c.drawLearn(q,d,this);
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
-  this.avoid.push(...q.tipBall(this,m.key,{clk:c.clk||2.5,up:c.up,text:c.tipText,balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
+  this.avoid.push(...q.tipBall(this,m.key,{...(c.tipOf?c.tipOf(d,it,z&&z.res):{clk:c.clk||2.5,up:c.up,text:c.tipText}),balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
  _t:{deal:c.deal}
 })}
-window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스 계열(plus.js)도 같은 틀을 쓴다
+window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js)와 하프(half.js)도 같은 틀을 쓴다
 // ===== 회전 =====
 const S5=[40,45,50,55,60,65,70,80,90],sBall=(s,f)=>place(u=>ballOn(s,f,u));
 const eq=(s,f)=>`출발 ${s} − 1쿠션 ${f} = 라인 ${s-f}`;

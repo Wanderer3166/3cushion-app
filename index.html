@@ -502,6 +502,13 @@ function readSystem(k){
  if(k.f.info.cushBefore>0)return null;
  const rs=k.f.rails,cp=railPts(k);if(rs.length<3||cp.length<3)return null;
  const long=r=>r===0||r===2;
+ // 무회전으로 코너를 도는 장-장 → 하프 시스템. 숫자 규칙은 systems/half.js의 HFR, 도는 쪽 코너가 0 (1쿠션 위 장쿠션, 오른쪽 코너로 돌려서 읽음)
+ const sr=[rs[1],rs[2]].find(r=>r===1||r===3);
+ if(k.sd===0&&long(rs[0])&&sr!=null&&[rs[1],rs[2]].includes((rs[0]+2)%4)){
+  const fy=rs[0]===2,fx=sr===3,T=([x,y])=>[fx?W-x:x,fy?H-y:y],a=T(cp[0].p),b=T(cp[0].prev),dx=b[0]-a[0],dy=b[1]-a[1];
+  if(dy>0){const C=(W-(a[0]+dx*((H+DF-a[1])/dy)))/D*10,F=(W-(a[0]-dx*((a[1]+DF)/dy)))/D*10;
+   if(C>=5&&C<=82&&Math.abs(F-HFR.first(C))<=2.5)return{sys:'하프 시스템',txt:`<b>하프 시스템</b> 계산: 수구수 ${r1n(C)}의 절반 <b>${r1n(C/2)}</b> → 코너<br>이 샷의 1쿠션은 ${r1n(F)}`,chk:'무회전, 수구수 ÷ 2 = 1쿠션이면 코너를 돕니다'}}
+ }
  // 장-단-장 → 파이브 앤 하프 (1쿠션 위 장쿠션, 2쿠션 오른쪽 단쿠션으로 돌려서 읽음)
  if(long(rs[0])&&!long(rs[1])&&rs[2]===(rs[0]+2)%4){
   const fy=rs[0]===2,fx=rs[1]===3,T=([x,y])=>[fx?W-x:x,fy?H-y:y];
@@ -514,14 +521,16 @@ function readSystem(k){
   if(C<5||C>120||F<0)return null;
   return sysExplain(k,{sys:'파이브 앤 하프',f:'수구수 − 1쿠션',C,F,calc:C-F,sim:A3,std:{sd:3,vn:0,sp:2},engine:C<50?'수구수 50 미만(앱 엔진이 실제보다 길게 나가는 구간)':''});
  }
- // 단-장-장 → 플러스(출발 20 이상)·플러스 2(20 안쪽). 숫자 규칙은 systems/plus.js의 PSR, 도착도 프레임 포인트에서 읽음 (1쿠션 왼쪽 단쿠션, 2쿠션 아래 장쿠션, 3쿠션 위 장쿠션으로 돌려서 읽음)
+ // 단-장-장 → 플러스(출발 20 이상)·플러스 2(20 안쪽)·15시스템(옆 3팁, 출발 30·도착 50 안쪽). 숫자 규칙은 systems/plus.js의 PSR, 도착도 프레임 포인트에서 읽음 (1쿠션 왼쪽 단쿠션, 2쿠션 아래 장쿠션, 3쿠션 위 장쿠션으로 돌려서 읽음)
  if(!long(rs[0])&&long(rs[1])&&rs[2]===(rs[1]+2)%4){
   const fx=rs[0]===1,fy=rs[1]===0,T=([x,y])=>[fx?W-x:x,fy?H-y:y];
   const a=T(cp[0].p),b=T(cp[0].prev),c=T(cp[2].p);
   const dx=b[0]-a[0],dy=b[1]-a[1];if(dx<=0||dy>=0)return null;
   const y1=a[1]-dy*((a[0]+DF)/dx),u=(-DF-a[1])/dy,xt=a[0]+dx*u;if(xt<0||xt>W)return null;
   const C=xt/D*10,p=(H-y1)/D,e=T(cp[2].prev);if(C>80||p<0||e[1]<=c[1])return null;
-  const two=PSR.two(C),F=PSR.first(C,p),A3=(c[0]+(c[0]-e[0])/(e[1]-c[1])*(DF+R))/D*10;
+  const run=k.sd*(rs[0]===3?1:-1)*(rs[1]===0?1:-1),A3=(c[0]+(c[0]-e[0])/(e[1]-c[1])*(DF+R))/D*10;
+  if(run>=2.9&&PSR.f15.ok(C,PSR.f15.land(C,p)))return sysExplain(k,{sys:'15시스템',f:'수구수 + 1쿠션 + 15',add:15,C,F:PSR.f15.first(C,p),sim:A3,std:{sd:3,vn:0}}); // 순회전 옆 3팁
+  const two=PSR.two(C),F=PSR.first(C,p);
   return sysExplain(k,{sys:two?'플러스 2 시스템':'플러스 시스템',f:'수구수 + 1쿠션'+(two?' + 20':''),add:two?20:0,C,F,sim:A3,std:{sd:2,vn:2}});
  }
  return null;
@@ -579,7 +588,7 @@ let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden
 /* v1.60(사용자: 개발자 모드 진입이 안 됨): 아티팩트 안에서는 localStorage가 막힐 수 있어 앱 저장값 st.dev에도 기억. 손가락이 조금 움직여도(pointerleave) 끊지 않고, 5번 빠르게 눌러도 켜짐 */
 const DEV=()=>{if(st.dev===1)return true;if(st.dev===0)return false;try{return localStorage.getItem('cushion3-dev')==='1'}catch(e){return false}};
 function setDev(on){st.dev=on?1:0;try{localStorage.setItem('cushion3-dev',on?'1':'0')}catch(e){}try{save()}catch(e){}}
-function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 플러스 · 대회전';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
+function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 하프 · 플러스 · 대회전';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
 {const c=document.querySelector('#home .cred');let t=null,taps=[];const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent=window.U2?U2.cred():'제작 : 이철성',1800)};
  const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();size();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
  c.addEventListener('pointerdown',e=>{clearTimeout(t);t=setTimeout(flip,2000);const n=Date.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=5)flip()});
@@ -703,6 +712,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/fh-four.js"></script>
 <script src="systems/fh-real.js"></script>
 <script src="systems/dh.js"></script>
+<script src="systems/half.js"></script>
 <script src="systems/plus.js"></script>
 <script src="systems/no-english.js"></script>
 <script src="modes/game.js"></script>
