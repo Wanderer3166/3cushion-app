@@ -65,7 +65,7 @@ const src=a=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a hr
 // ----- 두 화면이 함께 쓰는 틀 -----
 // c: id,name,head,sub,tip,tipText,init(d),guide(),deal(),learn(d)→HTML,act(d,data)→바뀜?,tap(sc,p),pull(sc,p),drawLearn,drawQuiz,rollOf
 function screen(c){const tabs=c.tabs||TABS;registerSystem({
- id:c.id,group:c.group||'대회전 라인',name:c.name,
+ id:c.id,group:c.group||'대회전 라인',name:c.name,short:(tabs.find(t=>t[0]===c.id)||[])[1],tag:c.tag,note:(tabs.find(t=>t[0]===c.id)||[])[2],
  mount(strip,body,api){this.api=api;const d=api.data(c.id);this.d=d;c.init(d);this.q=null;this.run=(this.run||0)+1;this.shown=false;
   strip.innerHTML='<nav id="dhNav" aria-label="'+(c.navName||'대회전 종류')+'" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px"></nav><div class="box grow" id="dhBox"></div>';this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
@@ -118,7 +118,7 @@ function spinDeal(){const out=[],L3=shuf([...DHR.LS]).slice(0,3);
  while(out.length<N){const s=pick([44,46,48,52,54,56,58,62,65]),L=pick([20,30,50]),f=s-L;if(f<4||used.has(s+'/'+L))continue;const b=ballOn(s,f,.25+Math.random()*.35);if(!b)continue;const F=sSolve(b,L);if(F==null||Math.abs(F-f)>.6)continue;used.add(s+'/'+L);
   out.push({kind:'line',L,s,aimF:F,b,ans:F,tol:2,f0:clamp(Math.round(f)+(f<24?1:pick([-1,1]))*(12+Math.floor(Math.random()*8)),0,65),ask:'이 수구로 빨간 공을 맞히는 선을 찾으세요',why:`빨간 공은 라인 ${L}입니다. ${eq(s,Math.round(f))}`})}
  for(const q of out){q.b=q.b||sBall(q.s,q.aimF);q.path=spinPath(q.b,q.s,q.aimF,q.L)}return out}
-screen({id:'dh-spin',name:'회전 대회전 · 파이브 앤 하프',head:'대회전 <b>회전</b>',sub:'출발수에서 라인을 빼면 1쿠션수입니다.',tipText:'2시 반 3팁',
+screen({id:'dh-spin',tag:'회전 대회전',name:'회전 대회전 · 파이브 앤 하프',head:'대회전 <b>회전</b>',sub:'출발수에서 라인을 빼면 1쿠션수입니다.',tipText:'2시 반 3팁',
  init(d){d.s=d.s||50;if(d.f==null)d.f=0},
  path:d=>{const b=sBall(d.s,d.f);return b&&spinPath(b,d.s,d.f)},
  act(d,a){if(!a.l)return false;const L=+a.l;if(d.s<L)d.s=near(S5.filter(s=>s>=L),L);d.f=d.s-L;return true},
@@ -156,7 +156,7 @@ const GO='#9be7ff',OR='#ffb347';
 const shortSide=(q,p,k,nums)=>{q.band([[q.X(W-7*D),q.Y(H)+q.o],[q.X(W-D),q.Y(H)+q.o]],'rgba(255,216,77,.5)');q.band([[q.X(W)+q.o,q.Y(H-.5*D)],[q.X(W)+q.o,q.Y(H-3.5*D)]],'rgba(255,157,148,.5)');
  if(nums){for(const v of PS)if(v!==p)q.rim('b',v,String(v),'#ffd84d');for(const v of[1,2,3])if(Math.abs(v-k)>.3)q.rim('r',v,String(v),'#ff9d94')}};
 const r1=v=>String(Math.round(v*10)/10);
-screen({id:'dh-plain',name:'무회전 대회전 · 코너 라인',head:'대회전 <b>무회전</b>',sub:'회전 없이 한 바퀴 돌리는 기준 라인입니다.',up:3,tipText:'12시 3팁',
+screen({id:'dh-plain',tag:'무회전 대회전',name:'무회전 대회전 · 코너 라인',head:'대회전 <b>무회전</b>',sub:'회전 없이 한 바퀴 돌리는 기준 라인입니다.',up:3,tipText:'12시 3팁',
  init(d){d.m=d.m||'long';d.s=d.s||40;d.p=d.p||6},
  path:d=>d.m==='long'?longPath(lBall(d.s),d.s):shortPath(pBall(d.p),d.p/2),
  act(d,a){if(!a.m)return false;d.m=a.m;return true},

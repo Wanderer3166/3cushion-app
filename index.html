@@ -228,6 +228,7 @@ function setWide(){document.documentElement.style.setProperty('--vh',visH()+'px'
 // ---- 시스템 등록: systems/*.js 가 registerSystem({...}) 을 부른다 ----
 // def: {id, group(분류), name, sub, tip:{sd,vn}, mount(strip,body,api), draw(g,h), drag:{get,set,done}, tap(p)(누르기 화면, true를 돌려주면 이어서 drag.set으로 끌기), show()}
 const SYSTEMS=[];
+// short: 메뉴와 화면 위 이름표에 쓰는 짧은 이름, tag: 낮은 화면에서 한 줄로 쓰는 이름, note: 메뉴에서 이름 아래 작은 설명(없어도 됨)
 function registerSystem(def){SYSTEMS.push(def)}
 /* 검증이 끝나지 않은 시스템은 잠금 — 개발자 모드에서만 열림 */
 const SYS_LOCK=['no-english'],sysOpen=s=>!SYS_LOCK.includes(s.id)||(typeof DEV==='function'&&DEV());

@@ -25,7 +25,7 @@ const way=c=>c<35?'35보다 작으면 계산보다 길게 떨어집니다.':c>35
 const WHY={land:q=>`${way(q.c)} 계산값 ${q.c}의 날은 ${q.n}입니다.`,calc:q=>`${way(q.c)} 날 ${q.n}의 계산값은 ${q.c}입니다.`,first:q=>`날 ${q.n}의 계산값은 ${q.c}, 그래서 ${q.s} − ${q.c} = ${q.f}입니다.`,clock:()=>'코너에서는 두 쿠션을 잇달아 맞아 회전이 늘어납니다. 3팁은 그대로 두고 2시 반에서 1시 반으로 올리면 같은 날에 떨어집니다.'};
 const mine=(q,a)=>q.kind==='land'?q.ok:q.kind==='calc'?shoot(q.s,q.s-a):q.kind==='first'?shoot(q.s,a):shoot(q.s,q.f,a);
 registerSystem({
- id:ID,group:'파이브 앤 하프 배우기',name:'3단계 · 계산값과 떨어지는 날',
+ id:ID,group:'파이브 앤 하프 배우기',name:'3단계 · 계산값과 떨어지는 날',short:'3. 계산값',tag:'파이브앤하프 3',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;if(d.v!==2){for(const k of Object.keys(d))delete d[k];d.v=2}d.s=d.s||50;d.c=d.c||20;this.q=null;this.run=(this.run||0)+1;this.setup();
   strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;

@@ -105,7 +105,7 @@ function deal(miss=[]){const out=[];[4,2,2,2].forEach((n,k)=>{const l=shuf(SET.m
 const NOLINE='고른 값으로 가는 선이 없는 배치입니다. 알맞은 선을 골라 치세요.';
 const PART=[['read','읽기'],['calc','계산값'],['line','선']],BACK={read:['fh-learn','1단계 숫자 자리'],calc:['fh-tip','3단계 떨어지는 날'],line:['fh-line','2단계 선 찾기']},parts=q=>PART.filter(([p])=>p!=='calc'||!q.K.four);
 registerSystem({
- id:ID,group:'파이브 앤 하프 배우기',name:'5단계 · 실전 배치',
+ id:ID,group:'파이브 앤 하프 배우기',name:'5단계 · 실전 배치',short:'5. 실전 배치',tag:'파이브앤하프 5',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;if(d.v!==2){for(const k of Object.keys(d))delete d[k];d.v=2}d.miss=d.miss||[];d.err=d.err||{read:0,calc:0,line:0};this.q=null;this.stop();this.demo(d.k||0);
   strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;

@@ -27,7 +27,7 @@ const WHY=q=>q.kind==='line'?`${q.L===20?`${say('왼쪽 위 코너')}가 20 라�
 // 기준 길과의 차이를 말로
 const gap=(r,o)=>{if(!r||r.p==null||!o)return'';const d=r.p-o.p;return Math.abs(d)<.15?'기준과 같은 자리에 닿습니다':`기준보다 ${Math.abs(d).toFixed(1)}칸 ${d>0?'길게':'짧게'} 닿습니다`};
 registerSystem({
- id:ID,group:'파이브 앤 하프 배우기',name:'4단계 · 4쿠션 라인과 보정',
+ id:ID,group:'파이브 앤 하프 배우기',name:'4단계 · 4쿠션 라인과 보정',short:'4. 4쿠션',tag:'파이브앤하프 4',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;d.s=d.s||70;d.L=d.L||30;this.q=null;this.run=(this.run||0)+1;this.setup();
   strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;

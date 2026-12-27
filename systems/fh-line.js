@@ -19,7 +19,7 @@ function deal(){const out=[],used=new Set();
 const to=t=>t<0?'3쿠션 0보다 짧게':`3쿠션 ${t}${[0,3,6].includes(t%10)?'으로':'로'}`; // 삼으로·육으로·십으로, 나머지는 로
 const eq=r=>`출발 ${r1(r.s)} − 1쿠션 ${r1(r.f)} = 3쿠션 ${r1(r.s)-r1(r.f)}`;
 registerSystem({
- id:ID,group:'파이브 앤 하프 배우기',name:'2단계 · 빼기와 선 찾기',
+ id:ID,group:'파이브 앤 하프 배우기',name:'2단계 · 빼기와 선 찾기',short:'2. 선 찾기',tag:'파이브앤하프 2',
  mount(strip,body,api){this.api=api;const d=api.data(ID);this.d=d;this.q=null;d.T=d.T||20;if(!d.b||solve(d.b,d.T)==null)this.fresh();if(d.f==null)d.f=30;d.guide=d.guide!==false;
   strip.innerHTML=FHU.BOX;this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
