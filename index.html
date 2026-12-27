@@ -514,14 +514,16 @@ function readSystem(k){
   if(C<5||C>120||F<0)return null;
   return sysExplain(k,{sys:'파이브 앤 하프',f:'수구수 − 1쿠션',C,F,calc:C-F,sim:A3,std:{sd:3,vn:0,sp:2},engine:C<50?'수구수 50 미만(앱 엔진이 실제보다 길게 나가는 구간)':''});
  }
- // 단-장-장 → 플러스(출발 20 이상)·플러스 2(20 안쪽). 숫자 규칙은 systems/plus.js의 PSR, 도착도 프레임 포인트에서 읽음 (1쿠션 왼쪽 단쿠션, 2쿠션 아래 장쿠션, 3쿠션 위 장쿠션으로 돌려서 읽음)
+ // 단-장-장 → 플러스(출발 20 이상)·플러스 2(20 안쪽)·15시스템(옆 3팁, 출발 30·도착 50 안쪽). 숫자 규칙은 systems/plus.js의 PSR, 도착도 프레임 포인트에서 읽음 (1쿠션 왼쪽 단쿠션, 2쿠션 아래 장쿠션, 3쿠션 위 장쿠션으로 돌려서 읽음)
  if(!long(rs[0])&&long(rs[1])&&rs[2]===(rs[1]+2)%4){
   const fx=rs[0]===1,fy=rs[1]===0,T=([x,y])=>[fx?W-x:x,fy?H-y:y];
   const a=T(cp[0].p),b=T(cp[0].prev),c=T(cp[2].p);
   const dx=b[0]-a[0],dy=b[1]-a[1];if(dx<=0||dy>=0)return null;
   const y1=a[1]-dy*((a[0]+DF)/dx),u=(-DF-a[1])/dy,xt=a[0]+dx*u;if(xt<0||xt>W)return null;
   const C=xt/D*10,p=(H-y1)/D,e=T(cp[2].prev);if(C>80||p<0||e[1]<=c[1])return null;
-  const two=PSR.two(C),F=PSR.first(C,p),A3=(c[0]+(c[0]-e[0])/(e[1]-c[1])*(DF+R))/D*10;
+  const run=k.sd*(rs[0]===3?1:-1)*(rs[1]===0?1:-1),A3=(c[0]+(c[0]-e[0])/(e[1]-c[1])*(DF+R))/D*10;
+  if(run>=2.9&&PSR.f15.ok(C,PSR.f15.land(C,p)))return sysExplain(k,{sys:'15시스템',f:'수구수 + 1쿠션 + 15',add:15,C,F:PSR.f15.first(C,p),sim:A3,std:{sd:3,vn:0}}); // 순회전 옆 3팁
+  const two=PSR.two(C),F=PSR.first(C,p);
   return sysExplain(k,{sys:two?'플러스 2 시스템':'플러스 시스템',f:'수구수 + 1쿠션'+(two?' + 20':''),add:two?20:0,C,F,sim:A3,std:{sd:2,vn:2}});
  }
  return null;
