@@ -310,6 +310,8 @@ function animatePath(path,done){
  for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);L+=l}
  const at=d=>{for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const t=seg[i]?Math.min(1,d/seg[i]):1,a=path[i],b=path[i+1];return{x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t}}d-=seg[i]}return{x:path[0][0],y:path[0][1]}};
  if(matchMedia('(prefers-reduced-motion:reduce)').matches||L<1){done&&done();render();return}
+ if(path.live){/* v2.11: 엔진이 계산한 장면을 그대로 되돌려 봄(systems/shot.js). at(n) n번째 장면의 수구, rate(n) 빠르기, ev 소리 */const V=path.live;let t1=null,ei=0;V.n=V.n0;sysAnim={pos:V.at(V.n0)};GAME.snd('q',V.pw||.5);
+  const run=t=>{if(!sysAnim)return;if(t1!==null)V.n=Math.min(V.n1,V.n+Math.min(50,t-t1)/16.5*V.rate(V.n));t1=t;for(;ei<V.ev.length&&V.ev[ei].f<=V.n;ei++)GAME.snd(V.ev[ei].k,V.ev[ei].v);sysAnim.pos=V.at(V.n);render();if(V.n<V.n1)sysAnim.raf=requestAnimationFrame(run);else{sysAnim=null;done&&done();render()}};sysAnim.raf=requestAnimationFrame(run);return}
  const dur=Math.min(3200,900+L*0.35);let t0=null,vi=0;sysAnim={pos:at(0)};const cum=[];{let a=0;for(const l of seg){a+=l;cum.push(a)}}GAME.snd('q',0.5);
  const go=t=>{if(!sysAnim)return;if(t0===null)t0=t;const u=Math.min(1,(t-t0)/dur),e=1-(1-u)**2;
   sysAnim.pos=at(e*L);for(;vi<cum.length-1&&cum[vi]<=e*L;vi++)GAME.snd('c',600+2800*(1-u));render();if(u<1)sysAnim.raf=requestAnimationFrame(go);else{sysAnim=null;done&&done();render()}};
@@ -714,6 +716,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/dh.js"></script>
 <script src="systems/half.js"></script>
 <script src="systems/front.js"></script>
+<script src="systems/shot.js"></script>
 <script src="systems/plus.js"></script>
 <script src="systems/no-english.js"></script>
 <script src="modes/game.js"></script>

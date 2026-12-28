@@ -76,7 +76,7 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
  const note=(x,y,w,hh)=>{if(geo.rot)[w,hh]=[hh,w];for(const a of[-.5,0,.5])for(const b of[-.5,0,.5])obs.push([x+w*a,y+hh*b])};
  const trail=P=>{for(let i=1;i<P.length;i++){const x0=X(P[i-1].x),y0=Y(P[i-1].y),dx=X(P[i].x)-x0,dy=Y(P[i].y)-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8));for(let j=0;j<=n;j++)obs.push([x0+dx*j/n,y0+dy*j/n])}};
  // 당점을 찍은 수구 그림. 공·길·숫자에서 떨어진 빈 자리에 놓고, 같은 장면(key)에서는 움직이지 않는다.
- // o: clk 당점의 시각(없으면 점을 찍지 않음), text 설명, balls 공들(당구대 좌표), soon 곧 그려질 길들. 돌려주는 값은 떠 있는 단추가 피할 점들
+ // o: clk 당점의 시각(없으면 점을 찍지 않음), dot [좌우, 상하] 팁 수, text 설명, balls 공들(당구대 좌표), soon 곧 그려질 길들. 돌려주는 값은 떠 있는 단추가 피할 점들
  const tipBall=(sys,key,o,z=1)=>{const r=z*Math.max(19,Math.min(38,(Y(H)-Y(0))*.105)),f=Math.max(z<1?10.5:12,Math.min(16,r*.52)),t=o.text||tipName(o.clk);g.font=`800 ${f}px "Noto Sans KR",sans-serif`;
   const w0=Math.max(2*r,g.measureText(t).width+f*.9)+4,h0=2*r+f*1.6+6,[w,hh]=geo.rot?[h0,w0]:[w0,h0],k2=[key,pose(),!!g.stand,Math.round(h.w)].join();
   let at=sys.tipAt;if(z===1&&at&&at.z<1&&(at.key===k2||h.anim))return tipBall(sys,key,o,at.z);if(!at||at.key!==k2&&!h.anim){for(const P of o.soon||[])if(P)trail(P.map(p=>Array.isArray(p)?{x:p[0],y:p[1]}:p));for(const b of o.balls||[])if(b)note(X(b.x),Y(b.y),R*h.k*2+8,R*h.k*2+8);
@@ -91,7 +91,7 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
    at=sys.tipAt={...best,key:k2,z,pose:ps}}
   const{x,y}=at;g.save();g.translate(x,y);turn(g);g.translate(0,-h0/2+r+2);
   ball0(g,0,0,r,COL.w,{up:true});const u=r*TIPVIS/R;g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;for(const i of[1,2,3]){g.beginPath();g.arc(0,0,u*i,0,7);g.stroke()}g.beginPath();g.moveTo(-r,0);g.lineTo(r,0);g.moveTo(0,-r);g.lineTo(0,r);g.stroke();
-  if(o.up)plainDot(g,0,0,r,o.up);else if(o.clk)tipDot(g,0,0,r,o.clk);
+  if(o.dot)plainDot(g,o.dot[0]*r*TIPVIS/R,0,r,o.dot[1]);else if(o.up)plainDot(g,0,0,r,o.up);else if(o.clk)tipDot(g,0,0,r,o.clk);
   g.font=`800 ${f}px "Noto Sans KR",sans-serif`;const tw=g.measureText(t).width+f*.9;g.fillStyle='rgba(12,16,24,.8)';g.beginPath();g.roundRect?g.roundRect(-tw/2,r+4,tw,f*1.5,f*.45):g.rect(-tw/2,r+4,tw,f*1.5);g.fill();g.fillStyle='#fff';g.fillText(t,0,r+4+f*.78);g.restore();
   const A=[];for(let a=-w/2;a<=w/2+1;a+=w/3)for(let b=-hh/2;b<=hh/2+1;b+=hh/3)A.push({x:x+a,y:y+b});return A};
  // 틀에서 읽는 숫자는 틀 위에, 날에서 읽는 숫자는 쿠션 날 안쪽에
