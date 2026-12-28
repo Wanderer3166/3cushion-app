@@ -588,7 +588,7 @@ let homeIntro=true;function showHome(){const h=$('home'),c=$('homeTbl');h.hidden
 /* v1.60(사용자: 개발자 모드 진입이 안 됨): 아티팩트 안에서는 localStorage가 막힐 수 있어 앱 저장값 st.dev에도 기억. 손가락이 조금 움직여도(pointerleave) 끊지 않고, 5번 빠르게 눌러도 켜짐 */
 const DEV=()=>{if(st.dev===1)return true;if(st.dev===0)return false;try{return localStorage.getItem('cushion3-dev')==='1'}catch(e){return false}};
 function setDev(on){st.dev=on?1:0;try{localStorage.setItem('cushion3-dev',on?'1':'0')}catch(e){}try{save()}catch(e){}}
-function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 하프 · 플러스 · 대회전';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
+function applyDev(){const on=DEV(),b=document.querySelector('#home button[data-m=sys]');if(b)b.disabled=false;$('homeS').textContent=on?'개발자 모드 · 파이브 앤 하프 배우기 등':'파이브 앤 하프 · 하프 · 앞돌리기 등';$('mSys').disabled=false;$('mSys').textContent='시스템 연습';if(SYSTEMS.length)buildSysSel();if(st.mode==='sys'&&curSys().id!==st.sys)mountSys()}
 {const c=document.querySelector('#home .cred');let t=null,taps=[];const msg=x=>{c.textContent=x;setTimeout(()=>c.textContent=window.U2?U2.cred():'제작 : 이철성',1800)};
  const flip=()=>{clearTimeout(t);t=null;taps=[];setDev(!DEV());applyDev();size();msg(DEV()?'개발자 모드 켜짐':'개발자 모드 꺼짐');try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}};
  c.addEventListener('pointerdown',e=>{clearTimeout(t);t=setTimeout(flip,2000);const n=Date.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=5)flip()});
@@ -713,6 +713,7 @@ function loadLocal(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 <script src="systems/fh-real.js"></script>
 <script src="systems/dh.js"></script>
 <script src="systems/half.js"></script>
+<script src="systems/front.js"></script>
 <script src="systems/plus.js"></script>
 <script src="systems/no-english.js"></script>
 <script src="modes/game.js"></script>
