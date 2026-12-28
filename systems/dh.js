@@ -56,12 +56,12 @@ function kit(g,h){const u=FHU.paint(g,h),{X,Y,k,fr}=h,{fs}=u,obs=[];
  const way=(p,c,w=3,dash)=>{if(!p)return;u.line(p.map(([x,y])=>({x,y})),c,w,dash);const t=p[p.length-1];g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(t[0]),Y(t[1]),6,0,7);g.fill();g.stroke()};
  const ball=(b,c=COL.w)=>drawBall(g,X(b.x),Y(b.y),Math.max(R*k,7),c),red=p=>{const[x,y]=Array.isArray(p)?p:land(p);ball({x,y},COL.r)};
  const grip=(x,y,dx,dy,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(X(x)+dx*3,Y(y)+dy*3);g.lineTo(X(x)+dx*17-dy*8,Y(y)+dy*17-dx*8);g.lineTo(X(x)+dx*17+dy*8,Y(y)+dy*17+dx*8);g.fill()};
- return{...u,X,Y,o,tag,rim,six,band,way,ball,red,grip,obs}}
+ return{...u,g,X,Y,o,tag,rim,six,band,way,ball,red,grip,obs}}
 const startSide=(q,top)=>q.band([[q.X(0)-q.o,q.Y(H-top*D)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(2*D),q.Y(H)+q.o]],'rgba(255,216,77,.62)');
 const sNum=(q,s,on)=>q.pill(FHU.inv.start(s),String(Math.round(s)),on?'#ffd84d':'rgba(12,16,24,.86)',on?'#15171a':'#ffd84d',on);
 const fNum=(q,f,bg='#ff9d94',fg='#15171a')=>q.pill({g:'f',p:inv.first(f)},String(Math.round(f)),bg,fg,true);
 const tipBox=(t,li)=>`<div class="box"><h3>당점</h3><div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center"><canvas width="216" height="216" id="dhTip" style="width:96px;height:96px" role="img" aria-label="수구의 ${t} 자리"></canvas><ul style="margin:0">${li.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
-const src=a=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a href="https://youtu.be/${id}" target="_blank" rel="noopener" style="color:inherit">${t}</a>: ${w}</li>`).join('')}</ul><p style="font-size:13px;color:var(--mute);margin:6px 0 0">당구대 위의 길은 자료에 나온 도착 자리에 맞춰 그렸습니다. 실제 당구대에서는 천과 쿠션에 따라 반 칸쯤 다를 수 있으니 몇 번 쳐 보고 맞추세요.</p></div>`;
+const src=(a,note)=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a href="${/^https/.test(id)?id:'https://youtu.be/'+id}" target="_blank" rel="noopener" style="color:inherit">${t}</a>: ${w}</li>`).join('')}</ul><p style="font-size:13px;color:var(--mute);margin:6px 0 0">${note||'당구대 위의 길은 자료에 나온 도착 자리에 맞춰 그렸습니다. 실제 당구대에서는 천과 쿠션에 따라 반 칸쯤 다를 수 있으니 몇 번 쳐 보고 맞추세요.'}</p></div>`;
 // ----- 두 화면이 함께 쓰는 틀 -----
 // c: id,name,head,sub,tip,tipText,init(d),guide(),deal(),learn(d)→HTML,act(d,data)→바뀜?,tap(sc,p),pull(sc,p),drawLearn,drawQuiz,rollOf
 function screen(c){const tabs=c.tabs||TABS;registerSystem({
@@ -84,7 +84,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
  answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
   if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
- guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||c.clk||2.5)}},
+ guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src,c.srcNote);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||c.clk||2.5)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},
@@ -93,7 +93,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   else if(z.end){const ok=z.ok>=PASS;box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'통과했습니다.':`${PASS}개부터 통과입니다.`}</div>${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.why}</li>`).join('')}</ul>`:''}<div class="g2"><button class="sbtn" data-go="learn">라인 보기</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
   else{const q=z.list[z.i],r=z.res;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div><div class="res" style="margin-top:4px"><b>${q.ask}</b></div>
-    ${q.o?`<div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
+    ${q.o?`<div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn${q.wd?' wd':''}" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
     <div class="res" aria-live="polite" style="margin:6px 0;min-height:${r?40:0}px">${r?`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}</b>${q.why}`:''}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
   nav(c.id,tabs);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
@@ -106,7 +106,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   this.avoid.push(...q.tipBall(this,m.key,{...(c.tipOf?c.tipOf(d,it,z&&z.res):{clk:c.clk||2.5,up:c.up,text:c.tipText}),balls:[m.b,...(m.balls||[]),...q.obs],soon:m.soon||[]}))},
  _t:{deal:c.deal}
 })}
-window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js)와 하프(half.js)도 같은 틀을 쓴다
+window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js), 하프(half.js), 앞돌리기(front.js), 샷의 기본(shot.js)도 같은 틀을 쓴다
 // ===== 회전 =====
 const S5=[40,45,50,55,60,65,70,80,90],sBall=(s,f)=>place(u=>ballOn(s,f,u));
 const eq=(s,f)=>`출발 ${s} − 1쿠션 ${f} = 라인 ${s-f}`;
