@@ -79,7 +79,7 @@ const SAY={pu:['같은 당점을 부드럽게 밀면 일찍 앞으로 휘어 덜
  dr:['세게 쳐야 역회전이 남아 뒤로 끌립니다. 약하면 가는 동안 풀립니다.','일반 샷은 옆으로, 끌어치기는 뒤로 갑니다.'],
  sp:['세게 치면 역회전이 남아 더 벌어지고, 약하면 풀려 덜 벌어집니다.','더 크게 벌어지고, 쿠션에서는 옆 회전으로 꺾입니다.']};
 const NM=['pu','lf','hit','dr'];
-screen({id:'sh-see',name:'샷의 기본 · 궤적 비교',tag:'샷 궤적 비교',group:'샷의 기본',navName:'샷의 기본',tabs:TABS,head:'샷의 <b>궤적 비교</b>',sub:'같은 두께와 당점에서 샷에 따라 길이 달라집니다.',src:SRC,srcNote:NOTE,
+screen({id:'sh-see',name:'샷의 기본 · 궤적 비교',tag:'샷 궤적 비교',basic:1,group:'샷의 기본',navName:'샷의 기본',tabs:TABS,head:'샷의 <b>궤적 비교</b>',sub:'같은 두께와 당점에서 샷에 따라 길이 달라집니다.',src:SRC,srcNote:NOTE,
  init(d){if(!S[d.k]||d.k==='n')d.k='pu';if(!THS.includes(d.th))d.th=5;d.vs=d.vs?1:0},
  path:d=>play(shot(d.k,d.th),one(d.k,d.th,d.vs),true),
  act(d,a){if(a.k){d.k=a.k;if(S[a.k].soft&&d.th<4)d.th=4}else if(a.th){const L=S[d.k].soft?THS.slice(1):THS;d.th=L[(L.indexOf(d.th)+1)%L.length]}else if(a.vs)d.vs=1-d.vs;else return false;return true},
@@ -114,7 +114,7 @@ const hitBy=(z,k)=>{const sd=side(k,z.sg*1.5);return sim(z.B,z.th,z.dir,sd,S[k].
 const mirror=(z,x,y)=>{const m=p=>({x:x?W-p.x:p.x,y:y?H-p.y:p.y}),t=x!==y?-1:1;return{...z,dir:z.dir*t,sg:z.sg*t,B:{w:m(z.B.w),y:m(z.B.y),r:m(z.B.r)}}};
 const WHY={pu:'앞으로 일찍 휘어야 길이 맞습니다.',lf:'넓게 뻗은 뒤 늦게 휘어야 합니다.',sf:'덜 갈라지고 가볍게 굴러야 합니다.',hit:'옆으로 크게 갈라져야 합니다.',dr:'뒤로 끌려야 합니다.',sp:'옆으로 벌어져 쿠션에서 옆 회전을 받아야 합니다.'};
 const result=(z,k)=>z.ok?`${S[k].nm}: 득점`:`${S[k].nm}: ${z.two?'쿠션 부족':'빗나감'}`;
-screen({id:'sh-use',name:'샷의 기본 · 예제와 연습',tag:'샷 예제·연습',group:'샷의 기본',navName:'샷의 기본',tabs:TABS,head:'샷의 <b>예제와 연습</b>',sub:'같은 배치, 같은 두께에서 샷만 바꿔 쳐 봅니다.',src:SRC,srcNote:NOTE,
+screen({id:'sh-use',name:'샷의 기본 · 예제와 연습',tag:'샷 예제·연습',basic:1,group:'샷의 기본',navName:'샷의 기본',tabs:TABS,head:'샷의 <b>예제와 연습</b>',sub:'같은 배치, 같은 두께에서 샷만 바꿔 쳐 봅니다.',src:SRC,srcNote:NOTE,
  init(d){if(!(d.e>=0&&d.e<EX.length))d.e=0;if(!S[d.k])d.k=EX[d.e].k},
  path:d=>play(hitBy(EX[d.e],d.k),null,false),
  act(d,a){if(a.e!=null){d.e=+a.e;d.k=EX[d.e].k}else if(a.k)d.k=a.k;else return false;return true},

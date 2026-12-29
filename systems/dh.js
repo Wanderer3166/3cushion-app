@@ -65,7 +65,7 @@ const src=(a,note)=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<l
 // ----- 두 화면이 함께 쓰는 틀 -----
 // c: id,name,head,sub,tip,tipText,init(d),guide(),deal(),learn(d)→HTML,act(d,data)→바뀜?,tap(sc,p),pull(sc,p),drawLearn,drawQuiz,rollOf
 function screen(c){const tabs=c.tabs||TABS;registerSystem({
- id:c.id,group:c.group||'대회전 라인',name:c.name,short:(tabs.find(t=>t[0]===c.id)||[])[1],tag:c.tag,note:(tabs.find(t=>t[0]===c.id)||[])[2],
+ id:c.id,basic:c.basic,group:c.group||'대회전 라인',name:c.name,short:(tabs.find(t=>t[0]===c.id)||[])[1],tag:c.tag,note:(tabs.find(t=>t[0]===c.id)||[])[2],
  mount(strip,body,api){this.api=api;const d=api.data(c.id);this.d=d;c.init(d);this.q=null;this.run=(this.run||0)+1;this.shown=false;
   strip.innerHTML='<nav id="dhNav" aria-label="'+(c.navName||'대회전 종류')+'" style="flex:1 1 100%;display:grid;grid-template-columns:repeat('+tabs.length+',minmax(0,1fr));gap:4px"></nav><div class="box grow" id="dhBox"></div>';this.body=body;this.guide();FHU.noTip();
   strip.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset;
