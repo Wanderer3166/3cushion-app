@@ -59,7 +59,7 @@ const tagSpot=z=>{const x=clamp(cueAt(z).x+D*1.05,D,W-2.4*D);const y=slopeY(z,x)
 // 칸은 틀의 포인트에서 센다. 선과 막대를 포인트 줄(DF)까지 그려야 눈으로 센 칸이 숫자와 같다(v2.14)
 const slopeEnds=z=>[slopeY(z,W+DF),slopeY(z,-DF)],slopeSeen=z=>slopeEnds(z).every(y=>y>=-DF&&y<=H+DF);
 function slopeDraw(q,z,lab){const P=clipX(x=>slopeY(z,x),-DF,W+DF,DF);if(P)q.line(P,SKY,2,[7,6]);if(!lab)return;
- const[y0,y1]=slopeEnds(z);if(z.s&&slopeSeen(z)){q.line([{x:W+DF,y:y0},{x:-DF,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:-DF,y:y0},{x:-DF,y:y1}],SKY,4);for(const y of[y0,y1])q.line([{x:-DF-30,y},{x:-DF+30,y}],SKY,3)}
+ const[y0,y1]=slopeEnds(z);if(z.s&&slopeSeen(z)){q.line([{x:W+DF,y:y0},{x:-DF,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:45,y:y0},{x:45,y:y1}],SKY,4);for(const y of[y0,y1])q.line([{x:15,y},{x:75,y}],SKY,3)}
  q.float(...at(q,tagSpot(z)),'기울기 '+sg(z.s),SKY,INK)}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]); // 맞는 순간의 수구 자리
 // 두께 그림: 노란 공을 8로 나누고 수구를 겹친다
