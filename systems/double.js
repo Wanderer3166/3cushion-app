@@ -128,9 +128,9 @@ const landT=(q,z,on)=>{for(const t of T){const x=W-(qOf(z)-DCR.move(z.n,t,z.g))*
 function drawT(q,z,lab,ref){const l=lineT(z),p=[{x:l.x(H+DF),y:H+DF},{x:l.x(-DF),y:-DF}];q.line(p,SKY,2,[7,6]);if(ref){q.line([{x:l.o.x,y:l.o.y+R},{x:l.o.x,y:H+DF}],'rgba(255,216,77,.75)',2,[3,6])}
  if(lab){q.line(p.map(a=>({x:a.x,y:H+DF})),SKY,4);for(const a of p)q.line([{x:a.x,y:H+DF-30},{x:a.x,y:H+DF+30}],SKY,3);q.line([{x:p[1].x,y:-DF},{x:p[1].x,y:H+DF}],'rgba(155,231,255,.35)',1.5,[3,6]);tag(q,lblT(z),`기울기 ${z.n}칸`,SKY,INK)}}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]);
-const thkTag=(q,z)=>{const o=obAt(z);tag(q,{x:o.x-D*.95,y:Math.max(o.y,D*(geo.rot?.62:.3))},`두께 ${DCR.thick[z.n]}`,DARK,YEL)};
+const thkAt=z=>{const o=obAt(z);return{x:o.x-D*.95,y:Math.max(o.y,D*(geo.rot?.62:.3))}},thkTag=(q,z)=>tag(q,thkAt(z),`두께 ${DCR.thick[z.n]}`,DARK,YEL);
 const whyT=z=>{const a=DCR.move(z.n,0),b=DCR.move(z.n,z.t,z.g);return`기울기 ${z.n}칸은 무회전 ${a?kan(a):'제자리'}, ${z.t?`${tn(z.t)}이면 ${kan(b)}`:'그대로 무회전'}입니다.`};
-const lblAt=z=>{const p=lblT(z);return[-.7,-.35,0,.35,.7].map(k=>({x:p.x+k*D,y:p.y}))};
+const lblAt=z=>[[lblT(z),.35],[thkAt(z),.25]].flatMap(([p,w])=>[-2,-1,0,1,2].map(k=>({x:p.x+k*w*D,y:p.y}))); // 당점 공이 이름표를 가리지 않게
 function tilt(o){const off=o.off,listT=()=>o.L||(o.L=allT().filter(z=>!z.g===!off));const setT=(d,cost,free)=>{const z=nearN(listT(),0,z=>cost(z)+(free?0:Math.abs(z.g-(d.g||0))*400));if(z)Object.assign(d,{n:z.n,t:z.t,c:z.c,g:z.g})};
 screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션',navName:'더블쿠션 방식',tabs:TABS,up:3,tipText:TXT(0),
  tipOf:(d,it,r)=>it&&!r?{text:'몇 팁?'}:CLK((it||d).t),
