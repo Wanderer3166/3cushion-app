@@ -8,7 +8,7 @@ window.VIEW=(()=>{
 const S=()=>{const v=st.view||(st.view={eye:false,flip:false,auto:true,h:.9});if(!v.on2){v.on2=1;v.auto=true;if(v.sys)v.sys.auto=true}return v};
 const whole=()=>sys()||S().far!==false; // 3D 전체(기본) / 가까이
 // 시스템 연습(v1.98, 12-25 사용자): 숫자를 읽는 화면이라 치는 방향을 따라 돌지 않고, 당구대를 놓인 방향 그대로 뒤에서 본다(늘 전체). 손으로 끌어 돌린 각도 a와 눈높이 p(도)는 따로 기억한다(v1.99). 세로 화면의 3D는 1쿠션을 향해 올려 치는 쪽에서 본다
-const sys=()=>st.mode==='sys',sysOk=()=>{const s=curSys();return!!s&&/^(fh|dh|ps|hf|ft|sh)-/.test(s.id)};
+const sys=()=>st.mode==='sys',sysOk=()=>{const s=curSys();return!!s&&/^(fh|dh|ps|hf|ft|sh|dc)-/.test(s.id)};
 const V=()=>sys()?S().sys||(S().sys={eye:false,flip:false,auto:true}):S();
 const can=()=>!!(window.U2&&U2.live)&&(!sys()||sysOk());
 const src=()=>st.mode==='game'?GAME:HAND;
