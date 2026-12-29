@@ -185,7 +185,7 @@ registerSystem({
   this.api.render()},
  dir(){const z=this.q;if(!this.ex||z&&z.end||z&&z.step==='calc')return null;const q=this.cur(),on=z&&z.step==='line',L=on?z.L:q.A;return q.K.ob?[q.w,L.g]:[L.g,aimPt(on?z.f:q.A.f)]},
  draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;
+  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,late,tipBall}=FHU.paint(g,h),pl=this.play;
   const goal=(T,bg,fg)=>{const c=q.K.four?G.l:G.t,t=q.K.four?{g:'l',p:FHR.line4[T],out:true}:{g:'t',p:inv.third(T),out:true},a=c.at(t.p);g.strokeStyle=c.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(t);pill(t,String(T),bg||c.col,fg||'#15171a',true)};
   const num=(s,f,bg,fg)=>{const v=show(q,s,toC(q,q.T));pill(inv.start(s),String(v.S),bg||G.sl.col,fg||'#15171a',true);pill({g:'f',p:inv.first(f)},String(v.F),bg||G.f.col,fg||'#15171a',true)};
   const aimLine=(L,f,col)=>{const m=read(L.g,f);if(!m)return null;line([m.q,L.g],'rgba(255,255,255,.4)',1.6,[6,6]);line([L.g,m.a],col,2.6);if(q.K.ob){line([q.w,L.g],col,2.6);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.arc(X(L.g.x),Y(L.g.y),R*k,0,7);g.stroke()}startTag(m,L.g,[q.w,q.r,q.y]);return m};
@@ -198,7 +198,7 @@ registerSystem({
   else if(z.step==='line'){const m=aimLine(z.L,z.f,'#fff');grip({g:'f',p:inv.first(z.f)});if(m)grip(inv.start(m.s));goal(z.T)}
   else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
   const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
-  ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]));
+  ids.forEach((c,i)=>late(()=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c])));
   // 자리는 배치마다 한 번 정한다: 세 공과 정답대로 굴러가는 길을 피한다
   if(!q.way)q.way=hitAll(q,A.ang,A.f).frames.map(f=>f[0]);
   this.avoid.push(...tipBall(this,'b'+[q.i,z?1:0],{clk:FHR.clock(z&&z.f!=null?z.f:A.f),balls:[q.w,q.r,q.y],soon:[q.way,[A.g,aimPt(A.f)],[q.w,A.g]]}))},

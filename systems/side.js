@@ -67,11 +67,11 @@ const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI
 const clip=P=>{const o=[];for(let i=0;i<=240;i++){const x=P[0].x+(P[1].x-P[0].x)*i/240,y=P[0].y+(P[1].y-P[0].y)*i/240;if(x>=-DF&&x<=W+DF&&y>=-DF&&y<=H+DF)o.push({x,y})}return o.length>1?[o[0],o[o.length-1]]:null};
 const seen=g=>[-DF,H+DF].every(y=>lineX(g,y)>=0&&lineX(g,y)<=W);
 const tagSpot=g=>{const b=cueAt(g),y=Math.min(b.y+D*.55,H-D*(geo.rot?.8:.45)),x=lineX(g,y),r=redAt(g.T),d=D*(geo.rot?.55:.95);return{x:clamp(x+d<W-D*.6&&!(Math.abs(x+d-r.x)<D*.8&&r.y-y<D*.6)?x+d:x-d,D*.7,W-D*.7),y}};
-const around=g=>{const p=tagSpot(g);return[-.6,-.3,0,.3,.6].flatMap(k=>[{x:p.x+k*D,y:p.y},{x:p.x,y:p.y+k*D}])}; // 당점 그림이 이 글자를 피하게
+const BAR=H-45; // 기울기 막대는 틀의 도착 숫자와 겹치지 않게 천 위에
 // 겨냥선. 칸은 틀의 포인트에서 세므로 포인트 줄까지 긋고, 옮겨 간 칸을 아래 틀에 막대로 보인다
 function slopeDraw(q,g,text,bar=true){const P=clip([{x:lineX(g,-DF),y:-DF},{x:lineX(g,H+DF),y:H+DF}]);if(P)q.line(P,SKY,2,[7,6]);if(!text)return;
- if(bar&&g.s&&seen(g)){const a=lineX(g,-DF),b=lineX(g,H+DF);q.line([{x:a,y:-DF},{x:a,y:H+DF}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:a,y:H+DF},{x:b,y:H+DF}],SKY,4);for(const x of[a,b])q.line([{x,y:H+DF-30},{x,y:H+DF+30}],SKY,3)}
- tag(q,tagSpot(g),text,SKY,INK)}
+ if(bar&&g.s&&seen(g)){const a=lineX(g,-DF),b=lineX(g,H+DF);q.line([{x:a,y:-DF},{x:a,y:H+DF}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:a,y:BAR},{x:b,y:BAR}],SKY,4);for(const x of[a,b])q.line([{x,y:BAR-30},{x,y:BAR+30}],SKY,3)}
+ q.float(...at(q,tagSpot(g)),text,SKY,INK)}
 const thick=th=>{const r=20,o=2*r*(1-th/8);return`<svg viewBox="0 0 88 44" role="img" aria-label="두께 8분의 ${th}" style="width:100%;max-width:88px"><circle cx="23" cy="22" r="${r}" fill="${COL.y}"/>${[1,2,3,4,5,6,7].map(i=>{const x=3+i*5,h=Math.sqrt(r*r-(x-23)**2);return`<path d="M${x} ${22-h}V${22+h}" stroke="#15171a" stroke-opacity=".35"/>`}).join('')}<circle cx="${23+o}" cy="22" r="${r}" fill="#fff" fill-opacity=".82" stroke="#15171a" stroke-width="1.2"/></svg>`};
 const thicks=A=>`<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;margin-bottom:6px">${A.map(th=>`<div>${thick(th)}<br><b>${th}/8</b></div>`).join('')}</div>`;
 const res=(a,b)=>`<div class="res" aria-live="polite" style="margin-top:4px;min-height:44px"><b class="big">${a}</b>${b}</div>`,HINT='<p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">세 공을 손으로 끌어 옮깁니다.</p>';
@@ -109,9 +109,9 @@ function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=
  move:()=>null,
  dir(d,it){const z=d||it,h=hitAt(G(z),d?d.th:bestOf(it));return[h.b,h.g]},
  drawLearn(q,d,me){const g=G(d),h=hitAt(g,d.th),p=pathOf(d,d.th),r=redAt(g.T);slopeDraw(q,g,o.slopeText(d),o.bar);o.rail(q,d,{all:true});if(me.shown)q.way(p,GRN);
-  q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+id(d),soon:[p],balls:[h.o,r,...around(g)]}},
+  q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+id(d),soon:[p],balls:[h.o,r]}},
  drawQuiz(q,it,f,r,me){const g=G(it),h=hitAt(g,bestOf(it)),e=redAt(g.T);if(r||it.line)slopeDraw(q,g,r?o.slopeText(it):'',o.bar);o.rail(q,it,{all:!!r,kind:it.kind});
-  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);if(it.kind!=='half'||r)q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e,...r?around(g):[]]}},
+  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);if(it.kind!=='half'||r)q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,...it.kind!=='half'||r?[e]:[]]}},
  deal(){const out=[],bag=shuf([...list()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
   const add=(z,x)=>{z={...z,...x};z.path=pathOf(z,bestOf(z));out.push(z)},four=(a,c)=>[...new Set([a,...shuf(c)])].slice(0,4).sort((x,y)=>x-y);
   const shot=(f,say2)=>{const z=take(f),S=o.sumOf(z),th=bestOf(z),t=S-th,bad=[];for(const h of[1,2,3,4])for(const u of[0,.5,1,1.5,2,2.5,3,4])if((t%1?true:u%1===0)&&Math.abs(h+u-S)>=1&&Math.abs(h+u-S)<=2)bad.push(code(h,u));

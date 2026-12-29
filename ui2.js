@@ -58,6 +58,8 @@ body.u2 #gUI{z-index:30}
 #u2d.slim .bx [style*="space-between"],#u2d.slim .bx [style*="auto minmax(0,1fr) auto"]{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:0 6px!important;font-size:12px!important}#u2d.slim .bx [style*="auto minmax(0,1fr) auto"]>.res{order:3;flex:1 1 100%}
 #u2d.slim .bx [style*="px minmax(0,1fr)"]{display:block!important;font-size:12px!important;text-align:center}#u2d.slim .bx [style*="line-height:1.5"]{font-size:0!important;text-align:center}#u2d.slim .bx [style*="line-height:1.5"] b{font-size:13px}
 #u2d.slim .bx .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#u2d.slim .bx .seg:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}#u2d.slim .bx .seg button{min-height:30px;padding:0!important;font-size:12px;letter-spacing:-.05em;line-height:1.15;word-break:keep-all}#u2d.slim .bx .seg:has(>:nth-child(5)) button{font-size:14px}#u2d.slim .bx [style*="repeat("]:has(>:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+/* 답 글자가 길거나(−1.5, 3/8 1팁) 답을 고른 뒤에는 두 칸씩: 세 칸으로 나누면 글자가 단추 밖으로 넘친다(v2.20) */
+#u2d.slim.slim.slim .bx [style*="repeat("]:is(.lw,:has(>.sbtn:disabled)){grid-template-columns:repeat(2,minmax(0,1fr))!important}#u2d.slim.slim.slim .bx .lw:not(:has(>.sbtn:disabled))>.sbtn:last-child:nth-child(odd){grid-column:1/-1}
 /* 답을 고른 뒤에는 정답과 고른 답만 남기고, 나가기·다음은 늘 보이게 바닥에 붙인다 */
 #u2d.slim .bx .sbtn:disabled:is([data-v],[data-a]):not([style*=background]){display:none}#u2d.slim .bx .g2{position:sticky;bottom:0;background:#14171a;padding-top:3px}
 #u2d.slim .bx .g2,#u2d.slim .bx [style*="repeat("]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;margin:4px 0 0!important}#u2d.slim .bx .sbtn{min-height:36px!important;padding:0 1px;font-size:12px!important;letter-spacing:-.05em;margin-top:0!important}#u2d.slim .bx .sbtn[data-v],#u2d.slim .bx .sbtn[data-a],#u2d.slim .bx .sbtn[data-c],#u2d.slim .bx [style*="repeat("] .sbtn[data-t]{font-size:16px!important}
@@ -106,6 +108,10 @@ html.sbr #u2d [aria-pressed=true],html.sbr #u2p [aria-pressed=true],html.sbr #u2
 #u2d>.go,#u2d.sys>.go{position:relative;border-radius:12px;background:linear-gradient(180deg,#ff7a64 0,#ea4334 14%,#cf281f 52%,#a81812 100%);box-shadow:inset 0 1.5px 0 rgba(255,235,225,.75),inset 0 -2px 3px rgba(80,0,0,.45),0 4px 0 #6d0d09,0 7px 10px rgba(0,0,0,.55);margin-bottom:5px;text-shadow:0 1.5px 1px rgba(80,0,0,.65);transition:transform .07s,box-shadow .07s}
 #u2d>.go::before{content:"";position:absolute;left:5%;right:5%;top:4px;height:38%;border-radius:9px 9px 50% 50%/9px 9px 100% 100%;background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.04));pointer-events:none}
 #u2d>.go:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 2px 5px rgba(70,0,0,.6),0 0 0 #6d0d09,0 1px 3px rgba(0,0,0,.6)}#u2d>.go:disabled{opacity:1;filter:grayscale(.55) brightness(.7)}
+/* 설명 판은 뒤의 당구대가 비쳐 보인다(v2.20, 12-30 사용자: 까만 화면이 당구대를 가려 답답함). 글자는 밝게, 그림자를 둘러 어디서나 읽힌다 */
+body.u2 #u2s{--mute:#d6dce1;--ink:#fff;--line:rgba(255,255,255,.3);background:rgba(10,13,16,.5);color:#fff;border-color:rgba(255,255,255,.35);text-shadow:0 0 2px #000,0 1px 3px #000}
+body.u2:has(#u2s:not([hidden])) :is(#u2d,#u2p,#u2t){visibility:hidden}/* 뒤의 단추 글자까지 비치면 겹쳐 읽기 어렵다. 당구대만 비치게 */
+body.u2 #u2s .box{background:rgba(10,13,16,.16);border-color:rgba(255,255,255,.22)}body.u2 #u2s .hdr{background:rgba(14,17,20,.86);margin:0 -10px;padding:8px 10px}body.u2 #u2s :is(button,select){text-shadow:none}
 /* 설명 판, 메뉴 */
 #u2s,#u2m{position:absolute;z-index:20;box-sizing:border-box;background:#14171a;color:#f5f6f3;border:1px solid #4a545d;overflow:auto;overscroll-behavior:contain;padding:0 10px 14px;border-radius:14px 14px 0 0;left:0;right:0;bottom:0;max-height:72%;font:500 15px/1.5 "Noto Sans KR",system-ui,sans-serif}
 #u2s.side,#u2m.side{left:auto;top:0;width:min(400px,60%);max-height:none;border-radius:14px 0 0 14px}
@@ -150,7 +156,7 @@ function backBtn(){let b=q('u2back');const need=st.ui2===0;if(!need){if(b)b.remo
 function sync(){const want=on();backBtn();if(want===live)return live;live=want;const strip=document.querySelector('.strip'),C=q('colC');
  document.documentElement.classList.toggle('u2',live);document.documentElement.classList.toggle('sbr',/SamsungBrowser/.test(navigator.userAgent));document.body.classList.toggle('u2',live);
  if(live){if(!q('u2css')){const e=document.createElement('style');e.id='u2css';e.textContent=css.replace(/#u2[dp][^{}]*\{[^{}]*\}/g,r=>r.replace(/(font-size:|font:600 )(\d+)px/g,'$1calc($2px*var(--fz,1))'));document.head.appendChild(e)}
-  q('colA').classList.remove('stk','flat');d=mk('u2d','');p=mk('u2p','',{hidden:true});s=mk('u2s',hdr('자세히'),{hidden:true});m=mk('u2m','',{hidden:true});s.append(strip,C);homeOn();
+  q('colA').classList.remove('stk','flat');d=mk('u2d','');p=mk('u2p','',{hidden:true});s=mk('u2s',hdr('자세히'),{hidden:true});m=mk('u2m','',{hidden:true});s.append(strip,C);new MutationObserver(()=>{if(st.mode==='sys')render()}).observe(s,{attributes:true,attributeFilter:['hidden']});homeOn();
   s.addEventListener('click',e=>{if(e.target.closest('[data-x]'))s.hidden=true});wire()}
  else{homeOff();pad=null;vis='';strip.append(q('sysGrp'),q('sysS'));app.append(strip,C);for(const e of[d,p,s,m])e.remove();for(const k of['position','left','top'])cv.style[k]=''}
  return live}
@@ -246,9 +252,9 @@ function build(){const mode=st.mode;if(vis===mode)return;vis=mode;closePad();s.h
 const fits=new Map();let fnt=0;if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{fnt++;up()});
 function fitT(root,sel){const z=d.style.getPropertyValue('--tz');for(const e of root.querySelectorAll(sel)){if(!e.offsetParent||!e.textContent)continue;const b=e.closest('button')||e,bw=b.clientWidth,key=[sel,z,fnt,d.className,p.className,bw,e.className,e.textContent].join('|');if(e.fitK===key)continue;e.fitK=key;let v=fits.get(key);
   if(v==null){const g=getComputedStyle(b),av=bw-(b.classList.contains('go')?6:Math.max(3,Math.min(8,parseFloat(g.paddingLeft))))*2,R1=document.createRange(),wd=()=>{R1.selectNodeContents(e);const q=R1.getBoundingClientRect().width,k=b.getBoundingClientRect().width/b.offsetWidth||1;return q/k};e.style.fontSize='';v='';
-   if(wd()>av+.5){let x=parseFloat(getComputedStyle(e).fontSize);for(let i=0;i<4;i++){e.style.fontSize=x+'px';const w=wd();if(w<=av+.5)break;x*=Math.min(.98,av/w)}v=x+'px';e.style.fontSize=v}
+   if(wd()>av+.5){let x=parseFloat(getComputedStyle(e).fontSize);for(let i=0;i<4;i++){e.style.setProperty('font-size',x+'px','important');const w=wd();if(w<=av+.5)break;x*=Math.min(.98,av/w)}v=x+'px'}
    if(fits.size>400)fits.clear();fits.set(key,v)}
-  e.style.fontSize=v}}
+  v?e.style.setProperty('font-size',v,'important'):e.style.fontSize=v}}
 // 긴 오른쪽 띠에서 칸을 넉넉히 쓴다. 설명까지 넣어 보고, 넘치면 설명을 빼고, 그래도 넘치면 예전처럼 좁게
 function room(){const bx=d.querySelector('.bx'),box=q('fhBox')||q('dhBox'),C=['room','txt','wide','lean','ti1'];if(!bx)return;const sp=d.classList.contains('sp');if(!box||!d.slim&&!d.snug){d.classList.remove(...C);return}
  const key=[bx.clientWidth,bx.clientHeight,d.style.getPropertyValue('--tz'),fnt,q('sysS').textContent].join('|');if(d.roomK===key&&d.roomC===d.className)return;

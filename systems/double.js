@@ -129,11 +129,10 @@ const hasRed=z=>!!goT(z).red;
 const landT=(q,z,on)=>{for(const t of T){const x=W-(qOf(z)-DCR.move(z.n,t,z.g))*D;if(x<W&&t!==on)tag(q,foot(x),String(t),DARK,PUR)}if(on!=null)tag(q,foot(W-z.c*D),on?on+'팁':'무회전',PUR,INK,true)};
 // 칸은 틀의 포인트에서 센다. 선과 막대를 포인트 줄(DF)까지 그려야 눈으로 센 칸이 숫자와 같다(12-29 사용자 지적: 날까지만 그려 4칸이 3.5칸으로 보였음)
 function drawT(q,z,lab,ref){const l=lineT(z),p=[{x:l.x(H+DF),y:H+DF},{x:l.x(-DF),y:-DF}];q.line(p,SKY,2,[7,6]);if(ref){q.line([{x:l.o.x,y:l.o.y+R},{x:l.o.x,y:H+DF}],'rgba(255,216,77,.75)',2,[3,6])}
- if(lab){q.line(p.map(a=>({x:a.x,y:H+DF})),SKY,4);for(const a of p)q.line([{x:a.x,y:H+DF-30},{x:a.x,y:H+DF+30}],SKY,3);q.line([{x:p[1].x,y:-DF},{x:p[1].x,y:H+DF}],'rgba(155,231,255,.35)',1.5,[3,6]);tag(q,lblT(z),`기울기 ${z.n}칸`,SKY,INK)}}
+ if(lab){q.line(p.map(a=>({x:a.x,y:H-45})),SKY,4);for(const a of p)q.line([{x:a.x,y:H-75},{x:a.x,y:H-15}],SKY,3);q.line([{x:p[1].x,y:-DF},{x:p[1].x,y:H+DF}],'rgba(155,231,255,.35)',1.5,[3,6]);q.float(...at(q,lblT(z)),`기울기 ${z.n}칸`,SKY,INK)}}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]);
-const thkAt=z=>{const o=obAt(z);return{x:o.x-D*.95,y:Math.max(o.y,D*(geo.rot?.62:.3))}},thkTag=(q,z)=>tag(q,thkAt(z),`두께 ${DCR.thick[z.n]}`,DARK,YEL);
+const thkAt=z=>{const o=obAt(z);return{x:o.x-D*.95,y:Math.max(o.y,D*(geo.rot?.62:.3))}},thkTag=(q,z)=>q.float(...at(q,thkAt(z)),`두께 ${DCR.thick[z.n]}`,DARK,YEL);
 const whyT=z=>{const a=DCR.move(z.n,0),b=DCR.move(z.n,z.t,z.g);return`기울기 ${z.n}칸은 무회전 ${a?kan(a):'제자리'}, ${z.t?`${tn(z.t)}이면 ${kan(b)}`:'그대로 무회전'}입니다.`};
-const lblAt=z=>[[lblT(z),.35],[thkAt(z),.25]].flatMap(([p,w])=>[-2,-1,0,1,2].map(k=>({x:p.x+k*w*D,y:p.y}))); // 당점 공이 이름표를 가리지 않게
 function tilt(o){const off=o.off,listT=()=>o.L||(o.L=allT().filter(z=>!z.g===!off));const setT=(d,cost,free)=>{const z=nearN(listT(),0,z=>cost(z)+(free?0:Math.abs(z.g-(d.g||0))*400));if(z)Object.assign(d,{n:z.n,t:z.t,c:z.c,g:z.g})};
 screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션',navName:'더블쿠션 방식',tabs:TABS,up:3,tipText:TXT(0),
  tipOf:(d,it,r)=>it&&!r?{text:'몇 팁?'}:CLK((it||d).t),
@@ -146,8 +145,8 @@ screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션'
   else setT(d,z=>Math.abs(z.n-d.n)*1000+Math.abs(qOf(z)-h.q)*20+Math.abs(z.c-q)*30)}, // 노란 공은 되도록 그대로 두고 회전을 바꾼다
  move:()=>null,
  dir(d,it){const g=goT(d||it);return[g.b,g.g]},
- drawLearn(q,d,me){const g=goT(d);drawT(q,d,true,true);if(me.shown)q.way(g.path,GRN);landT(q,d,d.t);thkTag(q,d);q.ball(g.o,COL.y);g.red&&q.red([g.red.x,g.red.y]);ghost(q,g.g);q.grip(W-d.c*D,H,0,-1,PUR);return{b:g.b,key:'tilt'+[d.n,d.t,d.c,d.g],soon:[g.path],balls:[g.o,...g.red?[g.red]:[],...lblAt(d)]}},
- drawQuiz(q,it,f,r,me){const g=goT(it);drawT(q,it,r||it.kind!=='n',r||it.kind!=='n');if(r&&me.shown)q.way(g.path,GRN);if(r){landT(q,it,it.t);thkTag(q,it)}else if(it.kind==='t')q.grip(W-it.c*D,H,0,-1,PUR);q.ball(g.o,COL.y);if(g.red&&it.kind!=='z')q.red([g.red.x,g.red.y]);if(r)ghost(q,g.g);return{b:g.b,key:'tiltq'+me.q.i,soon:[g.path],balls:[g.o,...g.red?[g.red]:[],...lblAt(it)]}},
+ drawLearn(q,d,me){const g=goT(d);drawT(q,d,true,true);if(me.shown)q.way(g.path,GRN);landT(q,d,d.t);thkTag(q,d);q.ball(g.o,COL.y);g.red&&q.red([g.red.x,g.red.y]);ghost(q,g.g);q.grip(W-d.c*D,H,0,-1,PUR);return{b:g.b,key:'tilt'+[d.n,d.t,d.c,d.g],soon:[g.path],balls:[g.o,...g.red?[g.red]:[]]}},
+ drawQuiz(q,it,f,r,me){const g=goT(it);drawT(q,it,r||it.kind!=='n',r||it.kind!=='n');if(r&&me.shown)q.way(g.path,GRN);if(r){landT(q,it,it.t);thkTag(q,it)}else if(it.kind==='t')q.grip(W-it.c*D,H,0,-1,PUR);q.ball(g.o,COL.y);if(g.red&&it.kind!=='z')q.red([g.red.x,g.red.y]);if(r)ghost(q,g.g);return{b:g.b,key:'tiltq'+me.q.i,soon:[g.path],balls:[g.o,...g.red?[g.red]:[]]}},
  deal(){const out=[],bag=shuf([...listT()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]},add=(z,x)=>out.push({...z,...x,path:goT(z).path});
   add(take(()=>true),{kind:'h',o:[1,2,3,4],lab:v=>v+'/8',ans:0});{const z=out[0];z.ans=TH[z.n];z.ask=`기울기 ${z.n}칸. 1쿠션에 곧게 보내는 두께는?`;z.why=`기울기에서 1을 뺀 ${z.ans}/8입니다.`}
   for(const n of shuf([...N]))add(take(z=>z.n===n),{kind:'n',o:N,lab:v=>v+'칸',ans:n,ask:off?'선을 틀까지 늘리면 기울기는?':'수구와 노란 공의 기울기는?',why:`선이 두 장쿠션 사이에서 옆으로 ${n}칸 갑니다.`});

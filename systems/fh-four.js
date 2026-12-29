@@ -86,7 +86,7 @@ registerSystem({
  dir(){const z=this.q,C=this.C;if(!C||z&&z.end)return null;let b,f;if(!z){const no=this.last==='no';b=(no?C.no:C.ok).b;f=no?raw(this.d.s,this.d.L):aim(this.d.s,this.d.L)}else{if(!z.res)return null;const q=z.list[z.i];f=aim(q.s,q.L);b=from(q.s,f).b}const m=b&&read(b,f);return m&&[m.q,m.a]},
  draw(g,h){if(!this.d||!this.C)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;this.avoid=z&&z.end?[]:LS.map(n=>({x:X(0)+20,y:Y(FHR.line4[n]*D)}));if(z&&z.end)return;
-  const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{grip,pill,nose,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),r=z&&z.res;
+  const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{grip,pill,nose,board,line,startBand,startTag,late,tipBall}=FHU.paint(g,h),r=z&&z.res;
   const P=p=>p.map(([x,y])=>({x,y})),lq={g:'l',p:FHR.line4[q.L]},sq=inv.start(q.s),fp=(f,bg,fg)=>pill({g:'f',p:inv.first(f)},String(f),bg,fg,true);
   const end=(t,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(t.x),Y(t.y),6,0,7);g.fill();g.stroke()};
   const way=(t,c,w,dash)=>{if(t&&t.path){line(P(t.path),c,w,dash);end(t,c)}};
@@ -107,7 +107,7 @@ registerSystem({
    if(r&&!r.roll){if(q.s!==50)way(ref(q.L),'rgba(255,255,255,.5)',1.6,[7,6]);if(!r.ok&&q.kind==='aim')way(mine,'#ff6a5c',2,[9,6]);way(good,'#5fe08a',3)}
    if(r){if(!r.ok&&q.kind==='aim')fp(r.a,'#d42a20','#fff');fp(aim(q.s,q.L),'#1f8a4c','#fff')}}
   goal();if(q.kind==='learn')for(const s of this.starts())if(s!==q.s&&s!==50)pill(inv.start(s),String(s),'rgba(12,16,24,.86)',G.sl.col);
-  const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w);
+  const at=h.anim||b;if(at)late(()=>drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w));
   // 문제에서는 코너(1시 반)인지가 답의 실마리라, 풀기 전에는 당점을 찍지 않는다
   const C=this.C,F=aim(q.s,q.L),ask=q.kind==='aim'&&!r,way0=q.kind==='learn'?[C.ok.path,C.no.path,C.ref&&C.ref.path]:[from(q.s,F).path,(ref(q.L)||{}).path,...(q.kind==='aim'?q.o.map(f=>(from(q.s,f)||{}).path):[])];
   this.avoid.push(...tipBall(this,q.kind==='learn'?'see'+[q.s,q.L]:'q'+z.i,{clk:ask?0:q.kind==='fix'||hideLine?2.5:FHR.clock(q.kind==='learn'&&this.last==='no'?raw(q.s,q.L):F),text:ask?'당점은?':'',balls:[b||place(q.s,F)],soon:way0}))},

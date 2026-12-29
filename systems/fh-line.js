@@ -76,12 +76,12 @@ registerSystem({
   this.api.render()},
  dir(){const c=this.d&&this.d.b&&this.cur(),m=c&&c.b&&read(c.b,c.f);return m&&[m.q,m.a]},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q,{grip,pill,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
+  const{X,Y,k}=h,z=this.q,{grip,pill,board,line,startBand,startTag,late,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
   const sq=s=>s<=50?{g:'sl',p:inv.start(s).p}:inv.start(s),fq=f=>({g:'f',p:inv.first(f)});
   const shot=(r,col,dash)=>{line([r.q,r.a],col,3,dash)};
   // 1쿠션 뒤의 길(설명용): 2쿠션 자리는 대략의 위치
   const after=(r,col)=>{const T=clamp(r.t,0,80),y2=clamp(.1+r.f*.0098,.1,.7)*H;line([{x:W-inv.first(r.f)*D,y:0},{x:W,y:y2},{x:W-inv.third(T)*D,y:H+DF}],col,1.8,[7,6])};
-  const ball=()=>drawBall(g,X(c.b.x),Y(c.b.y),Math.max(R*k,7),COL.w);
+  const ball=()=>late(()=>drawBall(g,X(c.b.x),Y(c.b.y),Math.max(R*k,7),COL.w));
   const goal=()=>{const a={x:G.t.at(tq.p).x,y:H+DF}; /* 계산은 틀의 포인트로 한다. 떨어지는 날은 3단계 */g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(tq,String(c.T),G.t.col,'#15171a',true)};
   const me=read(c.b,c.f);this.avoid=[];
   // 겨냥을 움직이는 동안 자리가 바뀌지 않게, 정답 선까지 미리 피한다

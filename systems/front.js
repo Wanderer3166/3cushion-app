@@ -56,12 +56,11 @@ function rail(q,z,on){ // on: {v,T} 켤 숫자
 const clipX=(f,x0,x1,m=0)=>{const P=[];for(let i=0;i<=320;i++){const x=x0+(x1-x0)*i/320,y=f(x);if(y>=-m&&y<=H+m)P.push({x,y})}return P.length>1?[P[0],P[P.length-1]]:null};
 const halfDraw=(q,v,c,w)=>{const P=clipX(x=>lineY(v,x),0,W);if(P)q.line(P,c,w)};
 const tagSpot=z=>{const x=clamp(cueAt(z).x+D*1.05,D,W-2.4*D);const y=slopeY(z,x),o=D*(geo.rot?.8:.42),up=z.s>0||y+o>H-D*.3;return{x,y:clamp(y+(up?-o:o),D*.3,H-D*.3)}};
-const around=z=>{const p=tagSpot(z);return[-.6,-.3,0,.3,.6].flatMap(k=>[{x:p.x+k*D,y:p.y},{x:p.x,y:p.y+k*D}])}; // 당점 그림이 이 글자를 피하게
 // 칸은 틀의 포인트에서 센다. 선과 막대를 포인트 줄(DF)까지 그려야 눈으로 센 칸이 숫자와 같다(v2.14)
 const slopeEnds=z=>[slopeY(z,W+DF),slopeY(z,-DF)],slopeSeen=z=>slopeEnds(z).every(y=>y>=-DF&&y<=H+DF);
 function slopeDraw(q,z,lab){const P=clipX(x=>slopeY(z,x),-DF,W+DF,DF);if(P)q.line(P,SKY,2,[7,6]);if(!lab)return;
  const[y0,y1]=slopeEnds(z);if(z.s&&slopeSeen(z)){q.line([{x:W+DF,y:y0},{x:-DF,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:-DF,y:y0},{x:-DF,y:y1}],SKY,4);for(const y of[y0,y1])q.line([{x:-DF-30,y},{x:-DF+30,y}],SKY,3)}
- const p=tagSpot(z);tag(q,p,'기울기 '+sg(z.s),SKY,INK)}
+ q.float(...at(q,tagSpot(z)),'기울기 '+sg(z.s),SKY,INK)}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]); // 맞는 순간의 수구 자리
 // 두께 그림: 노란 공을 8로 나누고 수구를 겹친다
 const thick=th=>{const r=20,o=2*r*(1-th/8);return`<svg viewBox="0 0 88 44" role="img" aria-label="두께 8분의 ${th}" style="width:100%;max-width:88px"><circle cx="65" cy="22" r="${r}" fill="${COL.y}"/>${[1,2,3,4,5,6,7].map(i=>{const x=45+i*5,h=Math.sqrt(r*r-(x-65)**2);return`<path d="M${x} ${22-h}V${22+h}" stroke="#15171a" stroke-opacity=".35"/>`}).join('')}<circle cx="${65-o}" cy="22" r="${r}" fill="#fff" fill-opacity=".82" stroke="#15171a" stroke-width="1.2"/></svg>`};
@@ -87,9 +86,9 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
  move:()=>null,
  dir(d,it){const z=d||it,h=hitAt(z,d?d.th:bestOf(it));return[h.b,h.g]},
  drawLearn(q,d,me){const h=hitAt(d,d.th),p=track(d,d.th),r=redAt(d.T);slopeDraw(q,d,true);rail(q,d,{v:1,T:1});halfDraw(q,d.v,'rgba(255,216,77,.55)',5);if(me.shown)q.way(p,GRN);
-  q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r,...around(d)]}},
+  q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r]}},
  drawQuiz(q,it,f,r,me){const h=hitAt(it,bestOf(it)),e=redAt(it.T),k=it.kind;if(r||k==='s')slopeDraw(q,it,!!r);rail(q,it,{v:r,T:r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);
-  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e,...r?around(it):[]]}},
+  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e]}},
  deal(){const out=[],bag=shuf([...list()]),used=new Set(),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
   const add=(z,x)=>{z={...z,...x};z.path=track(z,bestOf(z));out.push(z)},four=(a,c)=>[...new Set([a,...shuf(c)])].slice(0,4).sort((x,y)=>x-y);
   const code=(th,t)=>th*10+t,lab=c=>`${Math.floor(c/10)}/8 ${tn(c%10)}`;
