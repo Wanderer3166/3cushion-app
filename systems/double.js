@@ -8,14 +8,16 @@
 //   필승당구레슨 b17E32pEx80(표 전체), 양빵당구 Xn9iZH83Usc(2칸→0, 4칸→1이 같음)
 //  1적구가 쿠션에서 떨어진 배치(v2.15): 필승당구레슨 lctxir_-gEY·7w8EZlHHBT4. 공 맞은편부터 3팁이 기울기 칸, 1팁에 한 칸
 //  v2.16: 붙은 공의 표를 그대로 쓰던 것을 위 규칙으로 바꿈(12-29 사용자 지적: 무회전·1팁이 너무 멀리 감). 엔진과 차이 평균이 줄어듦
+//  v2.17: 두께를 (기울기 − 1)/8로 바꿈(12-29 사용자 지적: 기울기 2칸을 곧게 보내려면 1/8, 3팁이 2칸이니 2팁은 1.4칸). 양빵당구 Xn9iZH83Usc가 2·3·4칸에 1·2·3/8로 같고,
+//   엔진에서 수구가 1쿠션에 수직으로 들어가는 두께도 0.8~1.0, 1.5~2.0, 2.3~3.1(/8). 앞의 2/8·2.5/8·3/8은 필승당구레슨 b17E32pEx80의 두께
 // 엔진과 비교(세기 3300, 무회전 하프): 2쿠션 차이 평균 1 남짓, 3쿠션은 강의 표와 0.4칸 안
-const DCR=(()=>{const MOVE={2:[0,.7,1.3,2],3:[.5,1.3,2.2,3],4:[1,2,3,4]};return{
+const DCR=(()=>{const MOVE={2:[0,.7,1.4,2],3:[.5,1.3,2.2,3],4:[1,2,3,4]},OFF={...MOVE,3:[0,1,2,3]};return{
  half:(s,c,t=0)=>(s+c)/2+2.5*t,
  five:(s,k)=>s+k,                         // k: 2쿠션값(코너 0, 한 칸 5)
  slope:(s,k)=>s/5-2-(s+k)/10,             // 출발~1쿠션이 옆으로 간 칸
  tip:n=>Math.max(2,Math.min(3,Math.round((4-n)*2)/2)), // 이 앱은 3팁이 미스큐 한계
- move:(n,t,g)=>g?n+t-3:MOVE[n][t], // g: 1적구가 떨어진 칸. 떨어진 공은 3팁이 기울기 칸, 1팁 줄 때마다 한 칸(필승 17·89, 언니당구 103)
- thick:{2:'2/8',3:'2~3/8',4:'3/8'}}})();
+ move:(n,t,g)=>(g?OFF:MOVE)[n][t], // g: 1적구가 떨어진 칸. 3팁이 기울기 칸이고 그 사이를 팁으로 나눈다
+ thick:{2:'1/8',3:'2/8',4:'3/8'}}})();
 if(typeof module!=='undefined')module.exports=DCR;
 if(typeof registerSystem==='function')(()=>{
 const{screen,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,POW=SPEEDS[1],{TIP}=FHU;
@@ -110,7 +112,7 @@ bank({M:FIVE,id:'dc-five',tag:'더블 5½',name:'더블쿠션 · 파이브 앤 �
  note:()=>PICKBOX()+`<div class="box"><h3>알아 둘 점</h3><ul><li>출발이 <b>50보다 크면</b>(단쿠션 쪽) 강의마다 한 칸을 5, 7, 10으로 다르게 봅니다. 그래서 뺐습니다. 그때는 하프 방식이 안전합니다.</li><li>치는 당구대에서 먼저 45 + 5 = 50을 쳐 보고, 한 칸에 닿지 않으면 회전으로 맞추세요. 회전이 많으면 코너 쪽으로 갑니다.</li><li>세게 치면 2쿠션이 코너에서 멀어집니다.</li></ul></div>`,
  src:[['양빵당구 190','gAOwsRg6Rd0','2쿠션 한 칸에 5, 기울기로 회전 정하기'],['초이스연구소 정당법 85','MX9zp0Zpgas','출발에 더하는 식, 한 칸에 5'],['필승당구레슨','Vhz0C5Jwixs','반 칸에 3, 한 칸에 7로 보는 법'],['군호TV','W8Y1rEOqMts','출발과 1쿠션이 같을 때 회전별 도착']]});
 // ----- 기울기 방식: 1적구를 먼저 맞힌다. n 기울기 칸, t 팁, c 2쿠션 자리(오른쪽 코너에서 칸) -----
-const N=[2,3,4],T=[0,1,2,3],C=[.5,1,1.5],GAP=R+34,GS=[.5,1,1.5,2],LEN=H+2*DF,TH={2:2,3:2.5,4:3};
+const N=[2,3,4],T=[0,1,2,3],C=[.5,1,1.5],GAP=R+34,GS=[.5,1,1.5,2],LEN=H+2*DF,TH={2:1,3:2,4:3};
 const lblT=z=>{const l=lineT(z);return{x:(l.x(H)+l.x(0))/2+D*.3,y:H-D*(geo.rot?.85:.36)}}; // 기울기 글자는 칸을 재는 선 위에
 const qOf=z=>z.c+DCR.move(z.n,z.t,z.g),obAt=z=>({x:W-qOf(z)*D,y:z.g?z.g*D:GAP}); // g: 1적구가 위 장쿠션에서 떨어진 칸. 0이면 쿠션 근처
 const lineT=z=>{const o=obAt(z),m=Math.hypot(z.n*D,LEN),u=[z.n*D/m,-LEN/m],e={x:o.x+u[1]*R,y:o.y-u[0]*R};return{o,u,e,x:y=>e.x+(e.y-y)*z.n*D/LEN}}; // 수구 중심과 1적구의 맞힐 쪽 끝을 지나는 선
@@ -126,45 +128,54 @@ const landT=(q,z,on)=>{for(const t of T){const x=W-(qOf(z)-DCR.move(z.n,t,z.g))*
 function drawT(q,z,lab,ref){const l=lineT(z),p=[{x:l.x(H+DF),y:H+DF},{x:l.x(-DF),y:-DF}];q.line(p,SKY,2,[7,6]);if(ref){q.line([{x:l.o.x,y:l.o.y+R},{x:l.o.x,y:H+DF}],'rgba(255,216,77,.75)',2,[3,6])}
  if(lab){q.line(p.map(a=>({x:a.x,y:H+DF})),SKY,4);for(const a of p)q.line([{x:a.x,y:H+DF-30},{x:a.x,y:H+DF+30}],SKY,3);q.line([{x:p[1].x,y:-DF},{x:p[1].x,y:H+DF}],'rgba(155,231,255,.35)',1.5,[3,6]);tag(q,lblT(z),`기울기 ${z.n}칸`,SKY,INK)}}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]);
-const whyT=z=>{if(z.g)return`3팁이면 기울기와 같은 ${z.n}칸, 1팁 줄 때마다 한 칸 덜 갑니다.`;const a=DCR.move(z.n,0),b=DCR.move(z.n,z.t,z.g);return`기울기 ${z.n}칸은 무회전 ${a?kan(a):'제자리'}, ${z.t?`${tn(z.t)}이면 ${kan(b)}`:'그대로 무회전'}입니다.`};
+const thkTag=(q,z)=>{const o=obAt(z);tag(q,{x:o.x-D*.95,y:Math.max(o.y,D*(geo.rot?.62:.3))},`두께 ${DCR.thick[z.n]}`,DARK,YEL)};
+const whyT=z=>{const a=DCR.move(z.n,0),b=DCR.move(z.n,z.t,z.g);return`기울기 ${z.n}칸은 무회전 ${a?kan(a):'제자리'}, ${z.t?`${tn(z.t)}이면 ${kan(b)}`:'그대로 무회전'}입니다.`};
 const lblAt=z=>{const p=lblT(z);return[-.7,-.35,0,.35,.7].map(k=>({x:p.x+k*D,y:p.y}))};
 function tilt(o){const off=o.off,listT=()=>o.L||(o.L=allT().filter(z=>!z.g===!off));const setT=(d,cost,free)=>{const z=nearN(listT(),0,z=>cost(z)+(free?0:Math.abs(z.g-(d.g||0))*400));if(z)Object.assign(d,{n:z.n,t:z.t,c:z.c,g:z.g})};
 screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션',navName:'더블쿠션 방식',tabs:TABS,up:3,tipText:TXT(0),
  tipOf:(d,it,r)=>it&&!r?{text:'몇 팁?'}:CLK((it||d).t),
  init(d){if(!listT().some(a=>a.n===d.n&&a.t===d.t&&a.c===d.c&&a.g===d.g))Object.assign(d,listT().find(a=>a.n===3&&a.t===2&&a.c===1&&a.g===(off?1:0)))},
  path:d=>goT(d).path,act(d,a){if(a.t==null)return false;const t=+a.t;setT(d,z=>Math.abs(z.t-t)*100+Math.abs(z.n-d.n)*10+Math.abs(z.c-d.c));return true},base:null,
- learn:d=>`<div class="seg" role="group" aria-label="당점">${T.map(t=>`<button data-t="${t}" aria-pressed="${t===d.t}" ${listT().some(z=>z.n===d.n&&z.t===t&&z.g===d.g)?'':'disabled'} style="padding-left:2px;padding-right:2px">${tn(t)}</button>`).join('')}</div><div class="res" aria-live="polite" style="margin-top:8px;min-height:44px"><b class="big">기울기 ${d.n}칸, ${tn(d.t)} = ${kan(DCR.move(d.n,d.t,d.g))}</b>${off?`노란 공이 ${kan(d.g)} 떨어져 있어도 맞은편부터 셉니다.`:'노란 공 맞은편에서 옮겨 간 칸입니다.'} 두께는 ${DCR.thick[d.n]}입니다.${hasRed(d)?'':' 단쿠션까지는 닿지 않아 2쿠션까지만 보입니다.'}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">보라색 숫자는 팁마다 닿는 자리입니다. 수구, 노란 공, 2쿠션을 끌어 옮깁니다.</p>`,
+ learn:d=>`<div class="seg" role="group" aria-label="당점">${T.map(t=>`<button data-t="${t}" aria-pressed="${t===d.t}" ${listT().some(z=>z.n===d.n&&z.t===t&&z.g===d.g)?'':'disabled'} style="padding-left:2px;padding-right:2px">${tn(t)}</button>`).join('')}</div><div class="res" aria-live="polite" style="margin-top:8px;min-height:44px"><b class="big">기울기 ${d.n}칸, ${tn(d.t)} = ${kan(DCR.move(d.n,d.t,d.g))}</b>${off?`노란 공이 ${kan(d.g)} 떨어져 있어도 맞은편부터 셉니다.`:'노란 공 맞은편에서 옮겨 간 칸입니다.'} 두께는 ${DCR.thick[d.n]}, 1쿠션에 곧게 들어갑니다.${hasRed(d)?'':' 단쿠션까지는 닿지 않아 2쿠션까지만 보입니다.'}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">보라색 숫자는 팁마다 닿는 자리입니다. 수구, 노란 공, 2쿠션을 끌어 옮깁니다.</p>`,
  grab(m,p){if(!m.d)return null;const d=m.d;const c=[['n',cueT(d)],['q',obAt(d)],['c',{x:W-d.c*D,y:H}]].map(([k,b])=>[k,far(b,p)]).sort((a,b)=>a[1]-b[1])[0];return c[1]<D*.8?{k:c[0],q:qOf(d),o:obAt(d)}:p.y>H-D*.6?{k:'c',q:qOf(d)}:null},
  drag(h,p,d){const q=(W-p.x)/D;if(h.k==='n'){const o=h.o,n=(o.x-p.x)/(p.y-o.y||1)*LEN/D;if(p.y-o.y>D)setT(d,z=>Math.abs(z.n-n)*100+Math.abs(qOf(z)-h.q)*10+Math.abs(z.c-d.c))}
   else if(h.k==='q')setT(d,z=>Math.abs(z.n-d.n)*1000+Math.abs(qOf(z)-q)*20+Math.abs(z.c-d.c)+Math.abs(z.g-p.y/D)*30,off);
   else setT(d,z=>Math.abs(z.n-d.n)*1000+Math.abs(qOf(z)-h.q)*20+Math.abs(z.c-q)*30)}, // 노란 공은 되도록 그대로 두고 회전을 바꾼다
  move:()=>null,
  dir(d,it){const g=goT(d||it);return[g.b,g.g]},
- drawLearn(q,d,me){const g=goT(d);drawT(q,d,true,true);if(me.shown)q.way(g.path,GRN);landT(q,d,d.t);q.ball(g.o,COL.y);g.red&&q.red([g.red.x,g.red.y]);ghost(q,g.g);q.grip(W-d.c*D,H,0,-1,PUR);return{b:g.b,key:'tilt'+[d.n,d.t,d.c,d.g],soon:[g.path],balls:[g.o,...g.red?[g.red]:[],...lblAt(d)]}},
- drawQuiz(q,it,f,r,me){const g=goT(it);drawT(q,it,r||it.kind!=='n',r||it.kind!=='n');if(r&&me.shown)q.way(g.path,GRN);if(r)landT(q,it,it.t);else if(it.kind==='t')q.grip(W-it.c*D,H,0,-1,PUR);q.ball(g.o,COL.y);if(g.red&&it.kind!=='z')q.red([g.red.x,g.red.y]);if(r)ghost(q,g.g);return{b:g.b,key:'tiltq'+me.q.i,soon:[g.path],balls:[g.o,...g.red?[g.red]:[],...lblAt(it)]}},
+ drawLearn(q,d,me){const g=goT(d);drawT(q,d,true,true);if(me.shown)q.way(g.path,GRN);landT(q,d,d.t);thkTag(q,d);q.ball(g.o,COL.y);g.red&&q.red([g.red.x,g.red.y]);ghost(q,g.g);q.grip(W-d.c*D,H,0,-1,PUR);return{b:g.b,key:'tilt'+[d.n,d.t,d.c,d.g],soon:[g.path],balls:[g.o,...g.red?[g.red]:[],...lblAt(d)]}},
+ drawQuiz(q,it,f,r,me){const g=goT(it);drawT(q,it,r||it.kind!=='n',r||it.kind!=='n');if(r&&me.shown)q.way(g.path,GRN);if(r){landT(q,it,it.t);thkTag(q,it)}else if(it.kind==='t')q.grip(W-it.c*D,H,0,-1,PUR);q.ball(g.o,COL.y);if(g.red&&it.kind!=='z')q.red([g.red.x,g.red.y]);if(r)ghost(q,g.g);return{b:g.b,key:'tiltq'+me.q.i,soon:[g.path],balls:[g.o,...g.red?[g.red]:[],...lblAt(it)]}},
  deal(){const out=[],bag=shuf([...listT()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]},add=(z,x)=>out.push({...z,...x,path:goT(z).path});
+  add(take(()=>true),{kind:'h',o:[1,2,3,4],lab:v=>v+'/8',ans:0});{const z=out[0];z.ans=TH[z.n];z.ask=`기울기 ${z.n}칸. 1쿠션에 곧게 보내는 두께는?`;z.why=`기울기에서 1을 뺀 ${z.ans}/8입니다.`}
   for(const n of shuf([...N]))add(take(z=>z.n===n),{kind:'n',o:N,lab:v=>v+'칸',ans:n,ask:off?'선을 틀까지 늘리면 기울기는?':'수구와 노란 공의 기울기는?',why:`선이 두 장쿠션 사이에서 옆으로 ${n}칸 갑니다.`});
-  if(off){for(const n of[2,4,3]){const z=take(z=>z.n===n&&z.t<3&&!out.some(b=>b.kind==='z'&&b.t===z.t)),a=DCR.move(z.n,z.t,z.g);add(z,{kind:'z',o:[0,1,2,3],lab:v=>v?kan(v):'제자리',ans:a,ask:`기울기 ${z.n}칸, ${tn(z.t)}이면 몇 칸 옮겨 갈까요?`,why:whyT(z)})}out.push(...shuf(out.splice(-3)))}
+  if(off){for(const n of[2,4,3]){const z=take(z=>z.n===n&&z.t<3&&!out.some(b=>b.kind==='z'&&b.t===z.t)),a=DCR.move(z.n,z.t,z.g);add(z,{kind:'z',o:n===2?[0,.7,1.4,2]:[0,1,2,3],lab:v=>v?kan(v):'제자리',ans:a,ask:`기울기 ${z.n}칸, ${tn(z.t)}이면 몇 칸 옮겨 갈까요?`,why:whyT(z)})}out.push(...shuf(out.splice(-3)))}
   else for(const n of shuf([...N])){const a=DCR.move(n,0);add(take(z=>z.n===n&&z.t===0),{kind:'z',o:[0,.5,1,2],lab:v=>v?kan(v):'제자리',ans:a,ask:`기울기 ${n}칸, 무회전이면 몇 칸 옮겨 갈까요?`,why:a?`노란 공 맞은편에서 ${kan(a)} 갑니다.`:'노란 공 맞은편에 그대로 닿습니다.'})}
   while(out.length<10){const z=take(z=>hasRed(z)&&!out.some(a=>a.kind==='t'&&(a.t===z.t&&(z.t!==1&&z.t!==2)||a.t===z.t&&a.n===z.n)));add(z,{kind:'t',o:T,lab:tn,ans:z.t,ask:`기울기 ${z.n}칸, ${kan(DCR.move(z.n,z.t,z.g))} 옮겨야 합니다. 회전은?`,why:whyT(z)})}
   return out},
  guide:o.guide,src:o.src})}
-const TABLE=g=>`<div class="box"><h3>옮겨 가는 칸</h3><div style="display:grid;grid-template-columns:1.2fr repeat(4,minmax(0,1fr));text-align:center;font-size:14px;gap:6px 0"><b>기울기</b>${T.map(t=>`<b>${tn(t)}</b>`).join('')}${N.map(n=>`<span>${n}칸</span>`+T.map(t=>`<span>${DCR.move(n,t,g)<0?'뒤로':DCR.move(n,t,g)?kan(DCR.move(n,t,g)):'제자리'}</span>`).join('')).join('')}</div><p style="margin:8px 0 0">${g?'<b>기울기 + 팁 − 3</b>입니다. 3팁이면 기울기와 같은 칸을 가고, 1팁 뺄 때마다 한 칸 덜 갑니다.':'3팁이면 <b>기울기와 같은 칸</b>을 간다고 외우면 쉽습니다. 무회전은 2, 3, 4칸에서 0, 0.5, 1입니다.'}</p></div>`;
+// 두께 설명: 겹친 공 그림 셋과, 같은 배치에서 두께만 바꾼 무회전 길 셋(엔진)
+const thickPic=()=>N.map(n=>{const f=TH[n]/8,x=34+2*18*(1-f);return`<div><svg viewBox="0 0 92 44" style="width:100%;max-width:110px" aria-hidden="true"><circle cx="34" cy="22" r="18" fill="#f2c230"/><circle cx="${x}" cy="22" r="18" fill="#fff" fill-opacity=".82" stroke="#555" stroke-width="1.2"/></svg><br>${n}칸<br><b style="font-size:16px">${n-1}/8</b></div>`}).join('');
+let cmpSvg=null;const thickCmp=()=>{if(cmpSvg!=null)return cmpSvg;const o={x:W*.5,y:D},n=2,l=Math.hypot(n*D,LEN),u=[n*D/l,-LEN/l],e={x:o.x+u[1]*R,y:o.y-u[0]*R},b={x:e.x-(H*.72-e.y)*n*D/LEN,y:H*.72},d=far(o,b);
+ const P=[[.3,'#ff9d94'],[1,GRN],[2.5,SKY]].map(([t,c])=>{const k=2*R*(1-t/8),a=Math.atan2(o.y-b.y,o.x-b.x)-Math.asin(k/d),r=fast(b,a,SPEEDS[2],0,0,[o],130,true,true);if(!r||!r.path)return'';const i=touches(r)[1];if(i==null)return'';const p=r.path.slice(0,i+1);return`<polyline points="${p.map(q=>q.map(v=>Math.round(v)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="13" stroke-linejoin="round"/>`}).join('');
+ const x0=o.x-2*D,w=4*D;return cmpSvg=`<svg viewBox="${x0} -40 ${w} ${H+80}" style="display:block;width:100%;max-width:300px;margin:8px auto 0;border-radius:8px" role="img" aria-label="기울기 2칸 무회전에서 두께만 바꾼 세 길"><rect x="${x0}" y="-40" width="${w}" height="${H+80}" fill="#7a4d2b"/><rect x="${x0}" y="0" width="${w}" height="${H}" fill="#2f5fc4"/><line x1="${o.x}" y1="${o.y}" x2="${o.x}" y2="${H}" stroke="#ffd84d" stroke-width="7" stroke-dasharray="10 24"/>${P}<circle cx="${o.x}" cy="${o.y}" r="${R*1.15}" fill="#f2c230"/><circle cx="${b.x}" cy="${b.y}" r="${R*1.15}" fill="#fff"/></svg>`};
+const THICK=g=>`<div class="box"><h3>두께는 이렇게 정합니다</h3><p><b>기울기에서 1을 뺀 수가 8분의 몇</b>입니다. 수구가 노란 공을 맞고 1쿠션에 <b>곧게</b> 들어가는 두께입니다.</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px">${thickPic()}</div><p style="margin:8px 0 0">기울기가 크면 수구가 비스듬히 들어오니, 곧게 세우려면 더 두껍게 맞혀야 합니다.</p>${thickCmp()}<p style="margin:6px 0 0">기울기 2칸을 무회전으로 친 세 길입니다. <b class="c-red">얇으면</b> 가던 쪽으로 더 가고, <b>1/8이면</b>(초록) 노란 공 맞은편에 닿고, <b>두꺼우면</b>(하늘색) 뒤로 나와 덜 갑니다. 기울기 2칸에서는 1/8만 두꺼워져도 반 칸 넘게 덜 갑니다.</p>${g?'':'<p style="margin:6px 0 0">필승당구레슨은 이보다 조금 두꺼운 2/8, 2/8에서 3/8, 3/8을 권합니다. 두껍게 칠 때는 회전을 반 팁쯤 더 봅니다.</p>'}</div>`;
+const TABLE=g=>`<div class="box"><h3>옮겨 가는 칸</h3><div style="display:grid;grid-template-columns:1.2fr repeat(4,minmax(0,1fr));text-align:center;font-size:14px;gap:6px 0"><b>기울기</b>${T.map(t=>`<b>${tn(t)}</b>`).join('')}${N.map(n=>`<span>${n}칸</span>`+T.map(t=>`<span>${DCR.move(n,t,g)<0?'뒤로':DCR.move(n,t,g)?kan(DCR.move(n,t,g)):'제자리'}</span>`).join('')).join('')}</div><p style="margin:8px 0 0">${g?'3팁이면 <b>기울기와 같은 칸</b>을 갑니다. 무회전은 2칸과 3칸에서 제자리, 4칸에서 한 칸입니다. 그 사이를 팁 수로 고르게 나눕니다. 기울기 2칸이면 1팁에 0.7칸입니다.':'3팁이면 <b>기울기와 같은 칸</b>을 간다고 외우면 쉽습니다. 무회전은 2, 3, 4칸에서 0, 0.5, 1입니다.'}</p></div>`;
 tilt({id:'dc-tilt',tag:'더블 기울기',name:'더블쿠션 · 기울기 방식',head:'더블쿠션 <b>기울기</b> 방식',sub:'기울기로 무회전 자리를 알고 회전으로 옮깁니다.',
  guide:()=>`<div class="box"><h3>회전을 정하는 순서</h3><ol><li><b>기울기</b>를 봅니다. 수구 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 이은 선이 두 장쿠션 사이에서 옆으로 간 칸 수입니다. 칸은 쿠션 날이 아니라 틀의 <b>포인트 기준으로 잽니다</b>.</li><li>무회전으로 치면 노란 공 <b class="c-gold">맞은편</b>에서 얼마나 가는지 떠올립니다. 2칸은 제자리, 3칸은 반 칸, 4칸은 한 칸입니다.</li><li>보내려는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">2쿠션</b>까지 모자란 만큼 회전을 줍니다.</li></ol></div>
   ${TABLE()}
-  <div class="box"><h3>두께</h3><p>노란 공이 1쿠션을 맞고 <b>곧게</b> 나오는 두께로 칩니다. 기울기 2칸은 2/8, 3칸은 2/8에서 3/8, 4칸은 3/8입니다. 두꺼워지면 덜 옮겨 갑니다.</p></div>${TWO()}`+
+  ${THICK(0)}${TWO()}`+
   tipBox('12시 3팁',['무회전은 <b>12시</b>, 1팁은 1시, 2팁은 2시, 3팁은 3시입니다.','뱅크샷을 칠 때처럼 가볍고 일정한 세기로 칩니다.','세게 치면 덜 옮겨 갑니다.'])+PICKBOX()+
   `<div class="box"><h3>다른 방법도 있습니다</h3><ul><li><b>321 법칙</b>: 두께 절반, 1팁, 대회전처럼 빠르게 칩니다. 기울기 3칸이면 2칸, 2칸이면 2칸 반, 1칸이면 3칸을 갑니다. 기울기가 작은데 멀리 보낼 때 좋습니다.</li><li><b>빈쿠션에서 기울기 쓰기</b>: 무회전이면 들어간 칸만큼 더 가고, 1팁을 줄 때마다 반 칸 늡니다. 하프 방식과 같은 원리입니다.</li></ul></div>
   <div class="box"><h3>알아 둘 점</h3><ul><li>노란 공이 쿠션에서 떨어져 있으면 덜 옮겨 갑니다. <b>「떨어진 공」</b>을 보세요.</li><li>기울기 2칸이면 제자리, 4칸이면 한 칸이라는 무회전 자리는 여러 강의가 같습니다. 1팁에 가는 거리는 반 칸부터 한 칸까지 강의마다 다릅니다.</li><li>기울기 1칸 아래와 5칸 위는 강의마다 두께 기준이 달라 뺐습니다.</li><li>회전마다 옮겨 가는 칸은 사람과 당구대에 따라 다릅니다. 기울기 3칸에서 무회전과 3팁을 먼저 쳐 보고 자기 값을 잡으세요.</li></ul></div>`,
  src:[['필승당구레슨 57화','b17E32pEx80','기울기 2·3·4칸의 무회전 자리와 회전표'],['양빵당구 2468','Xn9iZH83Usc','무회전 자리 확인, 일자로 보내는 두께'],['양빵당구 321','adVPglUEsVs','절반 두께로 빠르게 치는 법'],['뽠주TV 133화','8pYwOi2aAsg','두꺼울 때 달라지는 자리'],['양빵당구 2쿠션 찾기','GAwdj1UPOr8','2쿠션은 한가운데']]});
 // ----- 1적구가 위 장쿠션에서 떨어진 배치 -----
-tilt({id:'dc-off',off:true,tag:'더블 떨어진 공',name:'더블쿠션 · 1적구가 쿠션에서 떨어진 배치',head:'더블쿠션 <b>떨어진 공</b>',sub:'기울기는 틀까지 늘려 재고, 노란 공 맞은편부터 셉니다.',
- guide:()=>`<div class="box"><h3>노란 공이 쿠션에서 떨어져 있을 때</h3><ol><li>수구 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 이은 선을 <b>양쪽 틀까지 늘립니다</b>. 두 포인트가 옆으로 벌어진 칸이 기울기입니다.</li><li>노란 공을 쿠션으로 <b>똑바로</b> 붙였다고 보고, 그 <b class="c-gold">맞은편</b>부터 칸을 셉니다. 늘린 선이 닿는 곳부터 세지 않습니다.</li><li>옮겨 가는 칸은 <b>기울기 + 팁 − 3</b>입니다. 기울기 3칸이면 무회전은 제자리, 1팁은 한 칸입니다.</li></ol><p style="margin:6px 0 0">수구부터 노란 공까지만 재면 기울기가 실제보다 작게 나옵니다. 떨어진 공에서는 이 점을 조심하세요.</p></div>
+tilt({id:'dc-off',off:true,tag:'더블 떨어진 공',name:'더블쿠션 · 1적구가 쿠션에서 떨어진 배치',head:'더블쿠션 <b>떨어진 공</b>',sub:'기울기에서 1을 뺀 두께로 곧게 보내고, 회전으로 옮깁니다.',
+ guide:()=>`<div class="box"><h3>노란 공이 쿠션에서 떨어져 있을 때</h3><ol><li>수구 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 이은 선을 <b>양쪽 틀까지 늘립니다</b>. 두 포인트가 옆으로 벌어진 칸이 기울기입니다.</li><li>노란 공을 쿠션으로 <b>똑바로</b> 붙였다고 보고, 그 <b class="c-gold">맞은편</b>부터 칸을 셉니다. 늘린 선이 닿는 곳부터 세지 않습니다.</li><li><b>두께</b>는 기울기에서 1을 뺀 만큼(8분의 몇)입니다. 그러면 수구가 1쿠션에 곧게 들어갑니다.</li><li>보내려는 칸에 맞춰 회전을 고릅니다. 기울기 2칸이면 1팁에 0.7칸, 3칸이면 1팁에 한 칸입니다.</li></ol><p style="margin:6px 0 0">수구부터 노란 공까지만 재면 기울기가 실제보다 작게 나옵니다. 떨어진 공에서는 이 점을 조심하세요.</p></div>
+  ${THICK(1)}
   ${TABLE(1)}
-  <div class="box"><h3>수직으로 들어갔는데 왜 옆으로 가나</h3><p>빈쿠션에 수직으로 치면 무회전은 그대로 돌아오고, 1팁은 반 칸쯤 갑니다. 노란 공을 맞힌 수구는 다릅니다. <b>처음 가던 쪽으로 구르던 힘</b>이 남아 있어서, 쿠션에 수직으로 닿아도 그쪽으로 조금 더 갑니다. 기울기가 클수록 이 힘이 큽니다.</p><p style="margin:6px 0 0">1쿠션에 닿는 곳은 노란 공 옆에서 반 칸 안쪽으로 뒤에 있습니다. 표의 칸은 그곳이 아니라 노란 공 맞은편부터 센 것입니다.</p></div>
-  <div class="box"><h3>두께</h3><p>기울기 2칸은 2/8, 3칸은 2/8에서 3/8, 4칸은 3/8입니다. 떨어진 만큼 두꺼워지기 쉬우니 맞힐 두께를 먼저 정하고 회전을 줍니다.</p></div>${TWO()}`+
+  <div class="box"><h3>곧게 들어갔는데 왜 옆으로 가나</h3><p>빈쿠션에 수직으로 치면 무회전은 그대로 돌아오고, 1팁은 반 칸쯤 갑니다. 노란 공을 맞힌 수구는 <b>처음 가던 쪽으로 구르던 힘</b>이 남아 있어서 그보다 조금 더 갑니다. 기울기가 클수록 이 힘이 커서, 4칸이면 무회전도 한 칸쯤 갑니다.</p></div>
+  ${TWO()}`+
   tipBox('12시 3팁',['무회전은 <b>12시</b>, 1팁은 1시, 2팁은 2시, 3팁은 3시입니다.','가볍고 일정한 세기로 칩니다. 느리면 더 가고 빠르면 덜 갑니다.'])+
-  `<div class="box"><h3>강의마다 다르게 세는 곳</h3><ul><li>3팁으로 돌릴 때 떨어진 거리의 <b>절반</b>을 더 간다고 보는 강의가 있습니다(언니당구).</li><li>절반 두께로 쳐서 <b>1쿠션에 닿을 자리</b>부터 세는 강의도 있습니다(수호신당구레슨). 두께가 다르니 섞어 쓰지 마세요.</li><li>여기서는 물리 계산과 가장 잘 맞은 필승당구레슨의 방법을 따릅니다. 치는 당구대에서 기울기 3칸, 한 칸 떨어진 공을 무회전으로 먼저 쳐 보고 자기 값을 잡으세요.</li></ul></div>`,
+  `<div class="box"><h3>강의마다 다르게 세는 곳</h3><ul><li>3팁으로 돌릴 때 떨어진 거리의 <b>절반</b>을 더 간다고 보는 강의가 있습니다(언니당구).</li><li>절반 두께로 쳐서 <b>1쿠션에 닿을 자리</b>부터 세는 강의도 있습니다(수호신당구레슨). 두께가 다르니 섞어 쓰지 마세요.</li><li>필승당구레슨은 <b>3팁일 때</b> 기울기와 같은 수의 두께(2칸이면 2/8)로 칩니다. 조금 두꺼운 만큼 회전으로 채우는 방법입니다.</li><li>여기서는 물리 계산과 가장 잘 맞은 양빵당구의 두께를 따릅니다. 치는 당구대에서 기울기 3칸, 한 칸 떨어진 공을 무회전으로 먼저 쳐 보고 자기 값을 잡으세요.</li></ul></div>`,
  src:[['필승당구레슨 89화','7w8EZlHHBT4','떨어진 공의 기울기 재는 법, 맞은편부터 세기'],['필승당구레슨 17화','lctxir_-gEY','떨어진 공의 두께와 더블쿠션 예'],['언니당구 103화','Ne47rwRC0p4','떨어진 거리의 절반을 더하는 법'],['수호신당구레슨','mUEllzls8yM','1쿠션에 닿을 자리부터 세는 법'],['웰컴투빌리어즈 61편','doSIKKcsYOI','떨어진 칸만큼 숫자를 빼는 법']]});
 })();
