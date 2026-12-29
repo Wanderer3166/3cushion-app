@@ -91,6 +91,9 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
    for(let k=0;out.length<10&&k<400;k++){const s=M.smin+4+Math.floor(Math.random()*(M.smax-M.smin-8)),c=pick(M.C);if(c>=s||out.some(z=>z.kind==='line'&&Math.abs(z.s-s)<3))continue;const f=M.first(s,c,0),b=onL(s,f,.2+Math.random()*.35);if(!inside(b)||b.x<R+40)continue;const F=need(b,c);if(F==null||Math.abs(F-f)>.6)continue;
     add({s,c,t:0},{kind:'line',b,ans:f,tol:1.5,f0:clamp(Math.round(f+pick([-1,1])*(6+Math.random()*4)),2,72),ask:`2쿠션값 ${c}에 보내는 선을 찾으세요`,why:M.eq(s,c,0)+'입니다.'})}
    return out},
+  calc:d=>{const t=d.t||0,g=go(d.s,d.c,t,d.b)||go(d.s,d.c,t),f=g.f,sl=DCR.slope(d.s,d.c),h=M===HALF;return{read:[`출발 ${n1(d.s)}, 2쿠션값 ${d.c}`,h?`${say('오른쪽')} 코너가 0이고 한 칸에 10입니다. 출발과 2쿠션을 모두 ${say('아래 장쿠션')}에서 읽습니다.`:`${FHU.atStart(d.s)} 2쿠션값은 ${say('오른쪽 아래 코너')}가 0이고 한 칸에 5입니다.`],calc:[M.eq(d.s,d.c,t),h?`1쿠션 = (출발 + 2쿠션) ÷ 2${t?' + 팁마다 2.5':''}입니다.`:'1쿠션 = 출발 + 2쿠션값입니다.'],thick:FHU.NOTHICK,
+    tip:[TXT(g.t),h?(t?`회전을 ${t}팁 주는 만큼 1쿠션에 2.5 × ${t} = ${n1(2.5*t)}를 더했습니다.`:'들어간 만큼 나오게 좌우 회전을 주지 않습니다.'):`출발에서 1쿠션까지 옆으로 ${kan(Math.round(sl*10)/10)} 갑니다. 4 − ${n1(sl)} = ${n1(4-sl)}${4-sl>3?'이지만 최대인 3팁으로 칩니다':4-sl<2?'이지만 2팁 아래로는 줄이지 않습니다':`이므로 ${tn(g.t)}입니다`}.`],
+    first:[`${n1(f)} = ${say('위 장쿠션')} ${FHU.kan2(f/10)}`,`${say('오른쪽 위 코너')}가 0이고 한 칸에 10입니다. 틀의 포인트를 겨냥합니다.`],land:[`2쿠션 ${FHU.kan2(d.c/(h?10:5))}, 3쿠션 ${kan(Math.round(g.up*2)/2)}쯤`,`둘 다 ${say('오른쪽 아래 코너')}에서 셉니다. 3쿠션은 ${say('오른쪽 단쿠션')}입니다.`]}},
   guide:()=>o.guide()+o.tip()+o.note()})}
 const cols=(A,n)=>`<div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px;gap:4px 0">${A.map(([a,b])=>`<div>${a}<br><b style="font-size:16px">${b}</b></div>`).join('')}</div>`;
 const PICKBOX=()=>`<div class="box"><h3>어떤 방식을 고를까</h3><ul><li><b>하프</b>: 회전 없이 치는 기본입니다. 수구가 멀고 앞이 비어 있을 때 가장 정확합니다.</li><li><b>파이브 앤 하프</b>: 수구가 ${say('왼쪽')} 멀리 있어 회전을 주고 가볍게 칠 때 씁니다. 익숙한 숫자를 그대로 씁니다.</li><li><b>기울기</b>: 1적구를 먼저 맞히고 더블쿠션으로 갈 때 씁니다. 1쿠션 숫자 대신 회전만 고릅니다.</li></ul></div>`;
@@ -152,6 +155,9 @@ screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션'
   else for(const n of shuf([...N])){const a=DCR.move(n,0);add(take(z=>z.n===n&&z.t===0),{kind:'z',o:[0,.5,1,2],lab:v=>v?kan(v):'제자리',ans:a,ask:`기울기 ${n}칸, 무회전이면 몇 칸 옮겨 갈까요?`,why:a?`노란 공 맞은편에서 ${kan(a)} 갑니다.`:'노란 공 맞은편에 그대로 닿습니다.'})}
   while(out.length<10){const z=take(z=>hasRed(z)&&!out.some(a=>a.kind==='t'&&(a.t===z.t&&(z.t!==1&&z.t!==2)||a.t===z.t&&a.n===z.n)));add(z,{kind:'t',o:T,lab:tn,ans:z.t,ask:`기울기 ${z.n}칸, ${kan(DCR.move(z.n,z.t,z.g))} 옮겨야 합니다. 회전은?`,why:whyT(z)})}
   return out},
+ calc:d=>{const g=goT(d),q=qOf(d),m=DCR.move(d.n,d.t,d.g),e=touches({path:g.path,rails:[0]})[0],x=e!=null&&(W-g.path[e][0])/D;return{read:[`기울기 ${d.n}칸, 노란 공 ${n1(q)}칸, 2쿠션 ${kan(d.c)}`,`기울기는 겨냥선이 두 장쿠션 사이에서 옆으로 간 칸입니다. 노란 공과 2쿠션은 ${say('오른쪽')} 코너에서 셉니다.`],calc:[`${n1(q)} − ${n1(d.c)} = ${n1(m)}칸`,'노란 공 맞은편에서 2쿠션까지 옮겨 가야 하는 칸입니다.'],
+   thick:[`${DCR.thick[d.n]}`,`기울기 ${d.n}에서 1을 뺀 ${FHU.jo(d.n-1,'이','가')} 8분의 몇입니다. 1쿠션에 곧게 들어가는 두께입니다.`],tip:[TXT(d.t),`기울기 ${d.n}칸에서는 ${T.map(t=>`${tn(t)} ${n1(DCR.move(d.n,t,d.g))}칸`).join(', ')}을 갑니다. ${n1(m)}칸이 필요하므로 ${tn(d.t)}입니다.`],
+   first:x!==false&&[`${say('위 장쿠션')} ${n1(x)}칸쯤`,`곧게 들어가므로 노란 공과 거의 같은 칸입니다. 앱이 굴려서 구한 자리입니다.`],land:[`2쿠션 ${kan(d.c)}`,`${say('아래 장쿠션')}, ${say('오른쪽 아래 코너')}에서 셉니다. ${g.red?'단쿠션을 맞고 빨간 공으로 갑니다.':'이 배치는 단쿠션까지 닿지 않습니다.'}`]}},
  guide:o.guide,src:o.src})}
 // 두께 설명: 겹친 공 그림 셋과, 같은 배치에서 두께만 바꾼 무회전 길 셋(엔진)
 const thickPic=()=>N.map(n=>{const f=TH[n]/8,x=34+2*18*(1-f);return`<div><svg viewBox="0 0 92 44" style="width:100%;max-width:110px" aria-hidden="true"><circle cx="34" cy="22" r="18" fill="#f2c230"/><circle cx="${x}" cy="22" r="18" fill="#fff" fill-opacity=".82" stroke="#555" stroke-width="1.2"/></svg><br>${n}칸<br><b style="font-size:16px">${n-1}/8</b></div>`}).join('');

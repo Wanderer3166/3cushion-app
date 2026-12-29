@@ -4,7 +4,7 @@
 const ID='fh-learn',N=10,PASS=9;
 const{G,say,el,PRI:pri}=FHU;
 const WD=['','한','두','세','네','다섯','여섯','일곱'];
-const cnt=p=>p===0?'코너':p===0.5?'반 포인트':p%1?`${WD[Math.floor(p)]} 포인트 반`:`${WD[p]} 포인트`;
+const cnt=p=>p===0?'코너':p===0.5?'반 포인트':Math.abs(p-4/3)<.01?'1과 3분의 1포인트':p%1?`${WD[Math.floor(p)]} 포인트 반`:`${WD[p]} 포인트`;
 const ALL=Object.keys(G).flatMap(g=>G[g].ps.map(p=>({g,p})));
 const key=q=>q.g+q.p,num=q=>G[q.g].num(q.p);
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -74,6 +74,7 @@ registerSystem({
     <div class="res" aria-live="polite" style="min-height:44px;margin-top:8px">${!r?'':r.ok?`<b class="c-gold">맞았습니다</b>${explain(q)}`:`<b class="c-red">정답은 ${q.kind==='pick'?v:'초록색 자리'}입니다</b>${explain(q)} ${c.tip}`}</div>
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?pri:'disabled'}>다음</button></div>`}
   const ws=Object.keys(d.miss).map(k=>ALL.find(q=>key(q)===k)).filter(Boolean);
+  FHU.calc(this.body,z?false:{title:'이 숫자로 이렇게 계산합니다',read:['출발 50, 보낼 3쿠션 20',FHU.atStart(50)+' 3쿠션 20은 '+say('오른쪽 아래 코너')+'에서 2칸입니다.'],calc:['50 − 20 = 30','1쿠션 = 출발 − 3쿠션입니다.'],thick:FHU.NOTHICK,tip:FHU.tip5(30),first:FHU.atFirst(30),land:['3쿠션 20','공은 포인트 앞의 날에 먼저 닿습니다. 실제로 떨어지는 날은 3단계에서 익힙니다.']});
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>1단계</span></div></div>${ws.length?`<p style="margin-top:6px">다시 볼 자리: ${ws.map(q=>`${G[q.g].name} ${num(q)}`).join(', ')}</p>`:''}`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board,tipBall}=FHU.paint(g,h);this.avoid=[];

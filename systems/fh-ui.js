@@ -18,7 +18,7 @@ const G={
   tip:'50까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'},
  t:{name:'3쿠션수',set:'t',where:'아래 장쿠션',from:'오른쪽 아래 코너',base:0,col:'#8be9ff',edge:'b',frame:false,num:FHR.third,ps:[1,2,3,4,4.5,5],at:p=>({x:W-p*D,y:H}),
   tip:'40까지는 한 포인트마다, 그 뒤로는 반 포인트마다 10씩 늘어납니다.'},
- l:{name:'4쿠션 라인',where:'왼쪽 단쿠션',col:'#e3b8ff',edge:'l',frame:false,ps:Object.values(FHR.line4).filter(p=>p>0),num:p=>+Object.keys(FHR.line4).find(n=>Math.abs(FHR.line4[n]-p)<.01),at:p=>({x:0,y:p*D})}};
+ l:{name:'4쿠션 라인',where:'왼쪽 단쿠션',from:'왼쪽 위 코너',base:20,tip:'30은 1포인트, 40은 1과 3분의 1포인트, 50은 2포인트입니다. 쿠션 날에서 봅니다.',col:'#e3b8ff',edge:'l',frame:false,ps:Object.values(FHR.line4).filter(p=>p>0),num:p=>+Object.keys(FHR.line4).find(n=>Math.abs(FHR.line4[n]-p)<.01),at:p=>({x:0,y:p*D})}};
 // 숫자 → 칸 수 (FHR의 반대 방향)
 const inv={first:f=>f<=50?f/10:5+(f-50)/20,third:t=>t<=40?t/10:4+(t-40)/20,start:s=>s<=50?{g:'sl',p:(50-s)/5}:{g:'ss',p:s<=70?(s-50)/10:2+(s-70)/20}};
 // 출발수와 1쿠션수는 날에서 DF 바깥인 프레임 포인트 줄에서 읽는다
@@ -121,4 +121,17 @@ function paint(g,h){const{X,Y,fr}=h,obs=[],fs=Math.max(12,Math.min(17,fr*.62));g
  // 끌어 옮길 수 있는 자리 표시: 쿠션 날 바로 안쪽의 세모
  const grip=(q,col)=>{const c=G[q.g],a=c.at(q.p),x=X(a.x),y=Y(a.y),[dx,dy]=c.edge==='t'?[0,1]:c.edge==='b'?[0,-1]:[1,0],e=Math.max(1,((c.edge==='l')!==!!geo.rot?fs*1.15:fs*.85)-fr*.5+2)/* 숫자 칸을 덮지 않게 */;g.fillStyle=col||c.col;g.beginPath();g.moveTo(x+dx*e,y+dy*e);g.lineTo(x+dx*(e+14)-dy*8,y+dy*(e+14)-dx*8);g.lineTo(x+dx*(e+14)+dy*8,y+dy*(e+14)+dx*8);g.fill()};
  return{fs,grip,pill,nose,board,line,startBand,startTag,tipBall}}
-return{pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();
+// ----- 설명 맨 위의 「이 배치의 계산 과정」 (v2.19, 12-30 사용자 요청: 시스템마다 설명이 달라 두께·당점·1쿠션을 구하는 과정을 같은 형식으로) -----
+// z: {read, calc, thick, tip, first, land, check}. 값마다 [굵은 결과, 왜 그런지]. 차례와 이름은 모든 화면이 같다. null이면 아직 풀지 않은 문제, false면 감춘다
+const STEP=[['read','읽기'],['calc','계산'],['thick','두께'],['tip','당점'],['first','1쿠션'],['land','도착'],['check','맞춰 보기']];
+const calc=(body,z)=>{if(!body)return;let e=body.querySelector('#sysCalc');if(!e){e=document.createElement('div');e.className='box';e.id='sysCalc';body.prepend(e)}e.hidden=z===false;
+ e.innerHTML=!z?'<h3>계산 과정</h3><p>답을 고르면 이 문제를 푸는 과정이 여기에 나옵니다.</p>':`<h3>${z.title||'이 배치의 계산 과정'}</h3>`+STEP.filter(([k])=>z[k]).map(([k,n])=>`<div style="display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:2px 8px;padding:7px 0;border-top:1px solid var(--line,rgba(128,128,128,.35))"><span style="color:var(--mute);font-size:14px;line-height:1.5">${n}</span><div><b style="font-size:16px;line-height:1.4">${z[k][0]}</b>${z[k][1]?`<div style="font-size:14px;line-height:1.5">${z[k][1]}</div>`:''}</div></div>`).join('')};
+const jo=(v,a='은',b='는')=>{const t=typeof v==='number'?String(Math.round(v*100)/100):String(v);return t+(/[013678]$/.test(t)?a:b)};// 숫자 뒤의 은/는, 이/가
+const num2=v=>String(Math.round(v*100)/100),kan2=p=>{const i=Math.floor(p+.001),r=p-i;return Math.abs(p)<.02?'0칸':Math.abs(r-.5)<.02?(i?i+'칸 반':'반 칸'):num2(p)+'칸'};
+// 빈쿠션 화면에는 1적구가 없다
+const NOTHICK=['정할 것이 없습니다','쿠션을 먼저 맞히는 길이라 두께가 없습니다. 공을 먼저 맞힐 때는, 맞고 나가는 선이 아래의 1쿠션을 향하게 되는 두께로 칩니다.'];
+// 파이브 앤 하프의 자리와 당점
+const atStart=s=>Math.abs(s-50)<.5?`출발 ${jo(s)} ${say('왼쪽 아래 코너')}입니다.`:s<50?`출발 ${jo(s)} ${say('아래 장쿠션')}, ${say('왼쪽 아래 코너')}(50)에서 ${kan2((50-s)/5)}입니다. 한 칸에 5씩 줍니다.`:`출발 ${jo(s)} ${say('왼쪽 단쿠션')}, ${say('왼쪽 아래 코너')}(50)에서 ${kan2(inv.start(s).p)}입니다. 70까지 한 칸에 10, 그 뒤는 반 칸에 10씩 늡니다.`;
+const atFirst=f=>[`${num2(f)}`+(f<1?' (코너)':` = ${say('위 장쿠션')} ${kan2(inv.first(f))}`),f<1?`${say('오른쪽 위 코너')}를 겨냥합니다.`:`${say('오른쪽 위 코너')}가 0이고 한 칸에 10${f>50?', 50부터는 반 칸에 10':''}입니다. 틀의 포인트를 겨냥합니다.`];
+const tip5=f=>f<1?['1시 반 3팁','1쿠션이 코너(0)라 두 쿠션을 잇달아 맞아 회전이 늘어납니다. 그만큼 2시 반에서 1시 반으로 올립니다.']:['2시 반 3팁','출발과 도착에 상관없이 하나입니다. 코너를 칠 때만 1시 반으로 올립니다.'];
+return{calc,jo,num2,kan2,NOTHICK,atStart,atFirst,tip5,pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();

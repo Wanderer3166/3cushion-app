@@ -96,6 +96,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
     ${q.o?`<div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn${q.wd?' wd':''}" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
     <div class="res" aria-live="polite" style="margin:6px 0;min-height:${r?40:0}px">${r?`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}</b>${q.why}`:''}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
+  if(c.calc){const it=z&&z.list[z.i];FHU.calc(this.body,!z?c.calc(d):z.end?false:z.res?c.calc(it,true):null)}
   nav(c.id,tabs);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return c.base||null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):c.base||null}, // c.base: 답을 감춘 동안 쓰는 보통 방향
@@ -137,6 +138,7 @@ screen({id:'dh-spin',tag:'회전 대회전',name:'회전 대회전 · 파이브 
   else if(it.kind==='aim'||r)sNum(q,it.s,true);
   if(r){if(me.shown)q.way(it.path,'#5fe08a');if(it.kind==='line')sNum(q,it.s,true);fNum(q,it.aimF,'#1f8a4c','#fff');q.six(it.L,true)}
   return{b:it.kind==='spot'&&!r?null:it.b,key:'q'+me.q.i,soon:[it.path],balls:[{x:land(DHR.spot(it.L))[0],y:land(DHR.spot(it.L))[1]}]}},
+ calc:d=>{const L=d.L==null?d.s-d.f:d.L,s=Math.round(d.s),f=s-L;return{read:[`출발 ${s}, 라인 ${L}`,`${FHU.atStart(s)} 빨간 공은 ${where(DHR.spot(L))}에 있어 ${L} 라인입니다.`],calc:[`${s} − ${L} = ${f}`,'1쿠션 = 출발 − 라인입니다.'],thick:FHU.NOTHICK,tip:['2시 반 3팁','여섯 쿠션을 돌 때까지 회전이 남아야 하므로, 코너를 칠 때도 2시 반 그대로입니다.'],first:FHU.atFirst(f),land:[`6쿠션 ${where(DHR.spot(L))}`,'라인 20·30·50이 2칸·1칸·코너입니다. 50부터는 10마다 단쿠션 위로 반 칸씩 갑니다.']}},
  deal:spinDeal,
  guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li>맞힐 공이 걸리는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">라인</b>을 읽습니다. ${say('오른쪽 아래 코너')}가 50입니다.</li><li><b class="c-gold">출발수</b>에서 라인을 뺀 값이 <b class="c-red">1쿠션수</b>입니다. 출발 50에서 코너(0)를 치면 한 바퀴 돌아 코너로 갑니다.</li><li>숫자는 3쿠션 때와 같은 자리, 같은 뺄셈입니다. 도착을 읽는 곳만 6쿠션으로 바뀝니다.</li></ol>
   <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px">${DHR.LS.map(L=>{const p=DHR.spot(L);return`<div><b style="font-size:16px">${L}</b><br>${p===0?'코너':(p<0?'장쿠션 ':'단쿠션 ')+kan(p)}</div>`}).join('')}</div></div>
@@ -178,6 +180,9 @@ screen({id:'dh-plain',tag:'무회전 대회전',name:'무회전 대회전 · 코
    if(r){q.line([pStart(it.p),pAim(it.k)],'rgba(95,224,138,.8)',2);q.rim('b',it.p,r1(it.p),'#ffd84d',true);q.rim('r',it.k,String(Math.round(it.k*100)/100),'#5fe08a',true)}}
   if(r&&me.shown)q.way(it.path,GO);q.red(rb);
   return{b:it.kind==='long'&&!r?null:it.b,key:'q'+me.q.i,soon:[it.path],balls:[{x:rb[0],y:rb[1]}]}},
+ calc:d=>{const long=d.m?d.m==='long':d.kind==='long',tip=['12시 3팁 (무회전)','들어간 각도대로 나오게 좌우 회전을 주지 않습니다.'+(long&&d.s===60?' 출발 60은 너무 길어져 회전을 아주 조금만 줍니다.':'')];
+  if(long){const p=DHR.plain(d.s);return{read:[`출발 ${d.s}`,FHU.atStart(d.s)],calc:[`(${d.s} − 40) ÷ 10 = ${FHU.num2(p)}칸`,'코너를 치면 출발 40이 코너로 돌아오고, 출발이 5 늘 때마다 도착이 반 칸씩 길어집니다.'],thick:FHU.NOTHICK,tip,first:FHU.atFirst(0),land:[`6쿠션 ${where(p)}`]}}
+  const k=d.p/2;return{read:[`출발 ${r1(d.p)}칸`,`${say('오른쪽 아래 코너')}에서 ${say('아래 장쿠션')}으로 센 칸입니다.`],calc:[`${r1(d.p)} ÷ 2 = ${FHU.num2(k)}칸`,'장쿠션 2 대 단쿠션 1이면 한 바퀴 돌아 코너로 갑니다.'],thick:FHU.NOTHICK,tip,first:[`${say('오른쪽 단쿠션')} ${kan(k)}`,`${say('오른쪽 아래 코너')}에서 셉니다. 틀의 포인트를 겨냥합니다.`],land:[`5쿠션 ${say('오른쪽 위 코너')}`]}},
  deal:plainDeal,
  guide:()=>`<div class="box"><h3>장쿠션 먼저: 코너만 겨냥</h3><ol><li>겨냥은 늘 ${say('오른쪽 위 코너')}(1쿠션 0)입니다. 출발수는 파이브 앤 하프와 같습니다.</li><li>출발 40이면 ${say('오른쪽 아래 코너')}로 갑니다.</li><li>출발이 5 늘 때마다 도착이 ${say('오른쪽 단쿠션')} 위로 반 칸씩 길어집니다.</li><li>60에서는 회전 없이 치면 너무 길어지므로 아주 조금만 회전을 줍니다.</li></ol><p style="margin:6px 0 0">회전을 주면 짧게 떨어지는 출발에서도 길게 뽑을 때 씁니다.</p></div>
   <div class="box"><h3>단쿠션 먼저: 2 대 1</h3><ol><li>코너에서 장쿠션으로 센 칸의 <b>절반</b>을 단쿠션에서 겨냥합니다. 6칸이면 3칸, 4칸이면 2칸입니다.</li><li>한 바퀴 돌아 5쿠션에서 ${say('오른쪽 위 코너')}로 갑니다.</li><li>앞돌리기와 비껴치기 대회전에 그대로 씁니다. 공을 맞힌 뒤의 선이 2 대 1이 되게 합니다.</li><li>회전을 1팁 줄 때마다 1쿠션을 3분의 1칸에서 반 칸 옮깁니다. 돌아가는 방향의 회전이면 칸 수를 줄이고, 역회전이면 늘립니다.</li></ol></div>

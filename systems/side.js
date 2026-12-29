@@ -44,6 +44,21 @@ function track(g,th,t){const key=[g.o.x,g.o.y,g.s,g.T,g.u,th,t].join();if(memo.h
    const e2=p[p.length-1];if(g.u!=null)p[p.length-1]=[W-R,clamp(g.u*D,R,H-R)];
    const m=thirdAt(g.T),e=redAt(g.T),dx=e.x-m[0],dy=e.y-m[1],k=1-2*R/Math.hypot(dx,dy);if(e2[1]<H-1.2*R)out=[...p,m,[m[0]+dx*k,m[1]+dy*k]]}}}
  memo.set(key,out);return out}
+// 그리는 길(v2.19, 12-30 사용자: 당점과 두께에 따른 진로가 일관성이 있는가). track은 2쿠션까지만 엔진이고 거기서 강의 자리로 꺾어, 나누는 방법마다 2쿠션과 꺾이는 각이 달랐다.
+// 엔진은 강의보다 반 칸쯤 길게 구르므로, 옆 회전만 고쳐 도착(2대 1은 2쿠션)이 강의 자리에 닿는 진짜 길을 찾는다. 두께와 겨냥은 그대로. 부드러운 세기부터 쓴다
+// 2쿠션 뒤의 선을 고르게 옮겨 끝이 m에 닿게 한다
+const bend=(p,m)=>{let j=p.length-1;const e=p[j],f=[];while(j>0&&p[j][0]<=W-NOSE)j--;let L=0;for(let i=j;i<p.length;i++){if(i>j)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);f.push(L)}return p.map((q,i)=>i<=j?q:[q[0]+(m[0]-e[0])*f[i-j]/L,q[1]+(m[1]-e[1])*f[i-j]/L])};
+const memo2=new Map();
+function real(g,th,t){const key=[g.o.x,g.o.y,g.s,g.T,g.u,th,t].join();if(memo2.has(key))return memo2.get(key);const old=track(g,th,t);let best=null;
+ if(old){const h=hitAt(g,th),a=SDR.clock(t)/6*Math.PI,n=t?3:g.up||3,s0=n*Math.sin(a),lo0=n*Math.cos(a)<-.01,two=g.u!=null,want=two?clamp(g.u*D,R,H-R):thirdAt(g.T)[0];
+  for(const v of POW){const run=sd=>{const up=Math.min(t?3:n,Math.sqrt(Math.max(0,9-sd*sd))),r=fast(h.b,h.a,v,sd,3-(lo0?-up:up),[h.o],130,true,true);if(!r||!r.path||r.first!==0||r.info.cushBefore||r.rails.slice(0,two?2:3).join('')!==(two?'01':'012'))return null;
+    let k=0;for(let i=1;i<r.path.length;i++){const[x,y]=r.path[i];if(k===0&&y<NOSE)k=1;else if(k===1&&x>W-NOSE){if(two)return{sd,p:r.path.slice(0,i+1),d:y-want};k=2}else if(k===2&&y>H-NOSE)return{sd,p:r.path.slice(0,i+1),d:x-want}}return null};
+   const see=z=>{if(z&&(!best||Math.abs(z.d)<Math.abs(best.d)-1))best=z;return z};let pr=see(run(s0));
+   for(let dir of[-1,1]){let q=pr;for(let i=1;i<=30&&Math.abs(best?best.d:9e9)>12;i++){const sd=s0+dir*i*.12;if(sd<-1.2||sd>3)break;const z=see(run(sd));if(z&&q&&z.d*q.d<0){let A=q,B=z;for(let j=0;j<8;j++){const m=see(run((A.sd+B.sd)/2));if(!m)break;m.d*A.d<0?B=m:A=m}break}q=z}}
+   if(best&&Math.abs(best.d)<=12)break}}
+ const m=thirdAt(g.T),e=redAt(g.T),dx=e.x-m[0],dy=e.y-m[1],k=1-2*R/Math.hypot(dx,dy),ok=best&&Math.abs(best.d)<=.2*D;
+ // 회전만으로 다 못 맞춘 배치는 가장 가까운 길에서 마지막 선만 강의 자리로 옮긴다
+ const out=best&&(ok||g.u==null)?[...g.u!=null?[...best.p.slice(0,-1),[W-R,clamp(g.u*D,R,H-R)],m]:bend(best.p,m),[m[0]+dx*k,m[1]+dy*k]]:old;if(out){out.real=!!ok;out.gap=best?best.d/D:null}memo2.set(key,out);return out}
 // ----- 그리기 -----
 const at=(q,p)=>[p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y)];
 const tag=(q,p,t,bg,fg,big)=>q.tag(...at(q,p),t,bg,fg,big);
@@ -62,6 +77,13 @@ const thicks=A=>`<div style="display:grid;grid-template-columns:repeat(4,minmax(
 const res=(a,b)=>`<div class="res" aria-live="polite" style="margin-top:4px;min-height:44px"><b class="big">${a}</b>${b}</div>`,HINT='<p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">세 공을 손으로 끌어 옮깁니다.</p>';
 const TABS=[['sd-ball','볼 시스템','두루'],['sd-home','제자리','좁은 각'],['sd-two','2대 1','쿠션 근처']];
 const V_YB='2uLblJJ6cfQ';
+const tipWhy=(th,t,S)=>`${n1(S)} − ${th} = ${n1(t)}이므로 ${tn(t)}입니다.${t===0?' 회전 없이 상단만 칩니다.':t%1?' 앞뒤 팁의 가운데를 칩니다.':''}`;
+const thickWhy=(th,S)=>S<=4&&th===Math.floor(S)?'합이 4까지면 두께로 다 씁니다.':th===5?'합이 8을 넘으면 회전이 모자라 두께를 5/8로 늘립니다.':th===4?'합이 4를 넘으면 절반 두께에 나머지를 회전으로 줍니다.':`합 ${n1(S)} 가운데 ${th}만큼을 두께로, 나머지를 회전으로 줍니다.`;
+// 다른 시스템으로 다시 읽기: 1적구 자리의 위치값과 제자리 값
+const vAt=o=>{let a=0,b=8;for(let i=0;i<30;i++){const c=(a+b)/2;vx(c,o.y)>o.x?a=c:b=c}return a},homeAt=x=>{const A=SDR.HX,i=Math.max(1,A.findIndex(a=>a>=x-1e-6));return i+(x-A[i-1])/(A[i]-A[i-1])};
+const gapWhy=(a,b)=>{const d=Math.abs(a-b);return d<.35?'같은 답입니다.':d<.8?`차이 ${n1(Math.round(d*10)/10)}은 도착으로 반 칸이 안 됩니다.`:`${n1(Math.round(d*10)/10)} 차이가 나는 자리입니다. 앱의 물리 계산에는 작은 쪽이 더 가깝습니다.`};
+const byBall=(g,S)=>{const v=vAt(g.o),T=g.T*2,B=v+T+SDR.slope(g.s),f=x=>n1(Math.round(x*10)/10);return[`볼 시스템으로 읽으면 ${f(B)}`,`1적구 ${f(v)} + 도착 ${f(T)}${g.s?` ${g.s<0?'−':'+'} 기울기 ${n1(Math.abs(SDR.slope(g.s)))}`:''} = ${f(B)}입니다. ${gapWhy(B,S)}`]};
+const SAME=()=>`<div class="box"><h3>두께와 회전을 바꿔도 같은 곳에 가나</h3><ul><li>합이 같으면 <b>얇게 + 회전 많이</b>로 쳐도, <b>두껍게 + 회전 적게</b>로 쳐도 거의 같은 곳에 갑니다. 물리 계산으로 부드럽게 굴리면 도착 차이가 평균 4분의 1칸입니다.</li><li><b>세게 치면</b> 이 차이가 반 칸 가까이로 벌어집니다. 그래서 부드럽게 칩니다.</li><li>두께 1/8과 1팁은 모두 도착 <b>반 칸</b>만큼입니다. 다만 3/8에서 4/8로 갈 때와 3팁에서 4팁으로 갈 때는 그 절반쯤만 늘어납니다. 고를 수 있으면 두께 1/8~3/8에 3팁 안쪽이 고릅니다.</li><li>세 시스템의 답도 대부분 반 칸 안에서 같습니다. 제자리의 0.75칸과 3칸에서는 볼 시스템이 1쯤 크게 나옵니다.</li></ul></div>`;
 // o: id,name,tag,head,sub,keys{키:값들},z0,geoOf(z),sumOf(z)(없으면 답이 하나),oneOf(z),learn,drag(k,p,d,shift),rail(q,z,on),deal(H),guide,src
 function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=z=>o.geoOf(z);
  const TH=[1,2,3,4,5],ways=z=>{const g=G(z);if(!o.sumOf){const w=o.oneOf(z);return track(g,w.th,w.t)?[w.th]:[]}const S=o.sumOf(z);return TH.filter(th=>(th<5||S>8)&&track(g,th,S-th))};
@@ -72,7 +94,9 @@ function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=
  const shift=(d,k,v)=>{if(k==='s'){const A=o.keys.s.filter(a=>has({...d,s:a}));if(A.length)d.s=near(A,v);return}
   // 옮기려는 자리로 갈 수 없는 기울기면 수구도 가까운 기울기로 함께 옮긴다
   const A=list().filter(a=>ks.every(n=>n===k||n==='s'||a[n]===d[n])),e=a=>Math.abs(a[k]-v)*10+Math.abs(a.s-d.s);if(A.length){const b=A.reduce((x,y)=>e(y)<e(x)?y:x);d[k]=b[k];d.s=b.s}};
- const fix=d=>{const w=ways(d);if(!w.includes(d.th))d.th=bestOf(d)},pathOf=(z,th)=>track(G(z),th,tipFor(z,th));
+ const fix=d=>{const w=ways(d);if(!w.includes(d.th))d.th=bestOf(d)},pathOf=(z,th)=>real(G(z),th,tipFor(z,th));
+ const calc=z=>{const g=G(z),th=z.o?bestOf(z):z.th,t=tipFor(z,th),p=pathOf(z,th)||[],i=p.findIndex((q,i)=>i&&q[1]<NOSE),e=p[i],u=p.slice(i+1).find(q=>q[0]>W-NOSE),c=o.calc(z,th,t);
+  if(!e)return c;return{...c,tip:[TXT(t),c.tip||tipWhy(th,t,o.sumOf(z))],first:[`${say('위 장쿠션')} ${n1(Math.round((W-e[0])/D*10)/10)}칸쯤`,`${say('오른쪽 위 코너')}에서 셉니다. ${mix2(th,t)}으로 맞으면 가는 자리를 앱이 굴려서 구했습니다. 겨냥은 두께로 하고, 1쿠션은 맞게 맞았는지 볼 때 씁니다.${o.sumOf&&u?` 2쿠션은 ${say('오른쪽 단쿠션')} ${n1(Math.round(u[1]/D*10)/10)}칸쯤입니다.`:''}`]}};
  const spots=z=>{const g=G(z);return[['b',cueAt(g)],['o',g.o],['r',redAt(g.T)]]};
  screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'옆돌리기 시스템',navName:'옆돌리기 종류',tabs:TABS,up:o.clk?0:o.up||3,clk:o.clk,tipText:TXT(0),src:o.src,srcNote:o.srcNote,
  tipOf:(d,it,r)=>{if(it&&!r&&it.kind!=='half')return{text:'몇 팁?'};const z=it||d,t=it&&it.kind==='half'?3:tipFor(z,it?bestOf(it):d.th);return{clk:t&&SDR.clock(t),up:t?0:o.up||3,text:TXT(t)}}, // 문제에서는 답이 되는 당점을 감춘다
@@ -93,7 +117,7 @@ function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=
   const shot=(f,say2)=>{const z=take(f),S=o.sumOf(z),th=bestOf(z),t=S-th,bad=[];for(const h of[1,2,3,4])for(const u of[0,.5,1,1.5,2,2.5,3,4])if((t%1?true:u%1===0)&&Math.abs(h+u-S)>=1&&Math.abs(h+u-S)<=2)bad.push(code(h,u));
    add(z,{kind:'shot',line:true,o:four(code(th,t),bad),lab,ans:code(th,t),ask:'이 배치를 치는 두께와 회전은?',why:`${say2(z)}이므로 ${mix2(th,t)}입니다.`})};
   o.deal({add,take,four,shot,list,bestOf});return out},
- guide:o.guide});const me=SYSTEMS.find(x=>x.id===o.id);if(me)me._t.list=()=>[all.filter(z=>!o.ok||o.ok(z)).length,"안 되는 배치",...all.filter(z=>(!o.ok||o.ok(z))&&!has(z)).map(id)]}
+ calc,guide:o.guide});const me=SYSTEMS.find(x=>x.id===o.id);if(me)me._t.list=()=>[all.filter(z=>!o.ok||o.ok(z)).length,"안 되는 배치",...all.filter(z=>(!o.ok||o.ok(z))&&!has(z)).map(id)]}
 const SPLIT=`<li>합이 <b>4까지</b>는 무회전으로 두께만 씁니다. 합 3이면 두께 3/8입니다.</li><li>4를 넘으면 두께 <b>4/8</b>(절반)에 남는 만큼 회전을 줍니다. 합 6이면 4/8에 2팁입니다.</li><li>합만 같으면 나누는 방법은 자유입니다. 5는 4/8에 1팁도, 3/8에 2팁도 됩니다.</li>`;
 const CLK=['1팁은 <b>12시 45분</b>, 2팁은 <b>1시 30분</b>입니다.','3팁은 <b>3시</b>, 4팁은 <b>4시</b>입니다.','반대쪽으로 돌릴 때는 거울처럼 바꿉니다. 2팁은 10시 30분, 3팁은 9시, 4팁은 8시입니다.'];
 // ===== 볼 시스템 =====
@@ -104,6 +128,7 @@ make({id:'sd-ball',tag:'옆돌리기 볼 시스템',name:'옆돌리기 볼 시�
  ok:z=>{const S=SDR.ball(z.v,z.T,z.s);return S>=1&&S<=9},thin:z=>z.s<0&&SDR.ball(z.v,z.T,z.s)>=4&&SDR.ball(z.v,z.T,z.s)<=6, // 빗각에서 절반 두께는 옆으로 퍼지기 쉬워 얇게
  geoOf:z=>({o:{x:vx(z.v,D),y:D},s:z.s,T:z.T/2}),sumOf:z=>SDR.ball(z.v,z.T,z.s),slopeText:z=>'기울기 '+sg(z.s)+'칸',
  learn:z=>res(ballCalc(z),`1적구 ${z.v}, 도착 ${z.T}, 기울기 ${z.s?`${sg(z.s)}칸 × 1.5`:'0'}`),
+ calc:(z,th)=>{const S=SDR.ball(z.v,z.T,z.s),g={o:{x:vx(z.v,D),y:D},s:z.s,T:z.T/2},x=(W-g.o.x)/D,hm=z.s<=0&&x>=.75&&x<=3?homeAt(x)+2*(g.T-(W-lineX(g,H))/D):null;return{read:[`1적구 ${z.v}, 도착 ${z.T}, 기울기 ${sg(z.s)}칸`,`노란 공은 ${say('위 장쿠션')} ${z.v}에서 내려오는 라인에 있습니다. 도착은 ${say('오른쪽 아래 코너')}에서 ${kan(z.T/2)}이고 반 칸에 1이라 ${z.T}입니다. 기울기는 ${z.s?`${z.s>0?'엇각이라 더하고':'빗각이라 빼고'}, ${Math.abs(z.s)} × 1.5 = ${n1(Math.abs(SDR.slope(z.s)))}입니다`:'없습니다'}.`],calc:[ballCalc(z),'1적구 + 도착 + 기울기 = 두께와 회전의 합입니다.'],thick:[`${th}/8`,thickWhy(th,S)+(z.s<0&&th<4&&S>4?' 빗각에서 절반 두께는 옆으로 퍼지기 쉽습니다.':'')],land:[`3쿠션 ${kan(z.T/2)} (도착값 ${z.T})`],check:hm!=null&&hm>0&&[`제자리로 읽으면 ${n1(Math.round(hm*10)/10)}`,`노란 공이 ${n1(Math.round(x*10)/10)}칸이라 제자리 ${n1(Math.round(homeAt(x)*10)/10)}, 거기에 도착과의 거리를 반 칸에 1씩 더하거나 뺀 값입니다. ${gapWhy(hm,S)}`]}},
  drag(k,p,d,shift){if(k==='o')shift('v',[1,2,3,4,5,6].reduce((a,v)=>Math.abs(vx(v,p.y)-p.x)<Math.abs(vx(a,p.y)-p.x)?v:a));else shift('T',(W-85-p.x)/D*2)},
  rail(q,z,on){q.band([[q.X(W-6*D),q.Y(0)-q.o],[q.X(W-D),q.Y(0)-q.o]],'rgba(255,216,77,.28)');q.band([[q.X(W-2.5*D),q.Y(H)+q.o],[q.X(W),q.Y(H)+q.o]],'rgba(227,184,255,.28)');
   if(on.all){const P=clip([topAt(z.v),z.v<=4?botAt(2*z.v):{x:-DF,y:(8-z.v)*D}]);q.line(P,'rgba(255,216,77,.55)',5)}
@@ -119,7 +144,8 @@ make({id:'sd-ball',tag:'옆돌리기 볼 시스템',name:'옆돌리기 볼 시�
  <div class="box"><h3>세 값을 읽는 자리</h3><ul><li><b class="c-gold">1적구 위치값</b>: ${say('위 장쿠션')}에서 한 칸에 1입니다. 노란 공이 쿠션에서 떨어져 있으면 비스듬한 라인을 따라 읽습니다. 4 라인은 ${say('왼쪽 아래 코너')}로 가고, 그보다 작으면 두 배 되는 칸으로 내려갑니다.</li><li><b style="${VIO}">도착값</b>: ${say('오른쪽 아래 코너')}가 0이고 <b>반 칸</b>마다 1입니다.</li><li><b>기울기</b>: 수구의 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 이은 선이 ${say('위 장쿠션')}에서 ${say('아래 장쿠션')}까지 가는 동안 옮겨 간 칸입니다. 칸은 틀의 포인트로 셉니다. 한 칸에 <b>1.5</b>입니다.</li><li>수구가 노란 공보다 ${say('오른쪽')}(2쿠션 쪽)에 있어 엇각이면 더하고, 반대쪽이라 빗각이면 뺍니다.</li></ul></div>
  <div class="box"><h3>합을 두께와 회전으로 나누기</h3>${thicks([1,2,3,4])}<ul>${SPLIT}<li>빗각에서 절반 두께를 치면 옆으로 퍼지기 쉽습니다. 3/8로 줄이고 1팁을 더합니다.</li><li>합 9는 두께 5/8에 4팁입니다.</li></ul></div>
  ${tipBox('12시 3팁',['무회전은 <b>12시</b>입니다.',...CLK])}
- <div class="box"><h3>알아 둘 점</h3><ul><li>노란 공이 쿠션에 붙어 있으면 4/8은 위험합니다. 3/8이나 2/8로 줄이고 회전을 늘립니다.</li><li>기울기는 강의마다 조금 다릅니다. 양빵당구는 양쪽 모두 1.5배, 달달한 30점은 엇각 1배, 빗각 2배입니다. 이 앱은 그 가운데인 1.5배로 셉니다.</li><li>이 앱의 자유 해법과 실전 게임에서는 이 숫자보다 <b>반 칸쯤 길게</b> 떨어집니다. 세게 칠수록 더 길어지니, 3쿠션에 닿을 만큼만 부드럽게 칩니다.</li><li>노란 공을 맞고 1쿠션까지 가는 선이 잘 보이면 <b>파이브 앤 하프</b>로 1쿠션을 겨냥하는 편이 쉽습니다.</li></ul></div>`,
+ ${SAME()}
+ <div class="box"><h3>알아 둘 점</h3><ul><li>노란 공이 쿠션에 붙어 있으면 4/8은 위험합니다. 3/8이나 2/8로 줄이고 회전을 늘립니다.</li><li>기울기는 강의마다 조금 다릅니다. 양빵당구는 양쪽 모두 1.5배, 달달한 30점은 엇각 1배, 빗각 2배입니다. 이 앱은 1.5배로 셉니다. 물리 계산으로는 엇각은 1.5배, <b>빗각은 2배</b>에 가까웠습니다. 특히 <b>빗각 2칸을 무회전</b>으로 치면 도착이 한 칸 넘게 길어지니, 그때는 2배로 빼 보세요.</li><li>이 앱의 자유 해법과 실전 게임에서는 이 숫자보다 <b>반 칸쯤 길게</b> 떨어집니다. 거기서는 <b>1팁쯤 덜</b> 주면 맞습니다. 이 화면의 길도 그만큼 회전을 줄여 강의의 도착에 맞춰 그렸습니다.</li><li>노란 공을 맞고 1쿠션까지 가는 선이 잘 보이면 <b>파이브 앤 하프</b>로 1쿠션을 겨냥하는 편이 쉽습니다.</li></ul></div>`,
  src:[['양빵당구 옆돌리기 BEST4',V_YB,'세 값의 자리, 기울기 1.5배, 예제 네 개'],['달달한 30점 83강','lQ8Bysw8AYQ','같은 자리와 숫자, 팁의 시각, 붙은 공과 빗각에서 주의할 점'],['필승당구레슨 95화','HSniKtkmrlE','절반 두께 3팁으로 떨어지는 자리']]});
 // ===== 제자리 =====
 const hx=z=>{const g={o:{x:W-z.x*D,y:1.1*D},s:z.s,T:9};return(W-lineX(g,H))/D}; // 겨냥선이 아래 날과 만나는 칸
@@ -130,6 +156,7 @@ make({id:'sd-home',tag:'옆돌리기 제자리',name:'옆돌리기 제자리 시
  ok:z=>{const S=SDR.homeSum(z.x,z.k),T=hT(z);return S>=1&&S<=8&&T>=0&&T<=4.2},
  geoOf:z=>({o:{x:W-z.x*D,y:1.1*D},s:z.s,T:hT(z),up:2}),sumOf:z=>SDR.homeSum(z.x,z.k),bar:false,slopeText:z=>'제자리 '+SDR.home(z.x),
  learn:z=>res(z.k?homeCalc(z):`제자리 ${SDR.home(z.x)}`,`노란 공 ${n1(z.x)}칸, 빨간 공은 ${z.k?`제자리보다 ${kan(Math.abs(z.k)/2)} ${z.k>0?'길게':'짧게'}`:'제자리'}`),
+ calc:(z,th)=>{const S=SDR.homeSum(z.x,z.k),v=SDR.home(z.x),h=hx(z);return{read:[`노란 공 ${n1(z.x)}칸, 빨간 공은 ${z.k?`제자리보다 ${kan(Math.abs(z.k)/2)} ${z.k>0?'길게':'짧게'}`:'제자리'}`,`노란 공은 ${say('오른쪽 위 코너')}에서 셉니다. ${n1(z.x)}칸의 값은 ${v}입니다. 제자리는 겨냥선을 뒤로 늘여 ${say('아래 장쿠션')}과 만나는 ${n1(Math.round(h*10)/10)}칸입니다.`],calc:[z.k?homeCalc(z):`${v} + 0 = ${v}`,z.k?`제자리 값에 반 칸마다 1을 ${z.k>0?'더합니다':'뺍니다'}.`:'출발한 자리로 돌아오면 되므로 제자리 값 그대로입니다.'],thick:[`${th}/8`,thickWhy(th,S)],land:[`3쿠션 ${n1(Math.round(hT(z)*10)/10)}칸`,`${say('오른쪽 아래 코너')}에서 셉니다.`],check:byBall({o:{x:W-z.x*D,y:1.1*D},s:z.s,T:hT(z)},S)}},
  drag(k,p,d,shift){if(k==='o')shift('x',(W-p.x)/D);else shift('k',((W-85-p.x)/D-hx(d))*2)},
  rail(q,z,on){const ask=on.kind==='x';q.band([[q.X(W-3*D),q.Y(0)-q.o],[q.X(W-.75*D),q.Y(0)-q.o]],'rgba(255,216,77,.28)');
   if(on.all)q.line([topAt(z.x),{x:W-z.x*D,y:H}],'rgba(255,216,77,.55)',4);
@@ -144,6 +171,7 @@ make({id:'sd-home',tag:'옆돌리기 제자리',name:'옆돌리기 제자리 시
  <div class="box"><h3>노란 공의 자리와 값</h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;text-align:center;font-size:13px">${SDR.HX.map(x=>{const v=SDR.home(x);return`<div><b style="font-size:16px">${v}</b><br>${n1(x)}칸<br>${v<=4?v+'/8 무회전':'4/8 '+(v-4)+'팁'}</div>`}).join('')}</div><p style="margin:6px 0 0">1칸 반까지는 4분의 1칸마다 두께가 하나씩, 그 뒤로는 절반 두께에 반 칸마다 1팁씩 늘어납니다. 높이는 상관없고 코너에서 몇 칸인지만 봅니다.</p></div>
  <div class="box"><h3>두께와 회전으로 나누기</h3>${thicks([1,2,3,4])}<ul>${SPLIT}</ul></div>
  ${tipBox('12시 2팁',['좁은 각의 무회전은 <b>12시 2팁</b>이 좋습니다. 더 높으면 길게 빠지기 쉽습니다.',...CLK])}
+ ${SAME()}
  <div class="box"><h3>알아 둘 점</h3><ul><li>노란 공이 1쿠션에서 반 칸 안쪽이면 두께를 <b>2/8 아래</b>로 줄이고 나머지를 회전으로 채웁니다. 두꺼우면 휘어서 길게 빠집니다.</li><li>수구가 ${say('오른쪽 단쿠션')} 쪽에서 출발하는 심한 엇각이면, 겨냥선이 ${say('오른쪽 단쿠션')}과 만나는 칸 수(${say('아래쪽')} 코너가 0)를 팁에 더하면 코너로 갑니다. 이때 두께는 40%쯤으로 조금 줄입니다. 합이 5를 넘으면 쓰지 않습니다.</li><li>부드럽게 칩니다. 세게 치면 얇은 두께일수록 길게 빠집니다.</li></ul></div>`,
  src:[['양빵당구 옆돌리기 BEST4',V_YB,'0.75칸부터 1칸 반까지의 두께, 반 칸에 1, 12시 2팁'],['방수좋아 당구TV','7k-WFXGIQg0','1칸 반부터 3칸까지의 팁, 단쿠션 쪽에서 출발하는 엇각']]});
 // ===== 2대 1 =====
@@ -154,6 +182,7 @@ make({id:'sd-two',tag:'옆돌리기 2대 1',name:'옆돌리기 2대 1 · 2쿠션
  ok:z=>!(z.j>0&&z.s>0)&&twoU(z)>=.5&&twoU(z)<=3.5&&twoT(z)>=0,
  geoOf:z=>({o:{x:W-z.x*D-R,y:.42*D},s:z.s,T:twoT(z),u:twoU(z)}),oneOf:z=>SDR.two(z.j,z.s),slopeText:z=>z.s?'기울기 '+(z.s>0?'+':'−')+'반 칸':'직각',
  learn:z=>{const w=SDR.two(z.j,z.s);return res(`${z.x}칸 → 2쿠션 ${kan(twoU(z))}`,mix2(w.th,w.t)+(z.j||z.s?` (${[z.j&&`2쿠션 ${z.j>0?'+':'−'}1팁`,z.s&&(z.s>0?'엇각 +1팁':'빗각 두께 −1')].filter(Boolean).join(', ')})`:''))},
+ calc:(z,th,t)=>{const h=SDR.second(z.x),u=twoU(z);return{read:[`노란 공 ${z.x}칸, 보낼 2쿠션 ${kan(u)}, ${z.s?(z.s>0?'엇각':'빗각')+' 반 칸':'직각'}`,`노란 공은 ${say('위 장쿠션')}, 2쿠션은 ${say('오른쪽 단쿠션')}에서 세고, 둘 다 ${say('오른쪽 위 코너')}에서 시작합니다.`],calc:[`${z.x} ÷ 2 = ${kan(h)}${z.j?`, ${kan(u)}까지 반 칸 차이`:''}`,`절반 두께 3팁이면 2쿠션은 노란 공 칸의 절반입니다.${z.j?` 보낼 자리는 그보다 ${say(z.j>0?'위쪽':'아래쪽')}으로 반 칸입니다.`:' 보낼 자리와 같아 고칠 것이 없습니다.'}`],thick:[`${th}/8`,z.s<0?'기준 4/8에서, 빗각 반 칸이라 1을 줄입니다.':'기준인 절반 두께 그대로입니다.'],tip:z.j||z.s>0?`기준 3팁에서 ${[z.j&&`2쿠션을 반 칸 ${say(z.j>0?'위쪽':'아래쪽')}으로 옮기려고 1팁 ${z.j>0?'더하고':'빼고'}`,z.s>0&&'엇각 반 칸이라 1팁 더해'].filter(Boolean).join(', ').replace(/더하고$/,'더해').replace(/빼고$/,'빼')} ${t}팁입니다.`:'기준 3팁 그대로입니다.',land:[`2쿠션 ${kan(u)}, 3쿠션 ${kan(twoT(z))}`,`3쿠션은 ${say('오른쪽 아래 코너')}에서 셉니다.`],check:byBall({o:{x:W-z.x*D-R,y:.42*D},s:z.s,T:twoT(z)},th+t)}},
  drag(k,p,d,shift){if(k==='o')shift('x',(W-R-p.x)/D);else shift('j',((W-85-p.x)/D-SDR.third(d.x))*2)},
  rail(q,z,on){const u=twoU(z),half=SDR.second(z.x);q.band([[q.X(W-7*D),q.Y(0)-q.o],[q.X(W-D),q.Y(0)-q.o]],'rgba(255,216,77,.28)');q.band([[q.X(W)+q.o,q.Y(.5*D)],[q.X(W)+q.o,q.Y(3.5*D)]],'rgba(255,157,148,.28)');
   if(on.all){q.line([topAt(z.x),{x:W+DF,y:-DF},sideAt(half)],'rgba(255,216,77,.8)',4);q.line([topAt(z.x),sideAt(half)],'rgba(255,216,77,.5)',2,[4,6])}
@@ -169,6 +198,7 @@ make({id:'sd-two',tag:'옆돌리기 2대 1',name:'옆돌리기 2대 1 · 2쿠션
  guide:()=>`<div class="box"><h3>치는 순서</h3><ol><li>노란 공이 <b>1쿠션 가까이</b> 있고 겨냥선이 ${say('위 장쿠션')}과 <b>직각</b>일 때가 기준입니다.</li><li><b class="c-red">절반 두께 3팁</b>으로 부드럽게 치면, 2쿠션은 노란 공이 있는 <b class="c-gold">칸 수의 절반</b>에 맞습니다. 6칸이면 3칸, 4칸이면 2칸입니다.</li><li>거기서 빨간 공으로 이어지면 그대로 치고, 아니면 아래처럼 고칩니다.</li></ol><p style="margin:6px 0 0">노란 공이 쿠션에 가까우면 1쿠션까지의 선이 너무 짧아 보이지 않습니다. 그래서 2쿠션을 봅니다. 칸은 모두 ${say('오른쪽 위 코너')}에서 셉니다.</p></div>
  <div class="box"><h3>기준에서 고치기</h3><ul><li><b>2쿠션을 반 칸 ${say('위쪽')}으로</b>(도착이 길어짐): 1팁을 더해 4팁.</li><li><b>2쿠션을 반 칸 ${say('아래쪽')}으로</b>(도착이 짧아짐): 1팁을 빼 2팁.</li><li><b>엇각 반 칸</b>(수구가 ${say('오른쪽')}): 1팁을 더해 4팁.</li><li><b>빗각 반 칸</b>(수구가 ${say('왼쪽')}): 두께를 줄여 3/8.</li></ul></div>
  ${tipBox('3시 3팁',['기준은 <b>3시 3팁</b>, 반대쪽은 9시입니다.','2팁은 <b>1시 30분</b>, 4팁은 <b>4시</b>입니다.','힘으로 밀지 말고 가볍게 굴립니다.'])}
+ ${SAME()}
  <div class="box"><h3>알아 둘 점</h3><ul><li>노란 공이 1쿠션에서 <b>반 칸 안쪽</b>에 있고, 딱 붙지는 않은 배치가 좋습니다.</li><li>노란 공이 ${say('오른쪽')} 코너에 가까우면 1팁에 반 칸보다 덜 움직이고, 멀면 더 움직입니다.</li><li>4팁으로도 모자라면 두께를 절반보다 두껍게 하고 3팁으로 조금 빠르게 칩니다. 스핀샷처럼 길게 갑니다.</li><li>빨간 공의 자리는 볼 시스템으로 계산해 놓았습니다. 두 시스템의 답이 같습니다.</li></ul></div>`,
  src:[['야매당구쫑프로','8Omwjvh2u7A','1칸부터 7칸까지 2대 1, 반 칸에 1팁'],['달달한 30점 59강','K9EW0-J4Dg0','같은 2대 1, 엇각은 1팁 더하고 빗각은 두께를 1 줄이기'],['양빵당구 옆돌리기 BEST4',V_YB,'1적구가 쿠션에 가까울 때 2쿠션을 보고 치는 까닭']]});
 })();

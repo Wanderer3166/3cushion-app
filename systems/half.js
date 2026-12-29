@@ -84,6 +84,10 @@ screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'하프 시스
   while(out.length<10){const s=o.line(),b=onL(M,s,.2+Math.random()*.35);if(!inside(b)||out.some(z=>z.kind==='line'&&Math.abs(z.s-s)<3))continue;const a=s/2;
    add({kind:'line',s,b,ans:a,tol:1.5,f0:clamp(Math.round(a+(a<13?1:a>M.max-14?-1:pick([-1,1]))*(6+Math.random()*4)),0,M.max),ask:'이 수구를 무회전으로 코너에 보내는 선을 찾으세요',why:half(s)+'입니다.'})}
   return out},
+ calc:d=>{const s=d.s,t=d.t||0,f=s/2,c=L?t:12-t,v=L?HFR.four(s,t):null;return{read:[`출발 ${n1(s)}, 보낼 곳 ${t?`코너에서 ${kan(L?t/2:t)}`:'코너'}`,L?`${say('오른쪽 아래 코너')}가 0이고 ${say('아래 장쿠션')} 한 칸에 10입니다.`:`${say('왼쪽 위 코너')}가 0입니다. ${say('왼쪽 단쿠션')}은 한 칸에 10, 코너 40부터 ${say('아래 장쿠션')}은 두 칸에 10입니다.`],calc:[`${n1(s)} ÷ 2 = ${n1(f)}`,'1쿠션 = 출발의 절반입니다.'],thick:FHU.NOTHICK,
+   tip:[TXT(t,c),t?`3쿠션이 코너에서 1팁마다 ${L?'반 칸':'한 칸'}씩 길어집니다. ${kan(L?t/2:t)} 보내야 하므로 ${t}팁입니다.`:'코너로 갈 때는 회전을 주지 않습니다.'],
+   first:[`${say(L?'위 장쿠션':'오른쪽 단쿠션')} ${FHU.kan2(f/10)}`,`${say('오른쪽 위 코너')}가 0이고 한 칸에 10이므로 ${FHU.jo(f)} ${FHU.kan2(f/10)}입니다.`],
+   land:[`3쿠션 ${t?`코너에서 ${kan(L?t/2:t)}`:'코너'}${v==null?'':`, 4쿠션 ${n1(v)}`}`,v==null?'':`4쿠션은 ${fourWhy(s,t)}`]}},
  guide:()=>o.guide()+tips(L)+o.note()})}
 const fourWhy=(s,t)=>(s<=40?`출발 ${s}과 마주 보는 ${s}`:`${s}과 가운데 40의 한가운데 ${n1((s+40)/2)}`)+(t?`에서 ${t}칸 더 가 ${n1(HFR.four(s,t))}입니다.`:'입니다.');
 const tips=L=>tipBox('12시 3팁',['기본은 좌우 회전이 없는 <b>12시</b>입니다. 역회전이 섞이면 코너를 돌지 못합니다.',`회전을 주면 1팁마다 3쿠션이 코너에서 <b>${L?'반 칸':'한 칸'}</b>씩 길어집니다. 1팁은 ${L?1:11}시, 2팁은 ${L?2:10}시, 3팁은 ${L?3:9}시입니다.`,`반대쪽으로 돌릴 때는 ${L?'11시, 10시, 9시':'1시, 2시, 3시'}입니다.`,'2~3레일 가는 세기로 가볍게 칩니다.']);
