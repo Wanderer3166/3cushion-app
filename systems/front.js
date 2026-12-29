@@ -53,12 +53,14 @@ function rail(q,z,on){ // on: {v,T} 켤 숫자
  for(let T=0;T<=7;T++)if(!(on.T&&T===z.T))tag(q,spotT(T),String(T),DARK,PUR);
  for(const v of V)if(!(on.v&&v===z.v))tag(q,{x:W+DF,y:2*v*D},n1(v),DARK,YEL);
  if(on.T)tag(q,spotT(z.T),n1(z.T),PUR,INK,true);if(on.v)tag(q,{x:W+DF,y:2*z.v*D},n1(z.v),YEL,INK,true)}
-const clipX=(f,x0,x1)=>{const P=[];for(let i=0;i<=80;i++){const x=x0+(x1-x0)*i/80,y=f(x);if(y>=0&&y<=H)P.push({x,y})}return P.length>1?[P[0],P[P.length-1]]:null};
+const clipX=(f,x0,x1,m=0)=>{const P=[];for(let i=0;i<=320;i++){const x=x0+(x1-x0)*i/320,y=f(x);if(y>=-m&&y<=H+m)P.push({x,y})}return P.length>1?[P[0],P[P.length-1]]:null};
 const halfDraw=(q,v,c,w)=>{const P=clipX(x=>lineY(v,x),0,W);if(P)q.line(P,c,w)};
 const tagSpot=z=>{const x=clamp(cueAt(z).x+D*1.05,D,W-2.4*D);const y=slopeY(z,x),o=D*(geo.rot?.8:.42),up=z.s>0||y+o>H-D*.3;return{x,y:clamp(y+(up?-o:o),D*.3,H-D*.3)}};
 const around=z=>{const p=tagSpot(z);return[-.6,-.3,0,.3,.6].flatMap(k=>[{x:p.x+k*D,y:p.y},{x:p.x,y:p.y+k*D}])}; // 당점 그림이 이 글자를 피하게
-function slopeDraw(q,z,lab){const P=clipX(x=>slopeY(z,x),0,W);if(P)q.line(P,SKY,2,[7,6]);if(!lab)return;
- const y0=slopeY(z,W),y1=slopeY(z,0);if(z.s&&y1>10&&y1<H-10&&y0>10&&y0<H-10){q.line([{x:W,y:y0},{x:14,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:14,y:y0},{x:14,y:y1}],SKY,3)}
+// 칸은 틀의 포인트에서 센다. 선과 막대를 포인트 줄(DF)까지 그려야 눈으로 센 칸이 숫자와 같다(v2.14)
+const slopeEnds=z=>[slopeY(z,W+DF),slopeY(z,-DF)],slopeSeen=z=>slopeEnds(z).every(y=>y>=-DF&&y<=H+DF);
+function slopeDraw(q,z,lab){const P=clipX(x=>slopeY(z,x),-DF,W+DF,DF);if(P)q.line(P,SKY,2,[7,6]);if(!lab)return;
+ const[y0,y1]=slopeEnds(z);if(z.s&&slopeSeen(z)){q.line([{x:W+DF,y:y0},{x:-DF,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:-DF,y:y0},{x:-DF,y:y1}],SKY,4);for(const y of[y0,y1])q.line([{x:-DF-30,y},{x:-DF+30,y}],SKY,3)}
  const p=tagSpot(z);tag(q,p,'기울기 '+sg(z.s),SKY,INK)}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]); // 맞는 순간의 수구 자리
 // 두께 그림: 노란 공을 8로 나누고 수구를 겹친다
@@ -84,15 +86,15 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
   else{const e=edge(d);if(e.x-p.x>D*.4)shift(d,'s',Ss,(e.y-p.y)/(e.x-p.x)*LEN/D)}fix(d)},
  move:()=>null,
  dir(d,it){const z=d||it,h=hitAt(z,d?d.th:bestOf(it));return[h.b,h.g]},
- drawLearn(q,d,me){const h=hitAt(d,d.th),p=track(d,d.th),r=redAt(d.T);rail(q,d,{v:1,T:1});halfDraw(q,d.v,'rgba(255,216,77,.55)',5);slopeDraw(q,d,true);if(me.shown)q.way(p,GRN);
+ drawLearn(q,d,me){const h=hitAt(d,d.th),p=track(d,d.th),r=redAt(d.T);slopeDraw(q,d,true);rail(q,d,{v:1,T:1});halfDraw(q,d.v,'rgba(255,216,77,.55)',5);if(me.shown)q.way(p,GRN);
   q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r,...around(d)]}},
- drawQuiz(q,it,f,r,me){const h=hitAt(it,bestOf(it)),e=redAt(it.T),k=it.kind;rail(q,it,{v:r,T:r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);if(r||k==='s')slopeDraw(q,it,!!r);
+ drawQuiz(q,it,f,r,me){const h=hitAt(it,bestOf(it)),e=redAt(it.T),k=it.kind;if(r||k==='s')slopeDraw(q,it,!!r);rail(q,it,{v:r,T:r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);
   if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e,...r?around(it):[]]}},
  deal(){const out=[],bag=shuf([...list()]),used=new Set(),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
   const add=(z,x)=>{z={...z,...x};z.path=track(z,bestOf(z));out.push(z)},four=(a,c)=>[...new Set([a,...shuf(c)])].slice(0,4).sort((x,y)=>x-y);
   const code=(th,t)=>th*10+t,lab=c=>`${Math.floor(c/10)}/8 ${tn(c%10)}`;
   for(const v of shuf(V.filter(v=>list().some(a=>a.v===v))).slice(0,2)){const z=take(a=>a.v===v);add(z,{kind:'v',o:V,ans:v,ask:'노란 공의 위치값은?',why:`1쿠션 ${20*v}의 하프 라인에 있어 ${n1(v)}입니다.`})}
-  for(const s of shuf([...Ss]).slice(0,2)){const z=take(a=>a.s===s&&[0,W].every(x=>slopeY(a,x)>0&&slopeY(a,x)<H));add(z,{kind:'s',o:Ss,lab:sg,ans:z.s,ask:'수구의 기울기는?',why:z.s?`선이 ${n1(Math.abs(z.s))}칸 옮겨 가고 ${z.s>0?'엇각이라 더합니다':'빗각이라 뺍니다'}.`:'선이 장쿠션과 나란해 0입니다.'})}
+  for(const s of shuf([...Ss]).slice(0,2)){const z=take(a=>a.s===s&&slopeSeen(a));add(z,{kind:'s',o:Ss,lab:sg,ans:z.s,ask:'수구의 기울기는?',why:z.s?`선이 ${n1(Math.abs(z.s))}칸 옮겨 가고 ${z.s>0?'엇각이라 더합니다':'빗각이라 뺍니다'}.`:'선이 장쿠션과 나란해 0입니다.'})}
   {const z=take(()=>true);add(z,{kind:'T',o:[...new Set([z.T-1,z.T,z.T+1])],ans:z.T,ask:'빨간 공을 맞히는 도착값은?',why:`${say(z.T<4?'왼쪽 단쿠션':'아래 장쿠션')} ${z.T}에 닿아야 합니다.`})}
   for(let i=0;i<2;i++){const z=take(a=>a.s),S=sumOf(z);add(z,{kind:'sum',o:four(S,[S+1,S-1,S+.5,S-.5].filter(v=>v>0)),lab:n1,ans:S,ask:'세 값을 더하면?',why:calc(z)+'입니다.'})}
   for(let i=0;i<3;i++){const z=take(a=>sumOf(a)>=2),S=sumOf(z),th=bestOf(z),t=FTR.tip(S,th),bad=[];
@@ -100,7 +102,7 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
    add(z,{kind:'shot',o:four(code(th,t),bad),lab,ans:code(th,t),ask:'이 배치를 치는 두께와 회전은?',why:`${calc(z)}이므로 ${mix2(th,t)}입니다.`})}
   return out},
  guide:()=>o.guide()+GUIDE()+o.note()})}
-const GUIDE=()=>`<div class="box"><h3>세 값을 읽는 자리</h3><ul><li><b class="c-gold">1적구 위치값</b>: 하프 라인으로 읽습니다. ${say('왼쪽 아래 코너')}에서 ${say('오른쪽 단쿠션')} 한가운데로 가는 선에 걸리면 1, 그보다 ${say('위쪽')} 라인(1쿠션 10)이면 0.5, ${say('아래쪽')} 라인(1쿠션 30)이면 1.5입니다. 근처에 있으면 가까운 값으로 읽습니다.</li><li><b style="color:light-dark(#7a3fb0,#e3b8ff)">도착값</b>: ${say('왼쪽 위 코너')}가 0이고 한 칸마다 1입니다. ${say('왼쪽 아래 코너')}가 4, 이어서 ${say('아래 장쿠션')}으로 5, 6, 7입니다. 쿠션 날에서 봅니다.</li><li><b>기울기</b>: 수구의 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 잇습니다. 그 선이 당구대 끝에서 끝까지 가는 동안 옮겨 간 칸 수입니다. 공 가운데끼리 이으면 틀립니다.</li><li>수구가 노란 공보다 ${say('위 장쿠션')} 쪽에 있어 엇각이면 더하고, 반대쪽이라 빗각이면 뺍니다.</li></ul></div>
+const GUIDE=()=>`<div class="box"><h3>세 값을 읽는 자리</h3><ul><li><b class="c-gold">1적구 위치값</b>: 하프 라인으로 읽습니다. ${say('왼쪽 아래 코너')}에서 ${say('오른쪽 단쿠션')} 한가운데로 가는 선에 걸리면 1, 그보다 ${say('위쪽')} 라인(1쿠션 10)이면 0.5, ${say('아래쪽')} 라인(1쿠션 30)이면 1.5입니다. 근처에 있으면 가까운 값으로 읽습니다.</li><li><b style="color:light-dark(#7a3fb0,#e3b8ff)">도착값</b>: ${say('왼쪽 위 코너')}가 0이고 한 칸마다 1입니다. ${say('왼쪽 아래 코너')}가 4, 이어서 ${say('아래 장쿠션')}으로 5, 6, 7입니다. 쿠션 날에서 봅니다.</li><li><b>기울기</b>: 수구의 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 잇습니다. 그 선이 당구대 끝에서 끝까지 가는 동안 옮겨 간 칸 수입니다. 칸은 틀의 <b>포인트 기준으로 잽니다</b>. 공 가운데끼리 이으면 틀립니다.</li><li>수구가 노란 공보다 ${say('위 장쿠션')} 쪽에 있어 엇각이면 더하고, 반대쪽이라 빗각이면 뺍니다.</li></ul></div>
  <div class="box"><h3>합을 두께와 회전으로 나누기</h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;margin-bottom:6px">${TH.map(th=>`<div>${thick(th)}<br><b>${th}/8</b></div>`).join('')}</div><ul><li>합이 <b>4까지</b>는 무회전으로 두께만 씁니다. 합 3이면 두께 3/8입니다.</li><li>4를 넘으면 두께 <b>4/8</b>(절반)에 남는 만큼 회전을 줍니다. 합 6이면 4/8에 2팁입니다.</li><li>합만 같으면 나누는 방법은 자유입니다. 5는 4/8에 1팁도, 3/8에 2팁도 됩니다. 노란 공이 돌아와 부딪칠 것 같으면 얇게, 회전을 더 줍니다.</li></ul></div>`+
  tipBox('12시 3팁',['무회전은 <b>12시</b>입니다.','1팁마다 시계에서 <b>45분</b>씩 옮깁니다. 이 그림에서는 11시 15분, 10시 30분, 9시 45분입니다.','반대쪽으로 돌릴 때는 12시 45분, 1시 30분, 2시 15분입니다.','길게 밀지 말고 <b>짧고 간결하게</b> 칩니다. 깊이 밀면 휘어서 도착이 달라집니다.']);
 const NEAR=`<li>노란 공이 1쿠션에 붙어 있으면 두께를 <b>2/8 아래</b>로 줄이고 나머지를 회전으로 채웁니다. 두꺼우면 휘어서 짧아집니다.</li><li>이 앱의 자유 해법과 실전 게임은 물리 계산으로 구르므로, 이 시스템의 숫자보다 <b>한 칸쯤 길게</b> 떨어집니다. 실제 당구대에서도 먼저 1 + 3 + 0 = 4 배치로 맞춰 보세요.</li>`;
