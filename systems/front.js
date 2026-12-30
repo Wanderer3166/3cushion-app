@@ -20,7 +20,7 @@ if(typeof registerSystem==='function')(()=>{
 const{screen,ops,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[2];
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',SKY='#9be7ff',DARK='rgba(12,16,24,.86)',INK='#15171a',NOSE=R+1.5,LEN=W+2*DF;
 const n1=v=>String(Math.round(v*10)/10),sg=s=>s>0?'+'+n1(s):s<0?'−'+n1(-s):'0',tn=t=>t===0?'무회전':t===.5?'반 팁':t%1?Math.floor(t)+'팁 반':t+'팁';
-const mix2=(th,t)=>`두께 ${th}/8, ${tn(t)}`,calc=z=>`${n1(z.v)} + ${z.T} ${z.s<0?'−':'+'} ${n1(Math.abs(z.s))} = ${n1(sumOf(z))}`,sumOf=z=>FTR.sum(z.v,z.T,z.s);
+const mix2=(th,t)=>`두께 ${th}/8, ${tn(t)}`,calc=z=>FHU.eq(n1(sumOf(z)),`1적구 ${n1(z.v)}`,`+ 도착 ${z.T}`,`${z.s<0?'−':'+'} 기울기 ${n1(Math.abs(z.s))}`),sumOf=z=>FTR.sum(z.v,z.T,z.s);
 const V=[.5,1,1.5],TH=[1,2,3,4];
 // ----- 자리 -----
 const halfL=v=>[v<=1?{x:-DF,y:4*v*D}:{x:(4*v-4)*2*D,y:H+DF},{x:W+DF,y:2*v*D}]; // 위치값 v의 하프 라인
@@ -77,7 +77,7 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
  init(d){if(!has(d))Object.assign(d,o.z0,{th:0});fix(d)},
  path:d=>track(d,d.th),
  act(d,a){if(a.th==null)return false;d.th=+a.th;return true},base:[cueAt(o.z0),obAt(o.z0.v)],
- learn:d=>{const S=sumOf(d),w=ways(d);return`<div class="res" aria-live="polite" style="margin-top:4px;min-height:44px"><b class="big">${calc(d)}</b>1적구 ${n1(d.v)}, 도착 ${d.T}, 기울기 ${sg(d.s)}</div>
+ learn:d=>{const S=sumOf(d),w=ways(d);return`<div class="res" aria-live="polite" style="margin-top:4px;min-height:44px"><b class="big">${n1(d.v)} + ${d.T} ${d.s<0?'−':'+'} ${n1(Math.abs(d.s))} = ${n1(sumOf(d))}</b>1적구 ${n1(d.v)}, 도착 ${d.T}, 기울기 ${sg(d.s)}</div>
   <div class="seg" role="group" aria-label="합 ${n1(S)}을 나누는 방법" style="margin-top:6px">${w.map(th=>`<button data-th="${th}" aria-pressed="${th===d.th}" style="padding-left:2px;padding-right:2px;line-height:1.25">${th}/8<br>${tn(FTR.tip(S,th))}</button>`).join('')}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">세 공을 손으로 끌어 옮깁니다.</p>`},
  grab(m,p){if(!m.d)return null;const c=[['s',cueAt(m.d)],['v',obAt(m.d.v)],['T',redAt(m.d.T)]].map(([k,b])=>[k,far(b,p)]).sort((a,b)=>a[1]-b[1])[0];return c[1]<D*.75?{k:c[0]}:null},
  drag(h,p,d){if(h.k==='v')shift(d,'v',V,V.reduce((a,v)=>Math.abs(lineY(v,p.x)-p.y)<Math.abs(lineY(a,p.x)-p.y)?v:a));
@@ -113,7 +113,7 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
    add(z,{kind:'land',th,o:ops(z.T,shuf([z.T-1,z.T+1,z.T+2,z.T-2,z.T-3,z.T+3].filter(v=>v<=7&&Math.abs(v-Ts[1])<3)),1,1),ans:z.T,ask:`${mix2(th,t)}이면 도착값은?`,why:`${n1(S)} − 1적구 ${n1(z.v)} ${z.s<0?'+':'−'} 기울기 ${n1(Math.abs(z.s))} = ${z.T}입니다.`})}
   return shuf(out)},
  calc:d=>{const S=sumOf(d),th=d.o?use(d):d.th,t=FTR.tip(S,th),p=track(d,th),e=p&&p.slice(1).find(q=>q[0]>W-NOSE);return{read:[`1적구 ${n1(d.v)}, 도착 ${d.T}, 기울기 ${sg(d.s)}`,`노란 공은 1쿠션 ${20*d.v}의 하프 라인에 있어 ${n1(d.v)}입니다. 빨간 공은 ${say(d.T<=4?'왼쪽 단쿠션':'아래 장쿠션')} ${d.T}에 닿아야 합니다. 기울기는 ${d.s?`${FHU.kan2(Math.abs(d.s))}이고 ${d.s>0?'엇각이라 더합니다':'빗각이라 뺍니다'}`:'없습니다'}.`],
-   calc:[calc(d),'1적구 위치값 + 도착값 + 기울기 = 두께와 회전의 합입니다.'],thick:[`${th}/8`,S<=4&&th===FTR.best(S)?`합이 4까지면 두께로 다 씁니다.`:th===4?'합이 4를 넘으면 절반 두께 4/8에 나머지를 회전으로 줍니다.':`합 ${n1(S)} 가운데 ${th}만큼을 두께로 씁니다.`],tip:[TXT(t),`${n1(S)} − ${th} = ${n1(t)}이므로 ${tn(t)}입니다.${t?' 1팁마다 시계에서 45분씩 옮깁니다.':''}`],
+   calc:[calc(d),'세 값을 더한 만큼을 두께와 회전으로 나눠 줍니다. 앞돌리기의 기울기는 칸 수 그대로 셉니다.'],thick:[`${th}/8`,S<=4&&th===FTR.best(S)?`합이 4까지면 두께로 다 씁니다.`:th===4?'합이 4를 넘으면 절반 두께 4/8에 나머지를 회전으로 줍니다.':`합 ${n1(S)} 가운데 ${th}만큼을 두께로 씁니다.`],tip:[TXT(t),`${n1(S)} − ${th} = ${n1(t)}이므로 ${tn(t)}입니다.${t?' 1팁마다 시계에서 45분씩 옮깁니다.':''}`],
    first:e&&[`${say('오른쪽 단쿠션')} ${FHU.num2(Math.round(e[1]/D*10)/10)}칸쯤`,`${say('오른쪽 위 코너')}에서 셉니다. 이 두께로 맞으면 가는 자리를 앱이 굴려서 구했습니다. 겨냥은 두께로 하고, 1쿠션은 맞게 맞았는지 볼 때 씁니다.`],land:[`3쿠션 도착 ${d.T}`,`${say('왼쪽 위 코너')}가 0, ${say('왼쪽 아래 코너')}가 4입니다. 쿠션 날에서 봅니다.`]}},
  guide:()=>o.guide()+GUIDE()+o.note()})}
 const GUIDE=()=>`<div class="box"><h3>세 값을 읽는 자리</h3><ul><li><b class="c-gold">1적구 위치값</b>: 하프 라인으로 읽습니다. ${say('왼쪽 아래 코너')}에서 ${say('오른쪽 단쿠션')} 한가운데로 가는 선에 걸리면 1, 그보다 ${say('위쪽')} 라인(1쿠션 10)이면 0.5, ${say('아래쪽')} 라인(1쿠션 30)이면 1.5입니다. 근처에 있으면 가까운 값으로 읽습니다.</li><li><b style="color:light-dark(#7a3fb0,#e3b8ff)">도착값</b>: ${say('왼쪽 위 코너')}가 0이고 한 칸마다 1입니다. ${say('왼쪽 아래 코너')}가 4, 이어서 ${say('아래 장쿠션')}으로 5, 6, 7입니다. 쿠션 날에서 봅니다.</li><li><b>기울기</b>: 수구의 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 잇습니다. 그 선이 당구대 끝에서 끝까지 가는 동안 옮겨 간 칸 수입니다. 칸은 틀의 <b>포인트 기준으로 잽니다</b>. 공 가운데끼리 이으면 틀립니다.</li><li>수구가 노란 공보다 ${say('위 장쿠션')} 쪽에 있어 엇각이면 더하고, 반대쪽이라 빗각이면 뺍니다.</li></ul></div>

@@ -39,6 +39,7 @@ function track(M,b,s,p){const a=A0(p),t=TIP(M.clk),r=fast(b,Math.atan2(a.y-b.y,a
  if(!u)return null;return[...out,...endOf(out[out.length-1],M.land(s,p))]}
 const sum=(M,s,p)=>{const T=n1(M.land(s,p)),f=n1(M.first(s,p)),v=M.add(s);return v?`출발 ${s} + 1쿠션 ${f} + ${v} = 도착 ${T}`:p===0?`출발 ${s}에서 코너 = 도착 ${T}`:`출발 ${s} + 1쿠션 ${f} = 도착 ${T}`};
 const cornerWhy=(M,s)=>M.add(s)?`출발 ${s}에 ${M.add(s)}${M.add(s)===15?'를':'을'} 더해 ${s+M.add(s)}입니다.`:s===20?'출발 20에서 코너를 치면 37.5입니다.':`출발 ${s}${s===60?'이면 그대로 60':`${FHU.jo(s,'과','와').slice(-1)} 60의 한가운데, ${n1(PSR.corner(s))}`}입니다.`;
+LINEKIT.px.plus={track,startOf,onS,PLUS,F15};
 const drawDeal=(M,z,s,p)=>{z.s=s;z.p=p;z.T=M.land(s,p);z.b=z.b||ballAt(s,p);z.path=z.b&&track(M,z.b,s,p);return z};
 // ----- 그리기: 틀의 숫자. 출발과 도착은 같은 줄의 같은 숫자다 -----
 function rail(q,s,T,ps,showS,bare){const{X,Y,o}=q,bot=(v,bg,fg,big)=>q.tag(X(v/10*D),Y(H)+o,n1(v),bg,fg,big),hide=v=>showS&&Math.abs(v-s)<4||T!=null&&Math.abs(v-T)<4;
@@ -77,7 +78,7 @@ screen({id:o.id,name:o.name,head:o.head,sub:o.sub,group:'플러스 시스템',na
    if(r&&me.shown)q.way(it.path,GRN)}
   if(seen)q.red([end.x,end.y]);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[end]:[]}},
  calc:d=>{const s=d.s,p=d.p,T=n1(M.land(s,p)),f=n1(M.first(s,p)),v=M.add(s),c0=p===0&&!M.zero(s),two=M!==F15&&PSR.two(s),rt=n1(PSR.rate(s));return{read:[`출발 ${s}, 도착 ${T}`,`${say('왼쪽 아래 코너')}가 0이고 한 칸에 10입니다. 출발과 도착을 같은 ${say('아래 장쿠션')}에서 읽습니다.`],
-   calc:c0?[`출발 ${s}에서 코너 → ${T}`,(s===20?'':`(${s} + 60) ÷ 2 = ${T}. `)+cornerWhy(M,s)+' 코너는 0으로 더하지 않습니다.']:[`${T}${v?` − ${v}`:''} − ${s} = ${f}`,`1쿠션 = 도착${v?` − ${v}`:''} − 출발입니다.`],
+   calc:c0?[`출발 ${s}에서 코너 → ${T}`,(s===20?'':`(${s} + 60) ÷ 2 = ${T}. `)+cornerWhy(M,s)+' 코너는 0으로 더하지 않습니다.']:[FHU.eq(`1쿠션 ${f}`,`도착 ${T}`,v&&`− 보정 ${v}`,`− 출발 ${s}`),`1쿠션 = 도착${v?` − ${v}`:''} − 출발입니다.${v?` ${v}${/[05]$/.test(v)&&v%10?'는':'은'} ${M===F15?'옆 회전만 줄 때':'출발이 20 안쪽일 때'} 도착이 그만큼 늘어나 미리 빼는 값입니다.`:''}`],
    thick:FHU.NOTHICK,tip:M===F15?['3시 3팁','위아래 없이 옆 회전만 다 줍니다. 1시 반으로 치면 15가 맞지 않습니다.']:['1시 반 3팁','출발과 도착에 상관없이 하나입니다.'],
    first:[p===0?say('왼쪽 위 코너'):`${say('왼쪽 단쿠션')} ${kan(p)}`,p===0?'코너의 포인트를 겨냥합니다.':`${say('왼쪽 위 코너')}에서 셉니다. ${M===F15?`한 칸에 10이므로 ${f} ÷ 10 = ${FHU.num2(p)}칸입니다.`:two?`출발 ${s}에서는 한 칸에 ${rt}이므로 ${f} ÷ ${rt} = ${FHU.num2(p)}칸입니다.`:'반 칸이 20이고 거기서 반 칸마다 10씩 늡니다.'}`],land:[`3쿠션 ${T}`,'공은 이 포인트를 향해 들어옵니다.']}},
  deal:o.deal,hard:o.hard,guide:()=>o.guide()+(o.diff||DIFF)+(o.tips||TIPS)+o.note})}

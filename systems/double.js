@@ -42,14 +42,15 @@ function track(key,b,ang,t,want,obs=[],pow=POW){key=key+[Math.round(b.x),Math.ro
  memo.set(key,out);return out}
 // ----- 그리기 -----
 const at=(q,p)=>[p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y)],tag=(q,p,t,bg,fg,big)=>q.tag(...at(q,p),t,bg,fg,big);
+LINEKIT.px.dc={track};
 const foot=x=>({x,y:H+DF}),head=x=>({x,y:-DF});
 const TABS=[['dc-half','하프','빈쿠션'],['dc-five','5½','빈쿠션'],['dc-tilt','기울기','붙은 공'],['dc-off','떨어진 공','기울기']];
 const nearN=(A,v,f)=>A.length?A.reduce((a,z)=>f(z)<f(a)?z:a):null;
 // ----- 빈쿠션 두 화면. s 출발, c 2쿠션값, t 팁 -----
 const HALF={id:'dc-half',S:[80,70,60,50,40,30,20],C:[5,10,15,20,25],T:[0,1,2],SX:s=>W-s/10*D,CX:c=>W-c/10*D,first:(s,c,t)=>DCR.half(s,c,t),
- eq:(s,c,t)=>`(${n1(s)} + ${c}) ÷ 2${t?` + ${n1(2.5*t)}`:''} = ${n1(DCR.half(s,c,t))}`,atS:p=>(W-p.x)/D*10,atC:p=>(W-p.x)/D*10,smin:15,smax:84};
+ eq:(s,c,t)=>FHU.eq(`1쿠션 ${n1(DCR.half(s,c,t))}`,`(출발 ${n1(s)}`,`+ 2쿠션 ${c})`,`÷ 2`,t&&`+ ${t}팁 × 2.5`),atS:p=>(W-p.x)/D*10,atC:p=>(W-p.x)/D*10,smin:15,smax:84};
 const FIVE={id:'dc-five',S:[30,35,40,45,50],C:[5,10,15],T:null,SX:s=>(50-s)/5*D,CX:c=>W-c/5*D,first:(s,c)=>DCR.five(s,c),
- eq:(s,c)=>`${n1(s)} + ${c} = ${n1(s+c)}`,atS:p=>50-p.x/D*5,atC:p=>(W-p.x)/D*5,smin:24,smax:50};
+ eq:(s,c)=>FHU.eq(`1쿠션 ${n1(s+c)}`,`출발 ${n1(s)}`,`+ 2쿠션값 ${c}`),atS:p=>50-p.x/D*5,atC:p=>(W-p.x)/D*5,smin:24,smax:50};
 const FX=f=>W-f/10*D,atF=p=>(W-p.x)/D*10;
 function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
  const onL=(s,f,u)=>({x:M.SX(s)+(FX(f)-M.SX(s))*u,y:H+DF-(H+2*DF)*u}),ballAt=(s,f)=>place(u=>onL(s,f,u),.06);
@@ -175,7 +176,7 @@ screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션'
   for(let i=0;i<3;i++){const z=take(z=>z.t>0&&!has('c2',a=>a.n===z.n));add(z,{kind:'c2',o:[.5,1,1.5,2],lab:kan,ans:z.c,ask:`${tn(z.t)}으로 곧게 치면 2쿠션은 코너에서 몇 칸?`,why:w(z)})}
   while(out.length<10){const z=take(z=>hasRed(z)&&!has('t',a=>a.t===z.t));add(z,{kind:'t',o:T,lab:tn,ans:z.t,ask:'보라색 세모로 보내는 회전은?',why:w(z)})}
   return shuf(out)},
- calc:d=>{const g=goT(d),q=qOf(d),m=DCR.move(d.n,d.t,d.g),e=touches({path:g.path,rails:[0]})[0],x=e!=null&&(W-g.path[e][0])/D;return{read:[`기울기 ${d.n}칸, 노란 공 ${n1(q)}칸, 2쿠션 ${kan(d.c)}`,`기울기는 겨냥선이 두 장쿠션 사이에서 옆으로 간 칸입니다. 노란 공과 2쿠션은 ${say('오른쪽')} 코너에서 셉니다.`],calc:[`${n1(q)} − ${n1(d.c)} = ${n1(m)}칸`,'노란 공 맞은편에서 2쿠션까지 옮겨 가야 하는 칸입니다.'],
+ calc:d=>{const g=goT(d),q=qOf(d),m=DCR.move(d.n,d.t,d.g),e=touches({path:g.path,rails:[0]})[0],x=e!=null&&(W-g.path[e][0])/D;return{read:[`기울기 ${d.n}칸, 노란 공 ${n1(q)}칸, 2쿠션 ${kan(d.c)}`,`기울기는 겨냥선이 두 장쿠션 사이에서 옆으로 간 칸입니다. 노란 공과 2쿠션은 ${say('오른쪽')} 코너에서 셉니다.`],calc:[FHU.eq(`옮겨 갈 ${n1(m)}칸`,`1적구 ${n1(q)}칸`,`− 2쿠션 ${n1(d.c)}칸`),'노란 공 맞은편에서 2쿠션까지 옮겨 가야 하는 칸입니다.'],
    thick:[`${DCR.thick[d.n]}`,`기울기 ${d.n}에서 1을 뺀 ${FHU.jo(d.n-1,'이','가')} 8분의 몇입니다. 1쿠션에 곧게 들어가는 두께입니다.`],tip:[TXT(d.t),`기울기 ${d.n}칸에서는 ${T.map(t=>`${tn(t)} ${n1(DCR.move(d.n,t,d.g))}칸`).join(', ')}을 갑니다. ${n1(m)}칸이 필요하므로 ${tn(d.t)}입니다.`],
    first:x!==false&&[`${say('위 장쿠션')} ${n1(x)}칸쯤`,`곧게 들어가므로 노란 공과 거의 같은 칸입니다. 앱이 굴려서 구한 자리입니다.`],land:[`2쿠션 ${kan(d.c)}`,`${say('아래 장쿠션')}, ${say('오른쪽 아래 코너')}에서 셉니다. ${g.red?'단쿠션을 맞고 빨간 공으로 갑니다.':'이 배치는 단쿠션까지 닿지 않습니다.'}`]}},
  guide:o.guide,src:o.src})}

@@ -78,7 +78,7 @@ registerSystem({
     <div class="res" aria-live="polite" style="min-height:44px;margin-top:8px">${!r?'':r.ok?`<b class="c-gold">맞았습니다</b>${explain(q)}`:`<b class="c-red">정답은 ${q.kind==='pick'?v:'초록색 자리'}입니다</b>${explain(q)} ${c.tip}`}</div>
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?pri:'disabled'}>다음</button></div>`}
   const ws=Object.keys(d.miss).map(k=>[...ALL,...MIDS].find(q=>key(q)===k)).filter(Boolean);
-  FHU.calc(this.body,z?false:{title:'이 숫자로 이렇게 계산합니다',read:['출발 50, 보낼 3쿠션 20',FHU.atStart(50)+' 3쿠션 20은 '+say('오른쪽 아래 코너')+'에서 2칸입니다.'],calc:['50 − 20 = 30','1쿠션 = 출발 − 3쿠션입니다.'],thick:FHU.NOTHICK,tip:FHU.tip5(30),first:FHU.atFirst(30),land:['3쿠션 20','공은 포인트 앞의 날에 먼저 닿습니다. 실제로 떨어지는 날은 3단계에서 익힙니다.']});
+  FHU.calc(this.body,z?false:{title:'이 숫자로 이렇게 계산합니다',read:['출발 50, 보낼 3쿠션 20',FHU.atStart(50)+' 3쿠션 20은 '+say('오른쪽 아래 코너')+'에서 2칸입니다.'],calc:[FHU.eq('1쿠션 30','출발 50','− 3쿠션 20'),'1쿠션 = 출발 − 3쿠션입니다.'],thick:FHU.NOTHICK,tip:FHU.tip5(30),first:FHU.atFirst(30),land:['3쿠션 20','공은 포인트 앞의 날에 먼저 닿습니다. 실제로 떨어지는 날은 3단계에서 익힙니다.']});
   FHU.nav(ID);el('fhRec').innerHTML=FHU.rec(d,N,PASS)+(ws.length?`<p style="margin-top:6px">다시 볼 자리: ${ws.map(q=>`${G[q.g].name} ${num(q)}`).join(', ')}</p>`:'');
   this.api.render()},
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}const{X,Y,text}=h,z=this.q,{fs,pill,nose,board,tipBall,flush}=FHU.paint(g,h);this.avoid=[];
