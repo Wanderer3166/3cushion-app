@@ -78,7 +78,7 @@ screen({id:o.id,name:o.name,head:o.head,sub:o.sub,group:'플러스 시스템',na
    if(r&&me.shown)q.way(it.path,GRN)}
   if(seen)q.red([end.x,end.y]);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[end]:[]}},
  calc:d=>{const s=d.s,p=d.p,T=n1(M.land(s,p)),f=n1(M.first(s,p)),v=M.add(s),c0=p===0&&!M.zero(s),two=M!==F15&&PSR.two(s),rt=n1(PSR.rate(s));return{read:[`출발 ${s}, 도착 ${T}`,`${say('왼쪽 아래 코너')}가 0이고 한 칸에 10입니다. 출발과 도착을 같은 ${say('아래 장쿠션')}에서 읽습니다.`],
-   calc:c0?[`출발 ${s}에서 코너 → ${T}`,(s===20?'':`(${s} + 60) ÷ 2 = ${T}. `)+cornerWhy(M,s)+' 코너는 0으로 더하지 않습니다.']:[`${T}${v?` − ${v}`:''} − ${s} = ${f}`,`1쿠션 = 도착${v?` − ${v}`:''} − 출발입니다.`],
+   calc:c0?[`출발 ${s}에서 코너 → ${T}`,(s===20?'':`(${s} + 60) ÷ 2 = ${T}. `)+cornerWhy(M,s)+' 코너는 0으로 더하지 않습니다.']:[FHU.eq(`1쿠션 ${f}`,`도착 ${T}`,v&&`− 보정 ${v}`,`− 출발 ${s}`),`1쿠션 = 도착${v?` − ${v}`:''} − 출발입니다.${v?` ${v}${/[05]$/.test(v)&&v%10?'는':'은'} ${M===F15?'옆 회전만 줄 때':'출발이 20 안쪽일 때'} 도착이 그만큼 늘어나 미리 빼는 값입니다.`:''}`],
    thick:FHU.NOTHICK,tip:M===F15?['3시 3팁','위아래 없이 옆 회전만 다 줍니다. 1시 반으로 치면 15가 맞지 않습니다.']:['1시 반 3팁','출발과 도착에 상관없이 하나입니다.'],
    first:[p===0?say('왼쪽 위 코너'):`${say('왼쪽 단쿠션')} ${kan(p)}`,p===0?'코너의 포인트를 겨냥합니다.':`${say('왼쪽 위 코너')}에서 셉니다. ${M===F15?`한 칸에 10이므로 ${f} ÷ 10 = ${FHU.num2(p)}칸입니다.`:two?`출발 ${s}에서는 한 칸에 ${rt}이므로 ${f} ÷ ${rt} = ${FHU.num2(p)}칸입니다.`:'반 칸이 20이고 거기서 반 칸마다 10씩 늡니다.'}`],land:[`3쿠션 ${T}`,'공은 이 포인트를 향해 들어옵니다.']}},
  deal:o.deal,hard:o.hard,guide:()=>o.guide()+(o.diff||DIFF)+(o.tips||TIPS)+o.note})}
