@@ -43,6 +43,7 @@ function track(M,b,s,t=0,on=false){const a=M.A0(s/2),v=t?TIP(t):[0,3],r=fast(b,M
  for(const p of r.path.slice(1)){out.push(p);if(one(p))l=true;else if(l&&t&&two(p)){u=true;break}if(l&&!t)break}
  if(!l||t&&!u)return null;const n=M.third(t),e=out[out.length-1];
  if(!on||M!==LONG||HFR.four(s,t)==null)return[...out,cut(e,n)];const z=fourAt(s,t,n);return[...out,n,cut(n,z)]}
+LINEKIT.px.half={track,onL,LONG,SHORT};
 // ----- 그리기 -----
 const START=(q,M)=>M===LONG?q.band([[q.X(0),q.Y(H)+q.o],[q.X(W),q.Y(H)+q.o]],'rgba(255,216,77,.28)'):q.band([[q.X(0)-q.o,q.Y(0)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(7*D),q.Y(H)+q.o]],'rgba(255,216,77,.28)');
 const tagAt=(q,p,t,bg,fg,big)=>q.tag(p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y),t,bg,fg,big);

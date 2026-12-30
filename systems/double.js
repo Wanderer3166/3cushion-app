@@ -42,6 +42,7 @@ function track(key,b,ang,t,want,obs=[],pow=POW){key=key+[Math.round(b.x),Math.ro
  memo.set(key,out);return out}
 // ----- 그리기 -----
 const at=(q,p)=>[p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y)],tag=(q,p,t,bg,fg,big)=>q.tag(...at(q,p),t,bg,fg,big);
+LINEKIT.px.dc={track};
 const foot=x=>({x,y:H+DF}),head=x=>({x,y:-DF});
 const TABS=[['dc-half','하프','빈쿠션'],['dc-five','5½','빈쿠션'],['dc-tilt','기울기','붙은 공'],['dc-off','떨어진 공','기울기']];
 const nearN=(A,v,f)=>A.length?A.reduce((a,z)=>f(z)<f(a)?z:a):null;

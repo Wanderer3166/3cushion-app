@@ -39,6 +39,7 @@ function track(M,b,s,p){const a=A0(p),t=TIP(M.clk),r=fast(b,Math.atan2(a.y-b.y,a
  if(!u)return null;return[...out,...endOf(out[out.length-1],M.land(s,p))]}
 const sum=(M,s,p)=>{const T=n1(M.land(s,p)),f=n1(M.first(s,p)),v=M.add(s);return v?`출발 ${s} + 1쿠션 ${f} + ${v} = 도착 ${T}`:p===0?`출발 ${s}에서 코너 = 도착 ${T}`:`출발 ${s} + 1쿠션 ${f} = 도착 ${T}`};
 const cornerWhy=(M,s)=>M.add(s)?`출발 ${s}에 ${M.add(s)}${M.add(s)===15?'를':'을'} 더해 ${s+M.add(s)}입니다.`:s===20?'출발 20에서 코너를 치면 37.5입니다.':`출발 ${s}${s===60?'이면 그대로 60':`${FHU.jo(s,'과','와').slice(-1)} 60의 한가운데, ${n1(PSR.corner(s))}`}입니다.`;
+LINEKIT.px.plus={track,startOf,onS,PLUS,F15};
 const drawDeal=(M,z,s,p)=>{z.s=s;z.p=p;z.T=M.land(s,p);z.b=z.b||ballAt(s,p);z.path=z.b&&track(M,z.b,s,p);return z};
 // ----- 그리기: 틀의 숫자. 출발과 도착은 같은 줄의 같은 숫자다 -----
 function rail(q,s,T,ps,showS,bare){const{X,Y,o}=q,bot=(v,bg,fg,big)=>q.tag(X(v/10*D),Y(H)+o,n1(v),bg,fg,big),hide=v=>showS&&Math.abs(v-s)<4||T!=null&&Math.abs(v-T)<4;

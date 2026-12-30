@@ -113,6 +113,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
 // 보기 만들기: 정답 a에 후보 l을 서로 gap 넘게 떨어진 것만 더해 넷까지
 const ops=(a,l,gap=2,lo=1)=>{const o=[a];for(const v of l)if(o.length<4&&v>=lo&&o.every(x=>Math.abs(x-v)>=gap-1e-9))o.push(v);return o.sort((x,y)=>x-y)};
 window.LINEKIT={screen,ops,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js), 하프(half.js), 앞돌리기(front.js), 샷의 기본(shot.js)도 같은 틀을 쓴다
+LINEKIT.px={dh:{spinPath,longPath,shortPath,pSolve}}; // 종합 연습(mix.js)이 함께 쓰는 계산. 시스템 파일마다 자기 것을 더한다
 // ===== 회전 =====
 const S5=[40,45,50,55,60,65,70,80,90],sBall=(s,f)=>place(u=>ballOn(s,f,u));
 const eq=(s,f)=>`출발 ${s} − 1쿠션 ${f} = 라인 ${s-f}`;
