@@ -78,14 +78,15 @@ registerSystem({
    const sub=q.kind==='line'?`${say('왼쪽 단쿠션')}에서 읽습니다`:q.kind==='fix'?'4쿠션을 볼 때 1쿠션수에 더하거나 빼는 값':`${side(q.s)}의 출발 ${q.s}, 2시 반`;
    box.innerHTML=`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><div class="res" style="color:var(--ink)"><b>${ask}</b>${sub}</div><span>맞힘 ${z.ok}</span></div>
     <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:18px;font-weight:700;min-height:48px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.kind==='fix'?sg(v):v}</button>`).join('')}</div>
-    <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}${q.kind==='aim'?`: ${eq(q.s,q.L)}`:''}</b>${WHY(q)}${!r.ok&&q.kind==='aim'&&!r.roll&&r.shot&&Math.abs(r.shot.p-ref(q.L).p)>=.15?` 1쿠션 ${r.a}${r.a%10?'로':'으로'} 치면 ${gap(r.shot,ref(q.L))}.`:''}`}</div>
+    <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':q.kind==='aim'?'정답':'틀렸습니다'}${q.kind==='aim'?`: ${eq(q.s,q.L)}`:''}</b>${WHY(q)}${!r.ok&&q.kind==='aim'&&!r.roll&&r.shot&&Math.abs(r.shot.p-ref(q.L).p)>=.15?` 1쿠션 ${r.a}${r.a%10?'로':'으로'} 치면 ${gap(r.shot,ref(q.L))}.`:''}`}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${r?PRI:'disabled'}>다음</button></div>`}
+  {const it=z?z.list[z.i]:d,s=it.s,L=it.L,r0=raw(s,L),f=aim(s,L),x=fix(s);FHU.calc(this.body,z&&z.end?false:z&&!z.res?null:{read:[`출발 ${s}, 4쿠션 라인 ${L}`,`${FHU.atStart(s)} 라인 ${L}은 ${L===20?say('왼쪽 위 코너'):`${say('왼쪽 위 코너')}에서 ${{30:'1칸',40:'1과 3분의 1칸',50:'2칸'}[L]}`}입니다.`],calc:[`${s} − ${L}${f===r0?'':` ${x>0?'+':'−'} ${Math.abs(x)}`} = ${f}`,r0===0?'1쿠션 = 출발 − 라인입니다. 코너를 칠 때는 보정하지 않습니다.':s===50?'1쿠션 = 출발 − 라인입니다. 출발 50은 기준이라 보정이 없습니다.':`1쿠션 = 출발 − 라인 + 보정입니다. 보정은 (출발 − 50) ÷ 4 = ${sg(x)}입니다.`],thick:FHU.NOTHICK,tip:FHU.tip5(f),first:FHU.atFirst(f),land:[`4쿠션 라인 ${L}`,`${say('왼쪽 단쿠션')}의 날에서 봅니다.`]})}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>4단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  dir(){const z=this.q,C=this.C;if(!C||z&&z.end)return null;let b,f;if(!z){const no=this.last==='no';b=(no?C.no:C.ok).b;f=no?raw(this.d.s,this.d.L):aim(this.d.s,this.d.L)}else{if(!z.res)return null;const q=z.list[z.i];f=aim(q.s,q.L);b=from(q.s,f).b}const m=b&&read(b,f);return m&&[m.q,m.a]},
  draw(g,h){if(!this.d||!this.C)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
   const{X,Y,k}=h,z=this.q;this.avoid=z&&z.end?[]:LS.map(n=>({x:X(0)+20,y:Y(FHR.line4[n]*D)}));if(z&&z.end)return;
-  const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{grip,pill,nose,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),r=z&&z.res;
+  const q=z?z.list[z.i]:{s:this.d.s,L:this.d.L,kind:'learn'},{grip,pill,nose,board,line,startBand,startTag,late,tipBall}=FHU.paint(g,h),r=z&&z.res;
   const P=p=>p.map(([x,y])=>({x,y})),lq={g:'l',p:FHR.line4[q.L]},sq=inv.start(q.s),fp=(f,bg,fg)=>pill({g:'f',p:inv.first(f)},String(f),bg,fg,true);
   const end=(t,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(t.x),Y(t.y),6,0,7);g.fill();g.stroke()};
   const way=(t,c,w,dash)=>{if(t&&t.path){line(P(t.path),c,w,dash);end(t,c)}};
@@ -106,7 +107,7 @@ registerSystem({
    if(r&&!r.roll){if(q.s!==50)way(ref(q.L),'rgba(255,255,255,.5)',1.6,[7,6]);if(!r.ok&&q.kind==='aim')way(mine,'#ff6a5c',2,[9,6]);way(good,'#5fe08a',3)}
    if(r){if(!r.ok&&q.kind==='aim')fp(r.a,'#d42a20','#fff');fp(aim(q.s,q.L),'#1f8a4c','#fff')}}
   goal();if(q.kind==='learn')for(const s of this.starts())if(s!==q.s&&s!==50)pill(inv.start(s),String(s),'rgba(12,16,24,.86)',G.sl.col);
-  const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w);
+  const at=h.anim||b;if(at)late(()=>drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w));
   // 문제에서는 코너(1시 반)인지가 답의 실마리라, 풀기 전에는 당점을 찍지 않는다
   const C=this.C,F=aim(q.s,q.L),ask=q.kind==='aim'&&!r,way0=q.kind==='learn'?[C.ok.path,C.no.path,C.ref&&C.ref.path]:[from(q.s,F).path,(ref(q.L)||{}).path,...(q.kind==='aim'?q.o.map(f=>(from(q.s,f)||{}).path):[])];
   this.avoid.push(...tipBall(this,q.kind==='learn'?'see'+[q.s,q.L]:'q'+z.i,{clk:ask?0:q.kind==='fix'||hideLine?2.5:FHR.clock(q.kind==='learn'&&this.last==='no'?raw(q.s,q.L):F),text:ask?'당점은?':'',balls:[b||place(q.s,F)],soon:way0}))},

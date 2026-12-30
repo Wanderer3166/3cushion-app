@@ -179,11 +179,13 @@ registerSystem({
    box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
     <div style="font-size:14px;line-height:1.5;margin:4px 0">${parts(q).map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${quit}<button class="sbtn" data-go="right" ${this.play?'disabled':''}>정답대로 치기</button><button class="sbtn" data-go="next" ${PRI}>${z.i+1<N?'다음':'결과 보기'}</button></div>`}
+  {const A=q.A,C=toC(q,q.T),v=show(q,A.s,C),four=q.K.four,o=q.r,p=q.w,off=Math.abs(Math.cos(A.ang)*(o.y-p.y)-Math.sin(A.ang)*(o.x-p.x)),th=Math.round(8*(1-off/2/R)*2)/2;FHU.calc(this.body,z&&z.end?false:z&&z.step!=='done'?null:{read:[`출발 ${v.S}, ${spotName(q,q.T)}`,`${q.K.ob?'빨간 공에 맞는 순간의 수구 자리와 1쿠션을 잇는 선을 뒤로 늘여 읽습니다. ':''}${FHU.atStart(v.S)}`],calc:[`${v.S} − ${C}${v.c?` ${v.c<0?'−':'+'} ${Math.abs(v.c)}`:''} = ${v.F}`,four?`1쿠션 = 출발 − 라인${v.c?` + 보정, 보정은 (출발 − 50) ÷ 4 = ${v.c<0?'−':''}${Math.abs(v.c)}`:''}입니다.`:`${C===q.T?`날 ${FHU.jo(q.T)} 계산값도 ${C}입니다.`:`날 ${q.T}에 떨어지는 계산값은 ${C}입니다.`} 1쿠션 = 출발 − 계산값입니다.`],
+   thick:q.K.ob?[`약 ${FHU.num2(th)}/8`,'수구가 빨간 공을 맞고 아래의 1쿠션을 향해 나가는 두께입니다. 앱이 굴려서 찾았습니다.']:FHU.NOTHICK,tip:FHU.tip5(A.f),first:FHU.atFirst(v.F),land:[spotName(q,q.T),four?`${say('왼쪽 단쿠션')}에서 봅니다.`:'쿠션 날에서 봅니다.']})}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>5단계</span></div></div><p style="margin:6px 0 0">지금까지 틀린 것: ${PART.map(([p,n])=>`${n} ${d.err[p]}`).join(', ')}</p>`:`<p>아직 푼 배치가 없습니다. ${N}배치 중 ${PASS}개를 득점하면 통과합니다.</p>`;
   this.api.render()},
  dir(){const z=this.q;if(!this.ex||z&&z.end||z&&z.step==='calc')return null;const q=this.cur(),on=z&&z.step==='line',L=on?z.L:q.A;return q.K.ob?[q.w,L.g]:[L.g,aimPt(on?z.f:q.A.f)]},
  draw(g,h){if(!this.d||!this.ex)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h),pl=this.play;
+  const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const q=this.cur(),A=q.A,{grip,pill,nose,line,startBand,startTag,late,tipBall}=FHU.paint(g,h),pl=this.play;
   const goal=(T,bg,fg)=>{const c=q.K.four?G.l:G.t,t=q.K.four?{g:'l',p:FHR.line4[T],out:true}:{g:'t',p:inv.third(T),out:true},a=c.at(t.p);g.strokeStyle=c.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();nose(t);pill(t,String(T),bg||c.col,fg||'#15171a',true)};
   const num=(s,f,bg,fg)=>{const v=show(q,s,toC(q,q.T));pill(inv.start(s),String(v.S),bg||G.sl.col,fg||'#15171a',true);pill({g:'f',p:inv.first(f)},String(v.F),bg||G.f.col,fg||'#15171a',true)};
   const aimLine=(L,f,col)=>{const m=read(L.g,f);if(!m)return null;line([m.q,L.g],'rgba(255,255,255,.4)',1.6,[6,6]);line([L.g,m.a],col,2.6);if(q.K.ob){line([q.w,L.g],col,2.6);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.arc(X(L.g.x),Y(L.g.y),R*k,0,7);g.stroke()}startTag(m,L.g,[q.w,q.r,q.y]);return m};
@@ -196,7 +198,7 @@ registerSystem({
   else if(z.step==='line'){const m=aimLine(z.L,z.f,'#fff');grip({g:'f',p:inv.first(z.f)});if(m)grip(inv.start(m.s));goal(z.T)}
   else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
   const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
-  ids.forEach((c,i)=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c]));
+  ids.forEach((c,i)=>late(()=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c])));
   // 자리는 배치마다 한 번 정한다: 세 공과 정답대로 굴러가는 길을 피한다
   if(!q.way)q.way=hitAll(q,A.ang,A.f).frames.map(f=>f[0]);
   this.avoid.push(...tipBall(this,'b'+[q.i,z?1:0],{clk:FHR.clock(z&&z.f!=null?z.f:A.f),balls:[q.w,q.r,q.y],soon:[q.way,[A.g,aimPt(A.f)],[q.w,A.g]]}))},

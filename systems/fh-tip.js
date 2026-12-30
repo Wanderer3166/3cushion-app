@@ -75,10 +75,11 @@ registerSystem({
     <div style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn" data-a="${v}" ${r?'disabled':''} style="font-size:18px;font-weight:700;min-height:48px;${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${lab(v)}</button>`).join('')}</div>
     <div class="res" aria-live="polite" style="margin:4px 0;min-height:${r?44:0}px">${!r?'':`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':`정답은 ${lab(q.ans)}입니다`}</b>${WHY[q.kind](q)}${done&&!r.ok&&q.kind!=='land'&&r.shot?` ${lab(r.a)}${q.kind==='clock'?'으로':ro(r.a)} 치면 날 ${r1(r.shot.n)}에 떨어집니다.`:''}`}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="next" ${done?PRI:'disabled'}>다음</button></div>`}
+  {const it=z?z.list[z.i]:d,s=it.s,c=it.c,f=s-c,n=r1(FHR.land(c));FHU.calc(this.body,z&&z.end?false:z&&!z.res?null:{read:[`출발 ${s}, 떨어뜨릴 날 ${n}`,FHU.atStart(s)],calc:[`날 ${n} → 계산값 ${c}, ${s} − ${c} = ${f}`,`${way(c)} 먼저 날을 계산값으로 바꾸고, 1쿠션 = 출발 − 계산값으로 구합니다.`],thick:FHU.NOTHICK,tip:FHU.tip5(f),first:FHU.atFirst(f),land:[`3쿠션 날 ${n}`,'나무 틀의 포인트가 아니라 쿠션 날에서 봅니다.']})}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>3단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
   this.api.render()},
  dir(){const z=this.q,d=this.d;if(!d||!this.L||z&&z.end)return null;let b,f;if(!z){f=d.s-d.c;b=(this.L[d.s]||{}).b||place(d.s,f)}else{const q=z.list[z.i],r=z.res;if(q.kind!=='land'&&q.kind!=='clock'&&!r)return null;b=q.ok.b;f=q.f}const m=b&&read(b,f);return m&&[m.q,m.a]},
- draw(g,h){if(!this.d||!this.L)return;const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const{grip,pill,nose,line,startBand,startTag,tipBall}=FHU.paint(g,h);this.avoid=[];
+ draw(g,h){if(!this.d||!this.L)return;const{X,Y,k}=h,z=this.q;if(z&&z.end)return;const{grip,pill,nose,line,startBand,startTag,late,tipBall}=FHU.paint(g,h);this.avoid=[];
   const dot=(p,c)=>{g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(p.x),Y(H),6,0,7);g.fill();g.stroke()};
   const path=(p,c,w,dash)=>{line(p.path.map(([x,y])=>({x,y})),c,w,dash);dot(p,c);for(let i=0;i<p.path.length;i+=6)this.avoid.push({x:X(p.path[i][0]),y:Y(p.path[i][1])})};
   const goal=n=>{const t={g:'t',p:inv.third(n),out:true},a=G.t.at(t.p);nose(t);g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(t,String(n),G.t.col,'#15171a',true)};
@@ -93,7 +94,7 @@ registerSystem({
    if(r&&!r.ok&&r.shot&&r.shot.f!==q.f)pill({g:'f',p:inv.first(r.shot.f)},String(r.shot.f),'#d42a20','#fff',true);
    nums(q.s,q.kind==='land'||q.kind==='clock'||r?q.f:null,r&&'#1f8a4c',r&&'#fff');if(q.kind!=='land'||r)goal(q.n);
    tip=['q'+z.i,q.kind==='clock'&&!r?{text:'몇 시?'}:{clk:q.kind==='clock'?q.ans:FHR.clock(q.f)}];tip[1].soon=[q.ok.path,...q.o.map(a=>(mine(q,a)||{}).path)]}
-  const at=h.anim||b;if(at)drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w);this.avoid.push(...tipBall(this,tip[0],{...tip[1],balls:[b]}))},
+  const at=h.anim||b;if(at)late(()=>drawBall(g,X(at.x),Y(at.y),Math.max(R*k,7),COL.w));this.avoid.push(...tipBall(this,tip[0],{...tip[1],balls:[b]}))},
  _t:{deal,shoot,SS,CS}
 });
 })();

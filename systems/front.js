@@ -56,12 +56,11 @@ function rail(q,z,on){ // on: {v,T} 켤 숫자
 const clipX=(f,x0,x1,m=0)=>{const P=[];for(let i=0;i<=320;i++){const x=x0+(x1-x0)*i/320,y=f(x);if(y>=-m&&y<=H+m)P.push({x,y})}return P.length>1?[P[0],P[P.length-1]]:null};
 const halfDraw=(q,v,c,w)=>{const P=clipX(x=>lineY(v,x),0,W);if(P)q.line(P,c,w)};
 const tagSpot=z=>{const x=clamp(cueAt(z).x+D*1.05,D,W-2.4*D);const y=slopeY(z,x),o=D*(geo.rot?.8:.42),up=z.s>0||y+o>H-D*.3;return{x,y:clamp(y+(up?-o:o),D*.3,H-D*.3)}};
-const around=z=>{const p=tagSpot(z);return[-.6,-.3,0,.3,.6].flatMap(k=>[{x:p.x+k*D,y:p.y},{x:p.x,y:p.y+k*D}])}; // 당점 그림이 이 글자를 피하게
 // 칸은 틀의 포인트에서 센다. 선과 막대를 포인트 줄(DF)까지 그려야 눈으로 센 칸이 숫자와 같다(v2.14)
 const slopeEnds=z=>[slopeY(z,W+DF),slopeY(z,-DF)],slopeSeen=z=>slopeEnds(z).every(y=>y>=-DF&&y<=H+DF);
 function slopeDraw(q,z,lab){const P=clipX(x=>slopeY(z,x),-DF,W+DF,DF);if(P)q.line(P,SKY,2,[7,6]);if(!lab)return;
- const[y0,y1]=slopeEnds(z);if(z.s&&slopeSeen(z)){q.line([{x:W+DF,y:y0},{x:-DF,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:-DF,y:y0},{x:-DF,y:y1}],SKY,4);for(const y of[y0,y1])q.line([{x:-DF-30,y},{x:-DF+30,y}],SKY,3)}
- const p=tagSpot(z);tag(q,p,'기울기 '+sg(z.s),SKY,INK)}
+ const[y0,y1]=slopeEnds(z);if(z.s&&slopeSeen(z)){q.line([{x:W+DF,y:y0},{x:-DF,y:y0}],'rgba(155,231,255,.4)',1.5,[3,6]);q.line([{x:45,y:y0},{x:45,y:y1}],SKY,4);for(const y of[y0,y1])q.line([{x:15,y},{x:75,y}],SKY,3)}
+ q.float(...at(q,tagSpot(z)),'기울기 '+sg(z.s),SKY,INK)}
 const ghost=(q,p)=>q.line([...Array(25)].map((_,i)=>({x:p.x+R*Math.cos(i*Math.PI/12),y:p.y+R*Math.sin(i*Math.PI/12)})),'rgba(255,255,255,.9)',1.5,[3,3]); // 맞는 순간의 수구 자리
 // 두께 그림: 노란 공을 8로 나누고 수구를 겹친다
 const thick=th=>{const r=20,o=2*r*(1-th/8);return`<svg viewBox="0 0 88 44" role="img" aria-label="두께 8분의 ${th}" style="width:100%;max-width:88px"><circle cx="65" cy="22" r="${r}" fill="${COL.y}"/>${[1,2,3,4,5,6,7].map(i=>{const x=45+i*5,h=Math.sqrt(r*r-(x-65)**2);return`<path d="M${x} ${22-h}V${22+h}" stroke="#15171a" stroke-opacity=".35"/>`}).join('')}<circle cx="${65-o}" cy="22" r="${r}" fill="#fff" fill-opacity=".82" stroke="#15171a" stroke-width="1.2"/></svg>`};
@@ -87,9 +86,9 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
  move:()=>null,
  dir(d,it){const z=d||it,h=hitAt(z,d?d.th:bestOf(it));return[h.b,h.g]},
  drawLearn(q,d,me){const h=hitAt(d,d.th),p=track(d,d.th),r=redAt(d.T);slopeDraw(q,d,true);rail(q,d,{v:1,T:1});halfDraw(q,d.v,'rgba(255,216,77,.55)',5);if(me.shown)q.way(p,GRN);
-  q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r,...around(d)]}},
+  q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r]}},
  drawQuiz(q,it,f,r,me){const h=hitAt(it,bestOf(it)),e=redAt(it.T),k=it.kind;if(r||k==='s')slopeDraw(q,it,!!r);rail(q,it,{v:r,T:r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);
-  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e,...r?around(it):[]]}},
+  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e]}},
  deal(){const out=[],bag=shuf([...list()]),used=new Set(),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
   const add=(z,x)=>{z={...z,...x};z.path=track(z,bestOf(z));out.push(z)},four=(a,c)=>[...new Set([a,...shuf(c)])].slice(0,4).sort((x,y)=>x-y);
   const code=(th,t)=>th*10+t,lab=c=>`${Math.floor(c/10)}/8 ${tn(c%10)}`;
@@ -101,6 +100,9 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
    for(const h of[2,3,4])for(const u of[0,.5,1,1.5,2,2.5,3])if((t%1?true:u%1===0)&&Math.abs(h+u-S)>=1&&Math.abs(h+u-S)<=2)bad.push(code(h,u));
    add(z,{kind:'shot',o:four(code(th,t),bad),lab,ans:code(th,t),ask:'이 배치를 치는 두께와 회전은?',why:`${calc(z)}이므로 ${mix2(th,t)}입니다.`})}
   return out},
+ calc:d=>{const S=sumOf(d),th=d.o?bestOf(d):d.th,t=FTR.tip(S,th),p=track(d,th),e=p&&p.slice(1).find(q=>q[0]>W-NOSE);return{read:[`1적구 ${n1(d.v)}, 도착 ${d.T}, 기울기 ${sg(d.s)}`,`노란 공은 1쿠션 ${20*d.v}의 하프 라인에 있어 ${n1(d.v)}입니다. 빨간 공은 ${say(d.T<=4?'왼쪽 단쿠션':'아래 장쿠션')} ${d.T}에 닿아야 합니다. 기울기는 ${d.s?`${FHU.kan2(Math.abs(d.s))}이고 ${d.s>0?'엇각이라 더합니다':'빗각이라 뺍니다'}`:'없습니다'}.`],
+   calc:[calc(d),'1적구 위치값 + 도착값 + 기울기 = 두께와 회전의 합입니다.'],thick:[`${th}/8`,S<=4&&th===FTR.best(S)?`합이 4까지면 두께로 다 씁니다.`:th===4?'합이 4를 넘으면 절반 두께 4/8에 나머지를 회전으로 줍니다.':`합 ${n1(S)} 가운데 ${th}만큼을 두께로 씁니다.`],tip:[TXT(t),`${n1(S)} − ${th} = ${n1(t)}이므로 ${tn(t)}입니다.${t?' 1팁마다 시계에서 45분씩 옮깁니다.':''}`],
+   first:e&&[`${say('오른쪽 단쿠션')} ${FHU.num2(Math.round(e[1]/D*10)/10)}칸쯤`,`${say('오른쪽 위 코너')}에서 셉니다. 이 두께로 맞으면 가는 자리를 앱이 굴려서 구했습니다. 겨냥은 두께로 하고, 1쿠션은 맞게 맞았는지 볼 때 씁니다.`],land:[`3쿠션 도착 ${d.T}`,`${say('왼쪽 위 코너')}가 0, ${say('왼쪽 아래 코너')}가 4입니다. 쿠션 날에서 봅니다.`]}},
  guide:()=>o.guide()+GUIDE()+o.note()})}
 const GUIDE=()=>`<div class="box"><h3>세 값을 읽는 자리</h3><ul><li><b class="c-gold">1적구 위치값</b>: 하프 라인으로 읽습니다. ${say('왼쪽 아래 코너')}에서 ${say('오른쪽 단쿠션')} 한가운데로 가는 선에 걸리면 1, 그보다 ${say('위쪽')} 라인(1쿠션 10)이면 0.5, ${say('아래쪽')} 라인(1쿠션 30)이면 1.5입니다. 근처에 있으면 가까운 값으로 읽습니다.</li><li><b style="color:light-dark(#7a3fb0,#e3b8ff)">도착값</b>: ${say('왼쪽 위 코너')}가 0이고 한 칸마다 1입니다. ${say('왼쪽 아래 코너')}가 4, 이어서 ${say('아래 장쿠션')}으로 5, 6, 7입니다. 쿠션 날에서 봅니다.</li><li><b>기울기</b>: 수구의 가운데와 노란 공의 <b>맞힐 쪽 끝</b>을 잇습니다. 그 선이 당구대 끝에서 끝까지 가는 동안 옮겨 간 칸 수입니다. 칸은 틀의 <b>포인트 기준으로 잽니다</b>. 공 가운데끼리 이으면 틀립니다.</li><li>수구가 노란 공보다 ${say('위 장쿠션')} 쪽에 있어 엇각이면 더하고, 반대쪽이라 빗각이면 뺍니다.</li></ul></div>
  <div class="box"><h3>합을 두께와 회전으로 나누기</h3><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;margin-bottom:6px">${TH.map(th=>`<div>${thick(th)}<br><b>${th}/8</b></div>`).join('')}</div><ul><li>합이 <b>4까지</b>는 무회전으로 두께만 씁니다. 합 3이면 두께 3/8입니다.</li><li>4를 넘으면 두께 <b>4/8</b>(절반)에 남는 만큼 회전을 줍니다. 합 6이면 4/8에 2팁입니다.</li><li>합만 같으면 나누는 방법은 자유입니다. 5는 4/8에 1팁도, 3/8에 2팁도 됩니다. 노란 공이 돌아와 부딪칠 것 같으면 얇게, 회전을 더 줍니다.</li></ul></div>`+

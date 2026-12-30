@@ -69,18 +69,19 @@ registerSystem({
   else{const q=z.list[z.i],r=z.res,me=read(q.b,z.f),off=z.f-q.f;
    box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div>
     <div class="res" style="margin-top:4px"><b>${q.known?`${side(q.s)}의 출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}으로 보내는 선을 찾으세요`}</b></div>
-    ${r?`<div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'다시 보기'}: ${eq({s:q.s,f:q.f})}</b>${r.ok?(Math.abs(off)<.75?'정확합니다.':`1쿠션수 차이 ${r1(Math.abs(off))}, 허용 범위 안입니다.`):`내 선은 ${to(r1(me.s)-r1(me.f))} 갑니다. 1쿠션을 ${say(off<0?'왼쪽':'오른쪽')}으로 ${r1(Math.abs(off))}만큼 옮겨야 합니다.`}</div>`:'<p style="margin:6px 0 8px;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>'}
+    ${r?`<div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'정답'}: ${eq({s:q.s,f:q.f})}</b>${r.ok?(Math.abs(off)<.75?'정확합니다.':`1쿠션수 차이 ${r1(Math.abs(off))}, 허용 범위 안입니다.`):`내 선은 ${to(r1(me.s)-r1(me.f))} 갑니다. 1쿠션을 ${say(off<0?'왼쪽':'오른쪽')}으로 ${r1(Math.abs(off))}만큼 옮겨야 합니다.`}</div>`:'<p style="margin:6px 0 8px;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>'}
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${r?'next':'check'}" ${PRI}>${r?'다음':'확인'}</button></div>`}
+  {const it=z?z.list[z.i]:d,F=z?it.f:solve(d.b,d.T),a=F!=null&&read(it.b,F),s=a?r1(a.s):0,f=s-it.T;FHU.calc(this.body,z&&z.end||!z&&!a?false:z&&!z.res?null:{title:'목표에 맞는 선의 계산 과정',read:[`출발 ${s}, 보낼 3쿠션 ${it.T}`,`${FHU.atStart(s)} 선을 돌리면 출발도 함께 바뀌므로, 뺀 값이 1쿠션과 맞을 때까지 돌립니다.`],calc:[`${s} − ${it.T} = ${f}`,'1쿠션 = 출발 − 3쿠션입니다.'],thick:FHU.NOTHICK,tip:FHU.tip5(f),first:FHU.atFirst(f),land:[`3쿠션 ${it.T}`,`실제로 떨어지는 날은 ${r1(FHR.land(it.T))}쯤입니다. 이 차이는 3단계에서 익힙니다.`]})}
   FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
   this.api.render()},
  dir(){const c=this.d&&this.d.b&&this.cur(),m=c&&c.b&&read(c.b,c.f);return m&&[m.q,m.a]},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
-  const{X,Y,k}=h,z=this.q,{grip,pill,board,line,startBand,startTag,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
+  const{X,Y,k}=h,z=this.q,{grip,pill,board,line,startBand,startTag,late,tipBall}=FHU.paint(g,h),c=this.cur(),tq={g:'t',p:inv.third(c.T)};
   const sq=s=>s<=50?{g:'sl',p:inv.start(s).p}:inv.start(s),fq=f=>({g:'f',p:inv.first(f)});
   const shot=(r,col,dash)=>{line([r.q,r.a],col,3,dash)};
   // 1쿠션 뒤의 길(설명용): 2쿠션 자리는 대략의 위치
   const after=(r,col)=>{const T=clamp(r.t,0,80),y2=clamp(.1+r.f*.0098,.1,.7)*H;line([{x:W-inv.first(r.f)*D,y:0},{x:W,y:y2},{x:W-inv.third(T)*D,y:H+DF}],col,1.8,[7,6])};
-  const ball=()=>drawBall(g,X(c.b.x),Y(c.b.y),Math.max(R*k,7),COL.w);
+  const ball=()=>late(()=>drawBall(g,X(c.b.x),Y(c.b.y),Math.max(R*k,7),COL.w));
   const goal=()=>{const a={x:G.t.at(tq.p).x,y:H+DF}; /* 계산은 틀의 포인트로 한다. 떨어지는 날은 3단계 */g.strokeStyle=G.t.col;g.lineWidth=3;g.beginPath();g.arc(X(a.x),Y(a.y),9,0,7);g.stroke();pill(tq,String(c.T),G.t.col,'#15171a',true)};
   const me=read(c.b,c.f);this.avoid=[];
   // 겨냥을 움직이는 동안 자리가 바뀌지 않게, 정답 선까지 미리 피한다
