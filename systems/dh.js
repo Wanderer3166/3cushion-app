@@ -65,6 +65,7 @@ const fNum=(q,f,bg='#ff9d94',fg='#15171a')=>q.pill({g:'f',p:inv.first(f)},String
 const tipBox=(t,li)=>`<div class="box"><h3>당점</h3><div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center"><canvas width="216" height="216" id="dhTip" style="width:96px;height:96px" role="img" aria-label="수구의 ${t} 자리"></canvas><ul style="margin:0">${li.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
 const src=(a,note)=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a href="${/^https/.test(id)?id:'https://youtu.be/'+id}" target="_blank" rel="noopener" style="color:inherit">${t}</a>: ${w}</li>`).join('')}</ul><p style="font-size:13px;color:var(--mute);margin:6px 0 0">${note||'당구대 위의 길은 자료에 나온 도착 자리에 맞춰 그렸습니다. 실제 당구대에서는 천과 쿠션에 따라 반 칸쯤 다를 수 있으니 몇 번 쳐 보고 맞추세요.'}</p></div>`;
 // ----- 두 화면이 함께 쓰는 틀 -----
+// 심화(v2.25): c.hard() = 심화 10문제, 없으면 기본만. 심화 문제는 it.adv, 풀기 전에는 당구대에 숫자를 적지 않는다
 // c: id,name,head,sub,tip,tipText,init(d),guide(),deal(),learn(d)→HTML,act(d,data)→바뀜?,tap(sc,p),pull(sc,p),drawLearn,drawQuiz,rollOf
 function screen(c){const tabs=c.tabs||TABS;registerSystem({
  id:c.id,basic:c.basic,group:c.group||'대회전 라인',name:c.name,short:(tabs.find(t=>t[0]===c.id)||[])[1],tag:c.tag,note:(tabs.find(t=>t[0]===c.id)||[])[2],
@@ -74,7 +75,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
    if(a.tab){if(a.tab!==c.id)FHU.go(a.tab);return}
    if(a.a!=null)this.answer(+a.a);
    else if(a.go==='roll'){this.stop();this.roll(c.path(d))}
-   else if(a.go==='quiz'){this.stop();this.q={list:c.deal(),i:0,ok:0,res:null,wrong:[],end:false};this.begin()}
+   else if(a.go==='quiz'||a.go==='adv'){const adv=a.go==='adv';this.stop();this.q={adv,list:adv?c.hard().map(q=>({...q,adv})):c.deal(),i:0,ok:0,res:null,wrong:[],end:false};this.begin()}
    else if(a.go==='learn'){this.stop();this.q=null;this.show()}
    else if(a.go==='check')this.answer(this.q.f);
    else if(a.go==='next')this.next();
@@ -83,23 +84,23 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
  begin(){const q=this.q.list[this.q.i];this.q.f=q.f0;this.show()},
  stop(){this.run++;this.shown=false;this.api.stopAnim()},
  roll(p){if(!p)return;const me=++this.run;this.rolling=true;this.api.stopAnim();this.api.animPath(p,()=>{this.rolling=false;if(me===this.run&&curSys()===this){this.shown=true;this.show()}})},
- answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
+ answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};FHU.solved(this.d);this.api.save();if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
-  if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
+  if(++z.i>=z.list.length){z.i--;z.end=true;FHU.finish(d,z,PASS);this.api.save();this.show()}else this.begin()},
  guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src,c.srcNote);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||c.clk||2.5)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},
  show(){const d=this.d,z=this.q,box=el('dhBox');if(!box)return;this.api.setHead(c.head,c.sub);
-  if(!z)box.innerHTML=c.learn(d)+`<div class="g2" style="margin-top:8px"><button class="sbtn" data-go="roll">치기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`;
-  else if(z.end){const ok=z.ok>=PASS;box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'통과했습니다.':`${PASS}개부터 통과입니다.`}</div>${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.why}</li>`).join('')}</ul>`:''}<div class="g2"><button class="sbtn" data-go="learn">라인 보기</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
+  if(!z)box.innerHTML=c.learn(d)+(c.hard?`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px"><button class="sbtn" data-go="roll">치기</button>${FHU.starts()}</div>`:`<div class="g2" style="margin-top:8px"><button class="sbtn" data-go="roll">치기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`);
+  else if(z.end)box.innerHTML=`<div class="res" aria-live="polite">${FHU.endText(z,d,0,N,PASS)}</div>${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.why}</li>`).join('')}</ul>`:''}${FHU.endBtns(z,'라인 보기',PASS,null,'문제',!!c.hard)}`
   else{const q=z.list[z.i],r=z.res;
-   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div><div class="res" style="margin-top:4px"><b>${q.ask}</b></div>
-    ${q.o?`<div class="opts${q.o.some(v=>String(q.lab?q.lab(v):v).length>2)?' lw':''}" style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn${q.wd?' wd':''}" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
+   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)">${FHU.pos(z,N)}<span>맞힘 ${z.ok}</span></div><div class="res" style="margin-top:4px"><b>${q.ask}</b></div>
+    ${q.o?`<div class="opts${q.o.some(v=>String(q.lab?q.lab(v):v).length>2)?' lw':''}" style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn${q.wd?' wd':''}" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.${z.adv?' 심화에는 숫자가 나오지 않습니다.':''}</p>`}
     <div class="res" aria-live="polite" style="margin:6px 0;min-height:${r?40:0}px">${r?`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'틀렸습니다'}</b>${q.why}`:''}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
   if(c.calc){const it=z&&z.list[z.i];FHU.calc(this.body,!z?c.calc(d):z.end?false:z.res?c.calc(it,true):null)}
-  nav(c.id,tabs);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
+  nav(c.id,tabs);el('dhRec').innerHTML=FHU.rec(d,N,PASS,'문제','',true,!!c.hard);
   this.api.render()},
  dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return c.base||null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):c.base||null}, // c.base: 답을 감춘 동안 쓰는 보통 방향
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
@@ -107,7 +108,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
   this.avoid.push(...q.tipBall(this,m.key,{...(c.tipOf?c.tipOf(d,it,z&&z.res):{clk:c.clk||2.5,up:c.up,text:c.tipText}),balls:[m.b,...(m.balls||[])],soon:m.soon||[]}))},
- _t:{deal:c.deal}
+ _t:{deal:c.deal,hard:c.hard}
 })}
 window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js), 하프(half.js), 앞돌리기(front.js), 샷의 기본(shot.js)도 같은 틀을 쓴다
 // ===== 회전 =====
