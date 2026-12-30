@@ -20,7 +20,7 @@ const DCR=(()=>{const MOVE={2:[0,.7,1.4,2],3:[.5,1.3,2.2,3],4:[1,2,3,4]},OFF={..
  thick:{2:'1/8',3:'2/8',4:'3/8'}}})();
 if(typeof module!=='undefined')module.exports=DCR;
 if(typeof registerSystem==='function')(()=>{
-const{screen,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,POW=SPEEDS[1],{TIP}=FHU;
+const{screen,ops,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,POW=SPEEDS[1],{TIP}=FHU;
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',SKY='#9be7ff',DARK='rgba(12,16,24,.86)',INK='#15171a',NOSE=R+1.5;
 const n1=v=>String(Math.round(v*10)/10),tn=t=>t===0?'무회전':t%1?Math.floor(t)+'팁 반':t+'팁',kan=v=>v===0?'0칸':Math.abs(v-.5)<.01?'반 칸':n1(v)+'칸';
 const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),TXT=t=>t===0?'12시 무회전':`${tn(t)} · ${Math.floor(t)}시${t%1?' 반':''}`,CLK=t=>({clk:t,up:t?0:3,text:TXT(t)});
@@ -59,10 +59,10 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
  const go=(s,c,t,b)=>{const f=M.first(s,c,t);b=b||ballAt(s,f);if(!b)return null;const q=tipOfS(s,c,t),r=track(M.id+[s,c,q],b,Math.atan2(-DF-b.y,FX(f)-b.x),q,clamp(M.CX(c),R,W-R));return r&&{...r,b,f,t:q}};
  const all=[];for(const s of M.S)for(const c of M.C)for(const t of M.T||[0])if(c<s)all.push({s,c,t});let good=null;const list=()=>good||(good=all.filter(z=>go(z.s,z.c,z.t)));
  const set=(d,w)=>{const z=nearN(list(),0,a=>Object.keys(w).reduce((n,k)=>n+Math.abs(a[k]-w[k])*1000,0)+Math.abs(a.s-d.s)*(w.c!=null||w.t!=null?4:1)+Math.abs(a.c-d.c)*2+Math.abs(a.t-d.t)*8);if(z)Object.assign(d,z)};
- const rail=(q,s,f,c)=>{q.band([at(q,foot(M.SX(M.S[0]))),at(q,foot(M.SX(M.S[M.S.length-1])))],'rgba(255,216,77,.28)');
-  const no=M===HALF?c:null;for(const v of M.S)if((s==null||Math.abs(v-s)>4)&&(no==null||Math.abs(v-no)>5.5))tag(q,foot(M.SX(v)),String(v),DARK,YEL);
+ const rail=(q,s,f,c,bare)=>{q.band([at(q,foot(M.SX(M.S[0]))),at(q,foot(M.SX(M.S[M.S.length-1])))],'rgba(255,216,77,.28)');
+  const no=M===HALF?c:null;if(!bare){for(const v of M.S)if((s==null||Math.abs(v-s)>4)&&(no==null||Math.abs(v-no)>5.5))tag(q,foot(M.SX(v)),String(v),DARK,YEL);
   if(M===FIVE)for(const v of[0,...M.C])if(v!==c)tag(q,foot(M.CX(v)),String(v),DARK,PUR);
-  for(let v=10;v<=70;v+=10)if(f==null||Math.abs(v-f)>4.5)tag(q,head(FX(v)),String(v),DARK,PNK);
+  for(let v=10;v<=70;v+=10)if(f==null||Math.abs(v-f)>4.5)tag(q,head(FX(v)),String(v),DARK,PNK)}
   if(s!=null)tag(q,foot(M.SX(s)),n1(s),YEL,INK,true);if(c!=null)tag(q,foot(M.CX(c)),n1(c),PUR,INK,true);if(f!=null)tag(q,head(FX(f)),n1(f),PNK,INK,true)};
  const grips=(q,s,f,c)=>{if(M.SX(s)>R&&M.SX(s)<W-R)q.grip(M.SX(s),H,0,-1,YEL);if(c!=null)q.grip(clamp(M.CX(c),R,W-R),H,0,-1,PUR);q.grip(clamp(FX(f),R,W-R),0,0,1,PNK)};
  const guess=(q,s,f)=>q.line([foot(M.SX(s)),head(FX(f))],'rgba(255,255,255,.75)',2);
@@ -78,11 +78,13 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
   move(h,p,q){const v=h.k==='f'?atF(p)+h.off:aim(q.b,M.atS(p)+h.off);return clamp(Math.round(v*2)/2,0,75)},
   dir(d,it,f){const z=d||it;return f!=null?[it.b,head(FX(f))]:[foot(M.SX(z.s)),head(FX(M.first(z.s,z.c,z.t)))]},
   drawLearn(q,d,me){const g=go(d.s,d.c,d.t);guess(q,d.s,g.f);if(me.shown)q.way(g.path,GRN);rail(q,d.s,g.f,d.c);q.red([g.red.x,g.red.y]);grips(q,d.s,g.f,d.c);return{b:g.b,key:o.id+[d.s,d.c,d.t],soon:[g.path],balls:[g.red]}},
-  drawQuiz(q,it,f,r,me){const ln=it.kind==='line';
-   if(ln&&!r){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);const on=s>M.smin-8&&s<M.smax+4;rail(q,on?s:null,f,it.c);if(on)grips(q,s,f)}
+  drawQuiz(q,it,f,r,me){const ln=it.kind==='line',from=it.kind==='from'&&!r;
+   if(it.adv&&!r){const k=it.kind;if(ln){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);rail(q,null,null,it.c,true);if(s>M.smin-8&&s<M.smax+4)grips(q,s,f)}
+    else{if(k==='tip'||k==='cback')guess(q,it.s,it.f);rail(q,from?null:it.s,k==='aim'||k==='turn'?null:it.f,k==='cback'?null:it.c,true)}}
+   else if(ln&&!r){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);const on=s>M.smin-8&&s<M.smax+4;rail(q,on?s:null,f,it.c);if(on)grips(q,s,f)}
    else{if(it.kind==='tip'||r)guess(q,it.s,it.f);if(r&&ln&&!r.ok){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#ff6a5c',2.5,[9,6])}
     if(r&&me.shown)q.way(it.path,GRN);rail(q,it.s,r||it.kind==='tip'&&!M.T?it.f:null,it.kind==='two'&&!r?null:it.c)}
-   q.red([it.red.x,it.red.y]);return{b:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[it.red]}},
+   q.red([it.red.x,it.red.y]);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[it.red]}},
   deal(){const out=[],bag=shuf([...list()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
    const add=(z,x)=>{const g=go(z.s,z.c,z.t,x.b);if(!g)return false;out.push({...z,...x,b:g.b,f:g.f,tp:g.t,path:g.path,red:g.red});return true},opt=(a,A)=>[...new Set([a,...shuf(A).filter(v=>v>0)])].slice(0,4).sort((x,y)=>x-y);
    for(let i=0;i<2;i++){const z=take(a=>!a.t&&!out.some(b=>b.c===a.c));add(z,{kind:'two',o:M===HALF?[...new Set([z.c,z.c+8,z.c>8?z.c-8:z.c+16])].sort((a,b)=>a-b):[5,10,15],ans:z.c,ask:'빨간 공을 맞히려면 2쿠션값은?',why:`${say('아래 장쿠션')} ${z.c}에 닿으면 단쿠션을 맞고 빨간 공으로 갑니다.`})}
@@ -91,6 +93,18 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
    for(let k=0;out.length<10&&k<400;k++){const s=M.smin+4+Math.floor(Math.random()*(M.smax-M.smin-8)),c=pick(M.C);if(c>=s||out.some(z=>z.kind==='line'&&Math.abs(z.s-s)<3))continue;const f=M.first(s,c,0),b=onL(s,f,.2+Math.random()*.35);if(!inside(b)||b.x<R+40)continue;const F=need(b,c);if(F==null||Math.abs(F-f)>.6)continue;
     add({s,c,t:0},{kind:'line',b,ans:f,tol:1.5,f0:clamp(Math.round(f+pick([-1,1])*(6+Math.random()*4)),2,72),ask:`2쿠션값 ${c}에 보내는 선을 찾으세요`,why:M.eq(s,c,0)+'입니다.'})}
    return out},
+  // 심화: 숫자 없이 끝자리가 있는 출발. o.mix = [계산, 거꾸로 2쿠션, 회전, 거꾸로 출발] 개수, 나머지는 선 찾기(허용 1)
+  hard(){const out=[],used=new Set(),A=M.smin+7,B=M.smax-(M===HALF?6:1),D5=M===HALF?5:2.5;
+   const add=(x,s,c,t,b)=>{const g=go(s,c,t,b);if(!g||!g.red)return false;used.add(s);out.push({s,c,t,...x,b:g.b,f:g.f,tp:g.t,path:g.path,red:g.red});return true};
+   const fill=(n,mk)=>{for(let to=out.length+n,k=0;out.length<to&&k<600;k++){const s=A+Math.floor(Math.random()*(B-A+1)),c=pick(M.C);if(s%5&&c<s-8&&!used.has(s))mk(s,c)}},[a,b,c3,d]=o.mix;
+   fill(a,(s,c)=>{const f=M.first(s,c,0);add({kind:'aim',o:ops(f,shuf([f-5,f+5,f+10,f-10])),lab:n1,ans:f,ask:`출발 ${s}, 2쿠션값 ${c}. 1쿠션은?`,why:M.eq(s,c,0)+'입니다.'},s,c,0)});
+   fill(b,(s,c)=>{const f=M.first(s,c,0);add({kind:'cback',o:ops(c,shuf([c-D5,c+D5,c+2*D5,c-2*D5,c+3*D5])),lab:n1,ans:c,ask:`출발 ${s}에서 1쿠션 ${FHU.jo(n1(f),'을','를')} 치면 2쿠션값은?`,why:M===HALF?`${n1(f)} × 2 − ${s} = ${c}입니다.`:`${f} − ${s} = ${c}입니다.`},s,c,0)});
+   fill(c3,(s,c)=>{if(M===HALF){const t=pick([1,2]),f=M.first(s,c,t);add({kind:'turn',o:ops(f,shuf([f-2.5,f+2.5,f+5,f-5])),lab:n1,ans:f,ask:`출발 ${s}, 2쿠션값 ${c}. ${tn(t)}을 줄 때 1쿠션은?`,why:`${M.eq(s,c,t)}입니다.`},s,c,t)}
+    else{const n=DCR.slope(s,c),t=DCR.tip(n),e=4-n;if(e>=2&&e<=3&&Math.abs(e-t)>.15||out.some(q=>q.kind==='tip'&&q.ans===t))return;const m=n1(Math.max(0,n));add({kind:'tip',o:[2,2.5,3],lab:tn,ans:t,ask:`출발 ${s}, 1쿠션 ${s+c}. 회전은?`,why:n<1?'기울기가 1칸보다 작아 최대인 3팁입니다.':`기울기 ${m}칸, 4에서 빼면 ${n1(e)}${e<2?'이지만 2팁 아래로는 줄이지 않습니다.':`이므로 ${tn(t)}입니다.`}`},s,c,0)}});
+   fill(d,(s,c)=>{const f=M.first(s,c,0);add({kind:'from',o:ops(s,shuf([s-5,s+5,s+10,s-10])),ans:s,ask:`1쿠션 ${n1(f)}${FHU.ro(+n1(f))} 2쿠션값 ${c}에 보내는 출발은?`,why:M===HALF?`${n1(f)} × 2 − ${c} = ${s}입니다.`:`${f} − ${c} = ${s}입니다.`},s,c,0)});
+   for(let k=0;out.length<10&&k<20;k++)fill(1,(s,c)=>{const f=M.first(s,c,0),b=onL(s,f,.2+Math.random()*.35);if(!inside(b)||b.x<R+40)return;const F=need(b,c);if(F==null||Math.abs(F-f)>.4)return;
+    add({kind:'line',ans:f,tol:1,f0:clamp(Math.round(f+pick([-1,1])*(6+Math.random()*4)),2,72),ask:`2쿠션값 ${c}에 보내는 선을 찾으세요`,why:M.eq(s,c,0)+'입니다.'},s,c,0,b)});
+   return shuf(out)},
   calc:d=>{const t=d.t||0,g=go(d.s,d.c,t,d.b)||go(d.s,d.c,t),f=g.f,sl=DCR.slope(d.s,d.c),h=M===HALF;return{read:[`출발 ${n1(d.s)}, 2쿠션값 ${d.c}`,h?`${say('오른쪽')} 코너가 0이고 한 칸에 10입니다. 출발과 2쿠션을 모두 ${say('아래 장쿠션')}에서 읽습니다.`:`${FHU.atStart(d.s)} 2쿠션값은 ${say('오른쪽 아래 코너')}가 0이고 한 칸에 5입니다.`],calc:[M.eq(d.s,d.c,t),h?`1쿠션 = (출발 + 2쿠션) ÷ 2${t?' + 팁마다 2.5':''}입니다.`:'1쿠션 = 출발 + 2쿠션값입니다.'],thick:FHU.NOTHICK,
     tip:[TXT(g.t),h?(t?`회전을 ${t}팁 주는 만큼 1쿠션에 2.5 × ${t} = ${n1(2.5*t)}를 더했습니다.`:'들어간 만큼 나오게 좌우 회전을 주지 않습니다.'):`출발에서 1쿠션까지 옆으로 ${kan(Math.round(sl*10)/10)} 갑니다. 4 − ${n1(sl)} = ${n1(4-sl)}${4-sl>3?'이지만 최대인 3팁으로 칩니다':4-sl<2?'이지만 2팁 아래로는 줄이지 않습니다':`이므로 ${tn(g.t)}입니다`}.`],
     first:[`${n1(f)} = ${say('위 장쿠션')} ${FHU.kan2(f/10)}`,`${say('오른쪽 위 코너')}가 0이고 한 칸에 10입니다. 틀의 포인트를 겨냥합니다.`],land:[`2쿠션 ${FHU.kan2(d.c/(h?10:5))}, 3쿠션 ${kan(Math.round(g.up*2)/2)}쯤`,`둘 다 ${say('오른쪽 아래 코너')}에서 셉니다. 3쿠션은 ${say('오른쪽 단쿠션')}입니다.`]}},
@@ -98,7 +112,7 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
 const cols=(A,n)=>`<div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px;gap:4px 0">${A.map(([a,b])=>`<div>${a}<br><b style="font-size:16px">${b}</b></div>`).join('')}</div>`;
 const PICKBOX=()=>`<div class="box"><h3>어떤 방식을 고를까</h3><ul><li><b>하프</b>: 회전 없이 치는 기본입니다. 수구가 멀고 앞이 비어 있을 때 가장 정확합니다.</li><li><b>파이브 앤 하프</b>: 수구가 ${say('왼쪽')} 멀리 있어 회전을 주고 가볍게 칠 때 씁니다. 익숙한 숫자를 그대로 씁니다.</li><li><b>기울기</b>: 1적구를 먼저 맞히고 더블쿠션으로 갈 때 씁니다. 1쿠션 숫자 대신 회전만 고릅니다.</li></ul></div>`;
 const TWO=()=>`<div class="box"><h3>2쿠션 자리 정하기</h3><ol><li>1쿠션에 닿을 자리를 먼저 어림합니다.</li><li>단쿠션이 없다고 보고 공이 계속 간다면 ${say('위 장쿠션')}의 어디로 갈지 떠올립니다.</li><li>그 두 자리의 <b>한가운데</b>와 마주 보는 곳이 2쿠션입니다. 마주 보는 두 장쿠션에서는 들어간 만큼 나오기 때문입니다.</li></ol></div>`;
-bank({M:HALF,id:'dc-half',tag:'더블 하프',name:'더블쿠션 · 하프 방식',head:'<b>더블쿠션</b> 하프 방식',sub:'출발과 2쿠션을 더해 반으로 나누면 1쿠션입니다.',z0:{s:60,c:10,t:0},
+bank({mix:[2,2,2,1],M:HALF,id:'dc-half',tag:'더블 하프',name:'더블쿠션 · 하프 방식',head:'<b>더블쿠션</b> 하프 방식',sub:'출발과 2쿠션을 더해 반으로 나누면 1쿠션입니다.',z0:{s:60,c:10,t:0},
  say:(d,g)=>`3쿠션은 ${say('오른쪽 아래 코너')}에서 ${kan(Math.round(g.up*2)/2)}쯤입니다.`,
  tipQ(take,add,opt){const z=take(a=>a.t>0),f=DCR.half(z.s,z.c,z.t);add(z,{kind:'turn',o:opt(f,[f-2.5,f+2.5,f+5,f-5]),lab:n1,ans:f,ask:`출발 ${z.s}, 2쿠션값 ${z.c}. ${tn(z.t)}을 줄 때 1쿠션은?`,why:`${HALF.eq(z.s,z.c,z.t)}입니다.`})},
  guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li>${say('오른쪽')} 코너를 0으로 놓고 두 장쿠션을 한 칸에 10씩 셉니다.</li><li>수구의 <b class="c-gold">출발수</b>와 보내려는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">2쿠션값</b>을 더합니다.</li><li>합의 <b>절반</b>이 <b class="c-red">1쿠션수</b>입니다. (60 + 10) ÷ 2 = 35입니다.</li></ol><p style="margin:6px 0 0">2쿠션이 0이면 코너로 가는 보통 하프입니다. 거기서 2쿠션을 당겨 코너를 돌지 않게 만든 것이 더블쿠션입니다.</p></div>${TWO()}
@@ -106,7 +120,7 @@ bank({M:HALF,id:'dc-half',tag:'더블 하프',name:'더블쿠션 · 하프 방�
  tip:()=>tipBox('12시 3팁',['기본은 <b>12시 무회전</b>입니다.','앞에 공이 걸려 1쿠션을 옮겨야 하면 회전을 줍니다. 1팁마다 1쿠션을 <b>2.5</b>씩 늘립니다.','1팁은 1시, 2팁은 2시입니다.','2~3레일 가는 세기로 가볍게 칩니다.']),
  note:()=>PICKBOX()+`<div class="box"><h3>알아 둘 점</h3><ul><li>세게 칠수록 코너에서 멀어지며 <b>짧아집니다</b>. 세게 쳐야 하면 1쿠션을 1~2 덜 봅니다.</li><li>빨간 공이 ${say('위 장쿠션')} 쪽 코너에 가까울수록 들어오는 길이 넓어 확률이 높습니다. ${say('아래쪽')} 코너에 붙어 있으면 2쿠션에서 먼저 맞기 쉽습니다.</li><li>출발 10 안쪽은 1만 달라도 크게 벗어나 뺐습니다.</li></ul></div>`,
  src:[['양빵당구 183 더블쿠션 3뱅크','T0Kmw30DgZw','더해서 반으로 나누는 식, 1팁에 2.5, 2쿠션 자리'],['뽠주TV 104화','F3Y_ZExCEEU','출발 10~80에서 반대쪽 코너로 가는 자리'],['뽠주TV 272화','tOXDB2HnfD0','한 칸마다 더하는 수 4·3·2·1'],['뽠주TV 277화','wY9ZRgTxoek','먼 출발의 실전 배치'],['뽠주TV 159화','vohanqguLsI','같은 원리를 기울기로 보는 법']]});
-bank({M:FIVE,id:'dc-five',tag:'더블 5½',name:'더블쿠션 · 파이브 앤 하프 방식',head:'더블쿠션 <b>5½</b> 방식',sub:'출발수에 2쿠션값을 더하면 1쿠션입니다.',z0:{s:45,c:5,t:0},
+bank({mix:[1,2,2,2],M:FIVE,id:'dc-five',tag:'더블 5½',name:'더블쿠션 · 파이브 앤 하프 방식',head:'더블쿠션 <b>5½</b> 방식',sub:'출발수에 2쿠션값을 더하면 1쿠션입니다.',z0:{s:45,c:5,t:0},
  say:d=>{const n=DCR.slope(d.s,d.c);return`기울기 ${kan(Math.round(n*10)/10)}이라 <b style="display:inline">${tn(DCR.tip(n))}</b>입니다.`},
  tipQ(take,add,opt,tipOfS){const z=take(()=>true),t=tipOfS(z.s,z.c),n=DCR.slope(z.s,z.c);add(z,{kind:'tip',o:[2,2.5,3],lab:tn,ans:t,ask:`출발 ${z.s}, 1쿠션 ${z.s+z.c}. 회전은?`,why:n<1?`기울기가 1칸보다 작아 최대인 3팁입니다.`:`기울기 ${kan(n)}, 4에서 빼면 ${tn(t)}입니다.`})},
  guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li><b class="c-gold">출발수</b>는 파이브 앤 하프 그대로입니다. ${say('왼쪽 아래 코너')}가 50, 두 칸마다 10씩 줄어듭니다.</li><li><b style="color:light-dark(#7a3fb0,#e3b8ff)">2쿠션값</b>은 ${say('오른쪽 아래 코너')}가 0이고 한 칸마다 5입니다.</li><li>두 값을 <b>더하면</b> <b class="c-red">1쿠션수</b>입니다. 45 + 5 = 50입니다.</li></ol><p style="margin:6px 0 0">보통은 1쿠션을 출발보다 작게 쳐서 코너를 돌립니다. 여기서는 더 크게 쳐서 돌지 않게 합니다.</p></div>
@@ -135,7 +149,7 @@ const thkAt=z=>{const o=obAt(z);return{x:o.x-D*.95,y:Math.max(o.y,D*(geo.rot?.62
 const whyT=z=>{const a=DCR.move(z.n,0),b=DCR.move(z.n,z.t,z.g);return`기울기 ${z.n}칸은 무회전 ${a?kan(a):'제자리'}, ${z.t?`${tn(z.t)}이면 ${kan(b)}`:'그대로 무회전'}입니다.`};
 function tilt(o){const off=o.off,listT=()=>o.L||(o.L=allT().filter(z=>!z.g===!off));const setT=(d,cost,free)=>{const z=nearN(listT(),0,z=>cost(z)+(free?0:Math.abs(z.g-(d.g||0))*400));if(z)Object.assign(d,{n:z.n,t:z.t,c:z.c,g:z.g})};
 screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션',navName:'더블쿠션 방식',tabs:TABS,up:3,tipText:TXT(0),
- tipOf:(d,it,r)=>it&&!r?{text:'몇 팁?'}:CLK((it||d).t),
+ tipOf:(d,it,r)=>it&&!r&&it.kind!=='c2'?{text:'몇 팁?'}:CLK((it||d).t),
  init(d){if(!listT().some(a=>a.n===d.n&&a.t===d.t&&a.c===d.c&&a.g===d.g))Object.assign(d,listT().find(a=>a.n===3&&a.t===2&&a.c===1&&a.g===(off?1:0)))},
  path:d=>goT(d).path,act(d,a){if(a.t==null)return false;const t=+a.t;setT(d,z=>Math.abs(z.t-t)*100+Math.abs(z.n-d.n)*10+Math.abs(z.c-d.c));return true},base:null,
  learn:d=>`<div class="seg" role="group" aria-label="당점">${T.map(t=>`<button data-t="${t}" aria-pressed="${t===d.t}" ${listT().some(z=>z.n===d.n&&z.t===t&&z.g===d.g)?'':'disabled'} style="padding-left:2px;padding-right:2px">${tn(t)}</button>`).join('')}</div><div class="res" aria-live="polite" style="margin-top:8px;min-height:44px"><b class="big">기울기 ${d.n}칸, ${tn(d.t)} = ${kan(DCR.move(d.n,d.t,d.g))}</b>${off?`노란 공이 ${kan(d.g)} 떨어져 있어도 맞은편부터 셉니다.`:'노란 공 맞은편에서 옮겨 간 칸입니다.'} 두께는 ${DCR.thick[d.n]}, 1쿠션에 곧게 들어갑니다.${hasRed(d)?'':' 단쿠션까지는 닿지 않아 2쿠션까지만 보입니다.'}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">보라색 숫자는 팁마다 닿는 자리입니다. 수구, 노란 공, 2쿠션을 끌어 옮깁니다.</p>`,
@@ -146,7 +160,7 @@ screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션'
  move:()=>null,
  dir(d,it){const g=goT(d||it);return[g.b,g.g]},
  drawLearn(q,d,me){const g=goT(d);drawT(q,d,true,true);if(me.shown)q.way(g.path,GRN);landT(q,d,d.t);thkTag(q,d);q.ball(g.o,COL.y);g.red&&q.red([g.red.x,g.red.y]);ghost(q,g.g);q.grip(W-d.c*D,H,0,-1,PUR);return{b:g.b,key:'tilt'+[d.n,d.t,d.c,d.g],soon:[g.path],balls:[g.o,...g.red?[g.red]:[]]}},
- drawQuiz(q,it,f,r,me){const g=goT(it);drawT(q,it,r||it.kind!=='n',r||it.kind!=='n');if(r&&me.shown)q.way(g.path,GRN);if(r){landT(q,it,it.t);thkTag(q,it)}else if(it.kind==='t')q.grip(W-it.c*D,H,0,-1,PUR);q.ball(g.o,COL.y);if(g.red&&it.kind!=='z')q.red([g.red.x,g.red.y]);if(r)ghost(q,g.g);return{b:g.b,key:'tiltq'+me.q.i,soon:[g.path],balls:[g.o,...g.red?[g.red]:[]]}},
+ drawQuiz(q,it,f,r,me){const g=goT(it),seen=g.red&&(r||it.kind!=='z'&&it.kind!=='c2');if(!it.adv||r)drawT(q,it,r||it.kind!=='n',r||it.kind!=='n');if(r&&me.shown)q.way(g.path,GRN);if(r){landT(q,it,it.t);thkTag(q,it)}else if(it.kind==='t')q.grip(W-it.c*D,H,0,-1,PUR);q.ball(g.o,COL.y);if(seen)q.red([g.red.x,g.red.y]);if(r)ghost(q,g.g);return{b:g.b,key:'tiltq'+me.q.i,soon:[g.path],balls:[g.o,...seen?[g.red]:[]]}},
  deal(){const out=[],bag=shuf([...listT()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]},add=(z,x)=>out.push({...z,...x,path:goT(z).path});
   add(take(()=>true),{kind:'h',o:[1,2,3,4],lab:v=>v+'/8',ans:0});{const z=out[0];z.ans=TH[z.n];z.ask=`기울기 ${z.n}칸. 1쿠션에 곧게 보내는 두께는?`;z.why=`기울기에서 1을 뺀 ${z.ans}/8입니다.`}
   for(const n of shuf([...N]))add(take(z=>z.n===n),{kind:'n',o:N,lab:v=>v+'칸',ans:n,ask:off?'선을 틀까지 늘리면 기울기는?':'수구와 노란 공의 기울기는?',why:`선이 두 장쿠션 사이에서 옆으로 ${n}칸 갑니다.`});
@@ -154,6 +168,13 @@ screen({id:o.id,tag:o.tag,name:o.name,head:o.head,sub:o.sub,group:'더블쿠션'
   else for(const n of shuf([...N])){const a=DCR.move(n,0);add(take(z=>z.n===n&&z.t===0),{kind:'z',o:[0,.5,1,2],lab:v=>v?kan(v):'제자리',ans:a,ask:`기울기 ${n}칸, 무회전이면 몇 칸 옮겨 갈까요?`,why:a?`노란 공 맞은편에서 ${kan(a)} 갑니다.`:'노란 공 맞은편에 그대로 닿습니다.'})}
   while(out.length<10){const z=take(z=>hasRed(z)&&!out.some(a=>a.kind==='t'&&(a.t===z.t&&(z.t!==1&&z.t!==2)||a.t===z.t&&a.n===z.n)));add(z,{kind:'t',o:T,lab:tn,ans:z.t,ask:`기울기 ${z.n}칸, ${kan(DCR.move(z.n,z.t,z.g))} 옮겨야 합니다. 회전은?`,why:whyT(z)})}
   return out},
+ // 심화: 기울기를 알려 주지 않고 선도 그리지 않는다. 두께 3, 회전을 보고 2쿠션 자리 3, 2쿠션을 보고 회전 4
+ hard(){const out=[],bag=shuf([...listT()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]},add=(z,x)=>out.push({...z,...x,path:goT(z).path}),has=(k,f)=>out.some(a=>a.kind===k&&f(a));
+  for(const n of shuf([...N]))add(take(z=>z.n===n),{kind:'h',o:[1,2,3,4],lab:v=>v+'/8',ans:TH[n],ask:'기울기를 읽고, 1쿠션에 곧게 보내는 두께는?',why:`기울기가 ${n}칸이므로 1을 뺀 ${TH[n]}/8입니다.`});
+  const w=z=>`기울기 ${z.n}칸, ${z.t?tn(z.t)+'은':'무회전은'} ${DCR.move(z.n,z.t,z.g)?kan(DCR.move(z.n,z.t,z.g))+' 옮겨 갑니다':'제자리입니다'}. 노란 공 ${n1(qOf(z))}칸 − ${n1(DCR.move(z.n,z.t,z.g))}칸 = ${kan(z.c)}입니다.`;
+  for(let i=0;i<3;i++){const z=take(z=>z.t>0&&!has('c2',a=>a.n===z.n));add(z,{kind:'c2',o:[.5,1,1.5,2],lab:kan,ans:z.c,ask:`${tn(z.t)}으로 곧게 치면 2쿠션은 코너에서 몇 칸?`,why:w(z)})}
+  while(out.length<10){const z=take(z=>hasRed(z)&&!has('t',a=>a.t===z.t));add(z,{kind:'t',o:T,lab:tn,ans:z.t,ask:'보라색 세모로 보내는 회전은?',why:w(z)})}
+  return shuf(out)},
  calc:d=>{const g=goT(d),q=qOf(d),m=DCR.move(d.n,d.t,d.g),e=touches({path:g.path,rails:[0]})[0],x=e!=null&&(W-g.path[e][0])/D;return{read:[`기울기 ${d.n}칸, 노란 공 ${n1(q)}칸, 2쿠션 ${kan(d.c)}`,`기울기는 겨냥선이 두 장쿠션 사이에서 옆으로 간 칸입니다. 노란 공과 2쿠션은 ${say('오른쪽')} 코너에서 셉니다.`],calc:[`${n1(q)} − ${n1(d.c)} = ${n1(m)}칸`,'노란 공 맞은편에서 2쿠션까지 옮겨 가야 하는 칸입니다.'],
    thick:[`${DCR.thick[d.n]}`,`기울기 ${d.n}에서 1을 뺀 ${FHU.jo(d.n-1,'이','가')} 8분의 몇입니다. 1쿠션에 곧게 들어가는 두께입니다.`],tip:[TXT(d.t),`기울기 ${d.n}칸에서는 ${T.map(t=>`${tn(t)} ${n1(DCR.move(d.n,t,d.g))}칸`).join(', ')}을 갑니다. ${n1(m)}칸이 필요하므로 ${tn(d.t)}입니다.`],
    first:x!==false&&[`${say('위 장쿠션')} ${n1(x)}칸쯤`,`곧게 들어가므로 노란 공과 거의 같은 칸입니다. 앱이 굴려서 구한 자리입니다.`],land:[`2쿠션 ${kan(d.c)}`,`${say('아래 장쿠션')}, ${say('오른쪽 아래 코너')}에서 셉니다. ${g.red?'단쿠션을 맞고 빨간 공으로 갑니다.':'이 배치는 단쿠션까지 닿지 않습니다.'}`]}},

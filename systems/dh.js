@@ -65,6 +65,7 @@ const fNum=(q,f,bg='#ff9d94',fg='#15171a')=>q.pill({g:'f',p:inv.first(f)},String
 const tipBox=(t,li)=>`<div class="box"><h3>당점</h3><div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center"><canvas width="216" height="216" id="dhTip" style="width:96px;height:96px" role="img" aria-label="수구의 ${t} 자리"></canvas><ul style="margin:0">${li.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
 const src=(a,note)=>`<div class="box"><h3>자료</h3><ul>${a.map(([t,id,w])=>`<li><a href="${/^https/.test(id)?id:'https://youtu.be/'+id}" target="_blank" rel="noopener" style="color:inherit">${t}</a>: ${w}</li>`).join('')}</ul><p style="font-size:13px;color:var(--mute);margin:6px 0 0">${note||'당구대 위의 길은 자료에 나온 도착 자리에 맞춰 그렸습니다. 실제 당구대에서는 천과 쿠션에 따라 반 칸쯤 다를 수 있으니 몇 번 쳐 보고 맞추세요.'}</p></div>`;
 // ----- 두 화면이 함께 쓰는 틀 -----
+// 심화(v2.25): c.hard() = 심화 10문제, 없으면 기본만. 심화 문제는 it.adv, 풀기 전에는 당구대에 숫자를 적지 않는다
 // c: id,name,head,sub,tip,tipText,init(d),guide(),deal(),learn(d)→HTML,act(d,data)→바뀜?,tap(sc,p),pull(sc,p),drawLearn,drawQuiz,rollOf
 function screen(c){const tabs=c.tabs||TABS;registerSystem({
  id:c.id,basic:c.basic,group:c.group||'대회전 라인',name:c.name,short:(tabs.find(t=>t[0]===c.id)||[])[1],tag:c.tag,note:(tabs.find(t=>t[0]===c.id)||[])[2],
@@ -74,7 +75,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
    if(a.tab){if(a.tab!==c.id)FHU.go(a.tab);return}
    if(a.a!=null)this.answer(+a.a);
    else if(a.go==='roll'){this.stop();this.roll(c.path(d))}
-   else if(a.go==='quiz'){this.stop();this.q={list:c.deal(),i:0,ok:0,res:null,wrong:[],end:false};this.begin()}
+   else if(a.go==='quiz'||a.go==='adv'){const adv=a.go==='adv';this.stop();this.q={adv,list:adv?c.hard().map(q=>({...q,adv})):c.deal(),i:0,ok:0,res:null,wrong:[],end:false};this.begin()}
    else if(a.go==='learn'){this.stop();this.q=null;this.show()}
    else if(a.go==='check')this.answer(this.q.f);
    else if(a.go==='next')this.next();
@@ -83,23 +84,23 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
  begin(){const q=this.q.list[this.q.i];this.q.f=q.f0;this.show()},
  stop(){this.run++;this.shown=false;this.api.stopAnim()},
  roll(p){if(!p)return;const me=++this.run;this.rolling=true;this.api.stopAnim();this.api.animPath(p,()=>{this.rolling=false;if(me===this.run&&curSys()===this){this.shown=true;this.show()}})},
- answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
+ answer(a){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=q.o?a===q.ans:Math.abs(a-q.ans)<=q.tol;z.res={a,ok};FHU.solved(this.d);this.api.save();if(ok)z.ok++;else z.wrong.push(q);this.roll(q.path);this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;this.stop();z.res=null;
-  if(++z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save();this.show()}else this.begin()},
+  if(++z.i>=z.list.length){z.i--;z.end=true;FHU.finish(d,z,PASS);this.api.save();this.show()}else this.begin()},
  guide(){this.rot=FHU.pose();this.body.innerHTML=c.guide()+'<div class="box"><h3>내 기록</h3><div id="dhRec"></div></div>'+src(c.src,c.srcNote);const t=el('dhTip');if(t){drawTipBall(t,COL.w);FHU[c.up?'plainDot':'tipDot'](t.getContext('2d'),t.width/2,t.height/2,t.width*.42,c.up||c.clk||2.5)}},
  tap(p){const z=this.q;if(z&&(z.res||z.end||z.list[z.i].o))return false;this.hold=c.grab(z?{q:z.list[z.i],f:z.f}:{d:this.d},p);if(!this.hold)return false;this.pull(p);return true},
  pull(p){const z=this.q;if(z){const v=c.move(this.hold,p,z.list[z.i]);if(v!=null)z.f=v}else{this.stop();c.drag(this.hold,p,this.d)}this.show()},
  drag:{get(){return null},set(p){curSys().pull(p)},done(){curSys().api.save()}},
  show(){const d=this.d,z=this.q,box=el('dhBox');if(!box)return;this.api.setHead(c.head,c.sub);
-  if(!z)box.innerHTML=c.learn(d)+`<div class="g2" style="margin-top:8px"><button class="sbtn" data-go="roll">치기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`;
-  else if(z.end){const ok=z.ok>=PASS;box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'통과했습니다.':`${PASS}개부터 통과입니다.`}</div>${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.why}</li>`).join('')}</ul>`:''}<div class="g2"><button class="sbtn" data-go="learn">라인 보기</button><button class="sbtn" data-go="quiz" ${PRI}>다시 풀기</button></div>`}
+  if(!z)box.innerHTML=c.learn(d)+(c.hard?`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px"><button class="sbtn" data-go="roll">치기</button>${FHU.starts()}</div>`:`<div class="g2" style="margin-top:8px"><button class="sbtn" data-go="roll">치기</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`);
+  else if(z.end)box.innerHTML=`<div class="res" aria-live="polite">${FHU.endText(z,d,0,N,PASS)}</div>${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${q.why}</li>`).join('')}</ul>`:''}${FHU.endBtns(z,'라인 보기',PASS,null,'문제',!!c.hard)}`
   else{const q=z.list[z.i],r=z.res;
-   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div><div class="res" style="margin-top:4px"><b>${q.ask}</b></div>
-    ${q.o?`<div class="opts${q.o.some(v=>String(q.lab?q.lab(v):v).length>2)?' lw':''}" style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn${q.wd?' wd':''}" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>`}
+   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)">${FHU.pos(z,N)}<span>맞힘 ${z.ok}</span></div><div class="res" style="margin-top:4px"><b>${q.ask}</b></div>
+    ${q.o?`<div class="opts${q.o.some(v=>String(q.lab?q.lab(v):v).length>2)?' lw':''}" style="display:grid;grid-template-columns:repeat(${q.o.length},minmax(0,1fr));gap:6px;margin-top:8px">${q.o.map(v=>`<button class="sbtn${q.wd?' wd':''}" data-a="${v}" ${r?'disabled':''} style="font-size:17px;font-weight:700;min-height:48px;padding:0 2px;${q.lab?'font-size:15px;':''}${r&&v===q.ans?'opacity:1;background:#1f8a4c;color:#fff':r&&v===r.a?'opacity:1;background:var(--acc);color:#fff':''}">${q.lab?q.lab(v):v}</button>`).join('')}</div>`:r?'':`<p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.${z.adv?' 심화에는 숫자가 나오지 않습니다.':''}</p>`}
     <div class="res" aria-live="polite" style="margin:6px 0;min-height:${r?40:0}px">${r?`<b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'틀렸습니다'}</b>${q.why}`:''}</div>
     <div class="g2" style="margin-top:0"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${q.o||r?'next':'check'}" ${q.o&&!r?'disabled':PRI}>${q.o||r?'다음':'확인'}</button></div>`}
   if(c.calc){const it=z&&z.list[z.i];FHU.calc(this.body,!z?c.calc(d):z.end?false:z.res?c.calc(it,true):null)}
-  nav(c.id,tabs);el('dhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>결과</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다.</p>`;
+  nav(c.id,tabs);el('dhRec').innerHTML=FHU.rec(d,N,PASS,'문제','',true,!!c.hard);
   this.api.render()},
  dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return c.base||null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):c.base||null}, // c.base: 답을 감춘 동안 쓰는 보통 방향
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
@@ -107,9 +108,11 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
   this.avoid.push(...q.tipBall(this,m.key,{...(c.tipOf?c.tipOf(d,it,z&&z.res):{clk:c.clk||2.5,up:c.up,text:c.tipText}),balls:[m.b,...(m.balls||[])],soon:m.soon||[]}))},
- _t:{deal:c.deal}
+ _t:{deal:()=>c.deal(),hard:c.hard&&(()=>c.hard())}
 })}
-window.LINEKIT={screen,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js), 하프(half.js), 앞돌리기(front.js), 샷의 기본(shot.js)도 같은 틀을 쓴다
+// 보기 만들기: 정답 a에 후보 l을 서로 gap 넘게 떨어진 것만 더해 넷까지
+const ops=(a,l,gap=2,lo=1)=>{const o=[a];for(const v of l)if(o.length<4&&v>=lo&&o.every(x=>Math.abs(x-v)>=gap-1e-9))o.push(v);return o.sort((x,y)=>x-y)};
+window.LINEKIT={screen,ops,kit,place,inside,near,pick,shuf,clamp,tipBox}; // 플러스(plus.js), 하프(half.js), 앞돌리기(front.js), 샷의 기본(shot.js)도 같은 틀을 쓴다
 // ===== 회전 =====
 const S5=[40,45,50,55,60,65,70,80,90],sBall=(s,f)=>place(u=>ballOn(s,f,u));
 const eq=(s,f)=>`출발 ${s} − 1쿠션 ${f} = 라인 ${s-f}`;
@@ -121,6 +124,16 @@ function spinDeal(){const out=[],L3=shuf([...DHR.LS]).slice(0,3);
  while(out.length<N){const s=pick([44,46,48,52,54,56,58,62,65]),L=pick([20,30,50]),f=s-L;if(f<4||used.has(s+'/'+L))continue;const b=ballOn(s,f,.25+Math.random()*.35);if(!b)continue;const F=sSolve(b,L);if(F==null||Math.abs(F-f)>.6)continue;used.add(s+'/'+L);
   out.push({kind:'line',L,s,aimF:F,b,ans:F,tol:2,f0:clamp(Math.round(f)+(f<24?1:pick([-1,1]))*(12+Math.floor(Math.random()*8)),0,65),ask:'이 수구로 빨간 공을 맞히는 선을 찾으세요',why:`빨간 공은 라인 ${L}입니다. ${eq(s,Math.round(f))}`})}
  for(const q of out){q.b=q.b||sBall(q.s,q.aimF);q.path=spinPath(q.b,q.s,q.aimF,q.L)}return out}
+// 심화: 10으로 떨어지지 않는 출발. 1쿠션 3, 1쿠션을 보고 6쿠션 자리 2, 거꾸로 출발 2, 선 찾기 3(다섯 라인, 허용 1)
+const spotT=L=>{const p=DHR.spot(L);return p?(p<0?'장 ':'단 ')+kan(p):'코너'};
+function spinHard(){const out=[],used=new Set(),get=(Ls=DHR.LS)=>{for(;;){const s=41+Math.floor(Math.random()*44),L=pick(Ls),f=s-L;if(s%5&&f>=3&&f<=52&&!used.has(s))return[s,L,f]}};
+ const add=(z,s,L,f,b)=>{b=b||sBall(s,f);const path=b&&spinPath(b,s,f,L);if(!path)return false;used.add(s);out.push({s,L,aimF:f,b,path,...z});return true},fill=(n,mk)=>{for(const to=out.length+n;out.length<to;)mk()};
+ fill(3,()=>{const[s,L,f]=get();add({kind:'aim',o:ops(f,shuf([f+10,f-10,f+5,f-5,f+20])),ans:f,ask:`출발 ${s}에서 빨간 공을 맞히는 1쿠션수는?`,why:`빨간 공은 라인 ${L}, 1쿠션은 ${s} − ${L} = ${f}입니다.`},s,L,f)});
+ fill(2,()=>{const[s,L,f]=get();add({kind:'spotof',o:ops(L,shuf(DHR.LS.filter(v=>v!==L))),lab:spotT,ans:L,ask:`출발 ${s}에서 1쿠션 ${FHU.jo(f,'을','를')} 치면 6쿠션은 어디?`,why:`${s} − ${f} = 라인 ${L}, ${where(DHR.spot(L))}입니다.`},s,L,f)});
+ fill(2,()=>{const[s,L,f]=get();add({kind:'from',o:ops(s,shuf([s-10,s+10,s-5,s+5]),2,30),ans:s,ask:`1쿠션 ${FHU.jo(f,'을','를')} 쳐서 빨간 공을 맞히는 출발은?`,why:`빨간 공은 라인 ${L}, 출발은 ${f} + ${L} = ${s}입니다.`},s,L,f)});
+ fill(3,()=>{const[s,L,f]=get(DHR.LS.filter(v=>!out.some(q=>q.kind==='line'&&q.L===v))),b=ballOn(s,f,.25+Math.random()*.35);if(!b)return;const F=sSolve(b,L);if(F==null||Math.abs(F-f)>.6)return;
+  add({kind:'line',aimF:F,ans:F,tol:1,f0:clamp(f+(f<24?1:pick([-1,1]))*(12+Math.floor(Math.random()*8)),0,65),ask:'이 수구로 빨간 공을 맞히는 선을 찾으세요',why:`빨간 공은 라인 ${L}입니다. ${eq(s,f)}`},s,L,f,b)});
+ return shuf(out)}
 screen({id:'dh-spin',tag:'회전 대회전',name:'회전 대회전 · 파이브 앤 하프',head:'대회전 <b>회전</b>',sub:'출발수에서 라인을 빼면 1쿠션수입니다.',tipText:'2시 반 3팁',
  init(d){d.s=d.s||50;if(d.f==null)d.f=0},
  path:d=>{const b=sBall(d.s,d.f);return b&&spinPath(b,d.s,d.f)},
@@ -135,13 +148,13 @@ screen({id:'dh-spin',tag:'회전 대회전',name:'회전 대회전 · 파이브 
   q.line([startPt(d.s),aimPt(d.f)],'rgba(255,255,255,.75)',2);if(p)q.way(p,'#5fe08a');q.red(DHR.spot(L));
   sNum(q,d.s,true);fNum(q,d.f);if(DHR.LS.includes(L))q.six(L,true);const sp=startPt(d.s);d.s>50?q.grip(0,sp.y,1,0,'#ffd84d'):q.grip(Math.max(R,sp.x),H,0,-1,'#ffd84d');q.grip(clamp(aimPt(d.f).x,R,W-R),0,0,1,'#ff9d94');
   return{b,key:'s'+[d.s,d.f],soon:[spinPath(b,d.s,d.f)]}},
- drawQuiz(q,it,f,r,me){startSide(q,3);q.red(DHR.spot(it.L));
-  if(it.kind==='line'){const a=read(it.b,f);if(a&&!(r&&r.ok)){q.line([a.q,a.a],r?'#ff6a5c':'#fff',2.5,r?[9,6]:null);fNum(q,f,r?'#d42a20':undefined,r?'#fff':undefined);if(!r){q.grip(clamp(a.a.x,R,W-R),0,0,1,'#ff9d94');a.s>50?q.grip(0,a.q.y,1,0,'#ffd84d'):q.grip(clamp(a.q.x,R,W-R),H,0,-1,'#ffd84d');}}}
-  else if(it.kind==='aim'||r)sNum(q,it.s,true);
+ drawQuiz(q,it,f,r,me){const seen=it.kind!=='spotof'||r,from=it.kind==='from'&&!r;startSide(q,3);if(seen)q.red(DHR.spot(it.L));if(!r&&(from||!seen))fNum(q,it.aimF);if(!seen)q.line([startPt(it.s),aimPt(it.aimF)],'rgba(255,255,255,.75)',2);
+  if(it.kind==='line'){const a=read(it.b,f);if(a&&!(r&&r.ok)){q.line([a.q,a.a],r?'#ff6a5c':'#fff',2.5,r?[9,6]:null);if(r||!it.adv)fNum(q,f,r?'#d42a20':undefined,r?'#fff':undefined);if(!r){q.grip(clamp(a.a.x,R,W-R),0,0,1,'#ff9d94');a.s>50?q.grip(0,a.q.y,1,0,'#ffd84d'):q.grip(clamp(a.q.x,R,W-R),H,0,-1,'#ffd84d');}}}
+  else if(it.kind==='aim'||!seen||r)sNum(q,it.s,true);
   if(r){if(me.shown)q.way(it.path,'#5fe08a');if(it.kind==='line')sNum(q,it.s,true);fNum(q,it.aimF,'#1f8a4c','#fff');q.six(it.L,true)}
-  return{b:it.kind==='spot'&&!r?null:it.b,key:'q'+me.q.i,soon:[it.path],balls:[{x:land(DHR.spot(it.L))[0],y:land(DHR.spot(it.L))[1]}]}},
+  return{b:(it.kind==='spot'||from)&&!r?null:it.b,key:'q'+me.q.i,soon:[it.path],balls:seen?[{x:land(DHR.spot(it.L))[0],y:land(DHR.spot(it.L))[1]}]:[]}},
  calc:d=>{const L=d.L==null?d.s-d.f:d.L,s=Math.round(d.s),f=s-L;return{read:[`출발 ${s}, 라인 ${L}`,`${FHU.atStart(s)} 빨간 공은 ${where(DHR.spot(L))}에 있어 ${L} 라인입니다.`],calc:[`${s} − ${L} = ${f}`,'1쿠션 = 출발 − 라인입니다.'],thick:FHU.NOTHICK,tip:['2시 반 3팁','여섯 쿠션을 돌 때까지 회전이 남아야 하므로, 코너를 칠 때도 2시 반 그대로입니다.'],first:FHU.atFirst(f),land:[`6쿠션 ${where(DHR.spot(L))}`,'라인 20·30·50이 2칸·1칸·코너입니다. 50부터는 10마다 단쿠션 위로 반 칸씩 갑니다.']}},
- deal:spinDeal,
+ deal:spinDeal,hard:spinHard,
  guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li>맞힐 공이 걸리는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">라인</b>을 읽습니다. ${say('오른쪽 아래 코너')}가 50입니다.</li><li><b class="c-gold">출발수</b>에서 라인을 뺀 값이 <b class="c-red">1쿠션수</b>입니다. 출발 50에서 코너(0)를 치면 한 바퀴 돌아 코너로 갑니다.</li><li>숫자는 3쿠션 때와 같은 자리, 같은 뺄셈입니다. 도착을 읽는 곳만 6쿠션으로 바뀝니다.</li></ol>
   <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;font-size:13px;margin-top:6px">${DHR.LS.map(L=>{const p=DHR.spot(L);return`<div><b style="font-size:16px">${L}</b><br>${p===0?'코너':(p<0?'장쿠션 ':'단쿠션 ')+kan(p)}</div>`}).join('')}</div></div>
   ${tipBox('2시 반 3팁',['출발이 어디든 <b>2시 반 3팁</b>입니다.','여섯 쿠션을 돌 때까지 회전이 남아야 하므로, 코너를 칠 때도 1시 반으로 올리지 않고 2시 반 그대로 칩니다.','급하게 때리지 말고 길게 밀어 한 바퀴를 돌립니다.'])}
@@ -156,6 +169,15 @@ function plainDeal(){const out=[];
  while(out.length<N){const p=pick([3,3.5,4,4.5,5,5.5,6,6.5]);if(out.some(q=>q.kind==='line'&&q.p===p))continue;const b=onP(p,p/2,.25+Math.random()*.4);if(!inside(b))continue;const k=pSolve(b);if(k==null||Math.abs(k-p/2)>.05)continue;
   out.push({kind:'line',p,k,b,ans:k,tol:.2,f0:clamp(k+(k<1.6?1:k>3?-1:pick([-1,1]))*(.6+Math.random()*.5),.3,3.9),ask:'이 수구로 건너편 코너에 보내는 2 대 1 선을 찾으세요',why:`출발 ${p}칸, 1쿠션 ${Math.round(k*100)/100}칸이 2 대 1입니다.`})}
  for(const q of out)q.path=q.kind==='long'?longPath(q.b,q.s):shortPath(q.b,q.k);return out}
+// 심화: 코너를 칠 때의 도착 2, 반 칸짜리 출발의 1쿠션 2, 거꾸로 출발 2, 선 찾기 4(허용 0.1칸)
+const isL=q=>q.kind==='long'||q.kind==='lland';
+function plainHard(){const out=[],k2=v=>FHU.num2(v)+'칸';
+ for(const s of shuf([...A5]).slice(0,2)){const a=DHR.plain(s);out.push({kind:'lland',s,o:ops(a,shuf([0,.5,1,1.5,2]),.5,0),lab:v=>v?'단 '+kan(v):'코너',ans:a,b:lBall(s),ask:`무회전으로 출발 ${s}에서 코너를 치면 6쿠션은 어디?`,why:`(${s} − 40) ÷ 10 = ${FHU.num2(a)}칸, ${where(a)}입니다.`})}
+ for(const p of shuf([2.5,3.5,4.5,5.5,6.5]).slice(0,2)){const a=p/2;out.push({kind:'half',p,k:a,o:ops(a,shuf([a-.25,a+.25,a+.5,a-.5]),.25,.5),lab:k2,wd:1,ans:a,b:pBall(p),ask:`출발 ${kan(p)}에서 건너편 코너로 가는 1쿠션은?`,why:`${p}칸의 절반, ${k2(a)}입니다.`})}
+ for(const k of shuf([1.25,1.5,1.75,2.25,2.5,2.75,3.25]).slice(0,2)){const p=k*2;out.push({kind:'pfrom',p,k,o:ops(p,shuf([p-1,p+1,p+.5,p-.5,Math.round(k*2+2)/2]),.5,1),lab:kan,ans:p,b:pBall(p),ask:`1쿠션 ${k2(k)}을 쳐서 건너편 코너로 보내는 출발은?`,why:`2 대 1이므로 ${k2(k)}의 두 배, ${kan(p)}입니다.`})}
+ while(out.length<N){const p=Math.round((3+Math.random()*3.6)*10)/10;if(p%.5<.05||out.some(q=>q.kind==='line'&&Math.abs(q.p-p)<.4))continue;const b=onP(p,p/2,.25+Math.random()*.4);if(!inside(b))continue;const k=pSolve(b);if(k==null||Math.abs(k-p/2)>.05)continue;
+  out.push({kind:'line',p,k,b,ans:k,tol:.1,f0:clamp(k+(k<1.6?1:k>3?-1:pick([-1,1]))*(.6+Math.random()*.5),.3,3.9),ask:'이 수구로 건너편 코너에 보내는 2 대 1 선을 찾으세요',why:`출발 ${p}칸, 1쿠션 ${Math.round(k*100)/100}칸이 2 대 1입니다.`})}
+ for(const q of out)q.path=isL(q)?longPath(q.b,q.s):shortPath(q.b,q.k);return shuf(out)}
 const GO='#9be7ff',OR='#ffb347';
 const shortSide=(q,p,k,nums)=>{q.band([[q.X(W-7*D),q.Y(H)+q.o],[q.X(W-D),q.Y(H)+q.o]],'rgba(255,216,77,.5)');q.band([[q.X(W)+q.o,q.Y(H-.5*D)],[q.X(W)+q.o,q.Y(H-3.5*D)]],'rgba(255,157,148,.5)');
  if(nums){for(const v of PS)if(v!==p)q.rim('b',v,String(v),'#ffd84d');for(const v of[1,2,3])if(Math.abs(v-k)>.3)q.rim('r',v,String(v),'#ff9d94')}};
@@ -170,22 +192,23 @@ screen({id:'dh-plain',tag:'무회전 대회전',name:'무회전 대회전 · 코
   const now=m.f,k=(H-p.y)/D,x=(W-p.x)/D;if(p.x>W-D*.8&&p.y<H-D*.2)return{k:'k',off:Math.abs(now-k)<.4?now-k:0};const b0=pBack(m.q.b,now);return p.y>H-D*.7?{k:'p',off:b0!=null&&Math.abs(b0-x)<.6?b0-x:0}:null},
  drag(h,p,d){if(h.k==='s')d.s=near(A5,startNum(p));else d.p=clamp(Math.round(h.k==='k'?(H-p.y)/D*2:(W-p.x)/D),2,7)},
  move(h,p,q){let k;if(h.k==='k')k=(H-p.y)/D+h.off;else{const x=W-((W-p.x)/D+h.off)*D,dx=q.b.x-x;if(dx<=1)return null;k=(H-(q.b.y-(H+DF-q.b.y)*(W+DF-q.b.x)/dx))/D}return clamp(Math.round(k*20)/20,.2,4)},
- dir(d,it,f){const long=d?d.m==='long':it.kind==='long',p=d?d.p:it.p;return f!=null?[it.b,pAim(f)]:long?[startPt((d||it).s),aimPt(0)]:[pStart(p),pAim(d?p/2:it.k)]},
+ dir(d,it,f){const long=d?d.m==='long':isL(it),p=d?d.p:it.p;return f!=null?[it.b,pAim(f)]:long?[startPt((d||it).s),aimPt(0)]:[pStart(p),pAim(d?p/2:it.k)]},
  drawLearn(q,d,me){if(d.m==='long'){startSide(q,1);const b=lBall(d.s),p=longPath(b,d.s);for(const s of A5)if(s!==d.s)sNum(q,s);q.line([startPt(d.s),aimPt(0)],'rgba(255,255,255,.75)',2);if(me.shown)q.way(p,GO);q.red(DHR.plain(d.s));sNum(q,d.s,true);fNum(q,0);
    const sp=startPt(d.s);d.s>50?q.grip(0,sp.y,1,0,'#ffd84d'):q.grip(Math.max(R,sp.x),H,0,-1,'#ffd84d');for(const v of A5){const a=DHR.plain(v);if(a>0)q.rim('r',a,kan(a),OR,v===d.s);else q.tag(q.X(W)+q.o*.7,q.Y(H)+q.o*.7,'코너',d.s===40?OR:'rgba(12,16,24,.86)',d.s===40?'#15171a':OR,d.s===40)}return{b,key:'l'+d.s,soon:[p]}}
   const k=d.p/2,b=pBall(d.p),p=shortPath(b,k);shortSide(q,d.p,k,true);q.line([pStart(d.p),pAim(k)],'rgba(255,255,255,.75)',2);if(me.shown)q.way(p,GO);q.red([W-R,R]);q.rim('b',d.p,String(d.p),'#ffd84d',true);q.rim('r',k,r1(k),'#ff9d94',true);
   q.grip(W-d.p*D,H,0,-1,'#ffd84d');q.grip(W,H-k*D,-1,0,'#ff9d94');return{b,key:'p'+d.p,soon:[p]}},
- drawQuiz(q,it,f,r,me){const rb=it.kind==='long'?land(DHR.plain(it.s)):[W-R,R];
-  if(it.kind==='long'){startSide(q,1);for(const s of A5)if(!r||s!==it.s)sNum(q,s);fNum(q,0);if(r)sNum(q,it.s,true)}
-  else{shortSide(q,0,9,it.kind==='half');if(it.kind==='half'){q.rim('b',it.p,String(it.p),'#ffd84d',true)}
+ drawQuiz(q,it,f,r,me){const rb=isL(it)?land(DHR.plain(it.s)):[W-R,R],seen=it.kind!=='lland'||r;
+  if(isL(it)){startSide(q,1);if(!it.adv||r)for(const s of A5)if((!r&&!it.adv)||s!==it.s)sNum(q,s);fNum(q,0);if(r||it.adv)sNum(q,it.s,true);if(it.adv&&!r)q.line([startPt(it.s),aimPt(0)],'rgba(255,255,255,.75)',2)}
+  else{shortSide(q,0,9,it.kind==='half'&&!it.adv);if(it.kind==='half'){q.rim('b',it.p,String(it.p),'#ffd84d',true)}
+   else if(it.kind==='pfrom'){if(!r)q.rim('r',it.k,String(it.k),'#ff9d94',true)}
    else if(!(r&&r.ok)){const p=pBack(it.b,f);if(p!=null){q.line([pStart(p),pAim(f)],r?'#ff6a5c':'#fff',2.5,r?[9,6]:null);if(!r){q.grip(W,H-f*D,-1,0,'#ff9d94');if(p<8)q.grip(W-p*D,H,0,-1,'#ffd84d')}}}
    if(r){q.line([pStart(it.p),pAim(it.k)],'rgba(95,224,138,.8)',2);q.rim('b',it.p,r1(it.p),'#ffd84d',true);q.rim('r',it.k,String(Math.round(it.k*100)/100),'#5fe08a',true)}}
-  if(r&&me.shown)q.way(it.path,GO);q.red(rb);
-  return{b:it.kind==='long'&&!r?null:it.b,key:'q'+me.q.i,soon:[it.path],balls:[{x:rb[0],y:rb[1]}]}},
- calc:d=>{const long=d.m?d.m==='long':d.kind==='long',tip=['12시 3팁 (무회전)','들어간 각도대로 나오게 좌우 회전을 주지 않습니다.'+(long&&d.s===60?' 출발 60은 너무 길어져 회전을 아주 조금만 줍니다.':'')];
+  if(r&&me.shown)q.way(it.path,GO);if(seen)q.red(rb);
+  return{b:(it.kind==='long'||it.kind==='pfrom')&&!r?null:it.b,key:'q'+me.q.i,soon:[it.path],balls:seen?[{x:rb[0],y:rb[1]}]:[]}},
+ calc:d=>{const long=d.m?d.m==='long':isL(d),tip=['12시 3팁 (무회전)','들어간 각도대로 나오게 좌우 회전을 주지 않습니다.'+(long&&d.s===60?' 출발 60은 너무 길어져 회전을 아주 조금만 줍니다.':'')];
   if(long){const p=DHR.plain(d.s);return{read:[`출발 ${d.s}`,FHU.atStart(d.s)],calc:[`(${d.s} − 40) ÷ 10 = ${FHU.num2(p)}칸`,'코너를 치면 출발 40이 코너로 돌아오고, 출발이 5 늘 때마다 도착이 반 칸씩 길어집니다.'],thick:FHU.NOTHICK,tip,first:FHU.atFirst(0),land:[`6쿠션 ${where(p)}`]}}
   const k=d.p/2;return{read:[`출발 ${r1(d.p)}칸`,`${say('오른쪽 아래 코너')}에서 ${say('아래 장쿠션')}으로 센 칸입니다.`],calc:[`${r1(d.p)} ÷ 2 = ${FHU.num2(k)}칸`,'장쿠션 2 대 단쿠션 1이면 한 바퀴 돌아 코너로 갑니다.'],thick:FHU.NOTHICK,tip,first:[`${say('오른쪽 단쿠션')} ${kan(k)}`,`${say('오른쪽 아래 코너')}에서 셉니다. 틀의 포인트를 겨냥합니다.`],land:[`5쿠션 ${say('오른쪽 위 코너')}`]}},
- deal:plainDeal,
+ deal:plainDeal,hard:plainHard,
  guide:()=>`<div class="box"><h3>장쿠션 먼저: 코너만 겨냥</h3><ol><li>겨냥은 늘 ${say('오른쪽 위 코너')}(1쿠션 0)입니다. 출발수는 파이브 앤 하프와 같습니다.</li><li>출발 40이면 ${say('오른쪽 아래 코너')}로 갑니다.</li><li>출발이 5 늘 때마다 도착이 ${say('오른쪽 단쿠션')} 위로 반 칸씩 길어집니다.</li><li>60에서는 회전 없이 치면 너무 길어지므로 아주 조금만 회전을 줍니다.</li></ol><p style="margin:6px 0 0">회전을 주면 짧게 떨어지는 출발에서도 길게 뽑을 때 씁니다.</p></div>
   <div class="box"><h3>단쿠션 먼저: 2 대 1</h3><ol><li>코너에서 장쿠션으로 센 칸의 <b>절반</b>을 단쿠션에서 겨냥합니다. 6칸이면 3칸, 4칸이면 2칸입니다.</li><li>한 바퀴 돌아 5쿠션에서 ${say('오른쪽 위 코너')}로 갑니다.</li><li>앞돌리기와 비껴치기 대회전에 그대로 씁니다. 공을 맞힌 뒤의 선이 2 대 1이 되게 합니다.</li><li>회전을 1팁 줄 때마다 1쿠션을 3분의 1칸에서 반 칸 옮깁니다. 돌아가는 방향의 회전이면 칸 수를 줄이고, 역회전이면 늘립니다.</li></ol></div>
   ${tipBox('12시 3팁',['좌우 회전 없이 <b>12시 3팁</b>입니다.','중단을 치면 각이 넓어져 짧게 떨어집니다.','세게 때리지 말고 부드럽게 끝까지 밀어 줍니다. 약해서 도중에 느려지면 회전이 생겨 짧아집니다.'])}`,

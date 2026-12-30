@@ -1,7 +1,8 @@
 // ===== 파이브 앤 하프 배우기 · 2단계: 빼기와 선 찾기 =====
+// 심화: 딱 떨어지지 않는 출발과 3쿠션, 당구대의 숫자와 목표 표시 없이, 오차 1.5 이내.
 // 출발수 − 1쿠션수 = 3쿠션수가 되는 선이 수구를 지나도록 1쿠션 겨냥을 옮긴다. 10문제 중 8개(1쿠션수 오차 2 이내)면 통과.
 (()=>{
-const ID='fh-line',N=10,PASS=8,TOL=2,TS=[10,20,30,40];
+const ID='fh-line',N=10,PASS=8,TOL=2,ATOL=1.5,TS=[10,20,30,40];
 const{G,say,inv,el,PRI,aimPt,startPt,read,side,firstNum,startNum,onFirst,onStart,aimFrom,grab}=FHU;
 const r1=n=>Math.round(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
 // 3쿠션 T가 나오는 1쿠션수 (f가 커지면 t는 줄기만 하므로 이분법)
@@ -16,7 +17,10 @@ function deal(){const out=[],used=new Set();
    if(used.has(s+'/'+T)||(out[i-1]&&out[i-1].T===T&&k<200))continue;
    const q=place(s,T,known?(s>50?.09:.13)+Math.random()*.03:.25+Math.random()*.4);if(!q)continue;used.add(s+'/'+T);out.push({...q,known,f0:r1(q.f)+(q.f<28?1:pick([-1,1]))*(12+Math.floor(Math.random()*8))});break}}
  return out}
-const to=t=>t<0?'3쿠션 0보다 짧게':`3쿠션 ${t}${[0,3,6].includes(t%10)?'으로':'로'}`; // 삼으로·육으로·십으로, 나머지는 로
+const ODD=[31,68].flatMap((a,i,l)=>i?[]:Array.from({length:l[1]-a+1},(_,k)=>a+k)).filter(n=>n%5),AT=[12,13,17,18,22,23,27,28,32,33,37,38];
+// 심화 문제
+function hard(){const out=[],used=new Set();for(let k=0;k<4000&&out.length<N;k++){const s=pick(ODD),T=pick(AT);if(used.has(T)&&k<2000||used.has(s))continue;const q=place(s,T,.22+Math.random()*.42);if(!q||Math.abs(q.f-(s-T))>.4)continue;used.add(T).add(s);out.push({...q,adv:true,f0:r1(q.f)+(q.f<28?1:pick([-1,1]))*(12+Math.floor(Math.random()*8))})}return out}
+const to=t=>t<0?'3쿠션 0보다 짧게':`3쿠션 ${t}${FHU.ro(t)}`;
 const eq=r=>`출발 ${r1(r.s)} − 1쿠션 ${r1(r.f)} = 3쿠션 ${r1(r.s)-r1(r.f)}`;
 registerSystem({
  id:ID,group:'파이브 앤 하프 배우기',name:'2단계 · 빼기와 선 찾기',short:'2. 선 찾기',tag:'파이브앤하프 2',
@@ -26,7 +30,7 @@ registerSystem({
    if(a.t){d.T=+a.t;api.save();this.show()}
    else if(a.go==='lines'){d.guide=!d.guide;api.save();this.show()}
    else if(a.go==='fresh'){this.fresh();api.save();this.show()}
-   else if(a.go==='quiz'){this.q={list:deal(),i:0,ok:0,res:null,wrong:[],end:false};this.q.f=this.q.list[0].f0;this.show()}
+   else if(a.go==='quiz'||a.go==='adv'){const adv=a.go==='adv';this.q={adv,list:adv?hard():deal(),i:0,ok:0,res:null,wrong:[],end:false};this.q.f=this.q.list[0].f0;this.show()}
    else if(a.go==='learn'){this.q=null;this.show()}
    else if(a.go==='step3')FHU.go('fh-tip');
    else if(a.go==='check')this.check();else if(a.go==='next')this.next()};
@@ -46,9 +50,9 @@ registerSystem({
  // 출발을 옮기면 수구를 지나는 선이 돌아 1쿠션도 함께 바뀐다
  setS(s){const f=aimFrom(this.cur().b,s);if(f==null)return;const v=clamp(f,0,80);if(this.q)this.q.f=v;else this.d.f=v},
  pull(p){const o=this.hold;if(o.k==='b')this.d.b={x:p.x,y:Math.max(D*.6,p.y)};else if(o.k==='s')this.setS(clamp(startNum(p)+o.off,15,90));else this.setF(firstNum(p)+o.off);this.show()},
- check(){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=Math.abs(z.f-q.f)<=TOL;z.res={ok};if(ok)z.ok++;else z.wrong.push(q);this.show()},
+ check(){const z=this.q;if(!z||z.res||z.end)return;const q=z.list[z.i],ok=Math.abs(z.f-q.f)<=(z.adv?ATOL:TOL);FHU.solved(this.d);z.res={ok};if(ok)z.ok++;else z.wrong.push(q);this.api.save();this.show()},
  next(){const z=this.q,d=this.d;if(!z||!z.res)return;z.res=null;z.i++;
-  if(z.i>=z.list.length){z.i--;z.end=true;d.tries=(d.tries||0)+1;d.best=Math.max(d.best||0,z.ok);if(z.ok>=PASS)d.passed=true;this.api.save()}else z.f=z.list[z.i].f0;this.show()},
+  if(z.i>=z.list.length){z.i--;z.end=true;FHU.finish(d,z,PASS);this.api.save()}else z.f=z.list[z.i].f0;this.show()},
  // 위 장쿠션 근처를 누르거나 끌면 1쿠션, 노란 띠 근처는 출발, 보기에서는 수구도 끌 수 있다
  tap(p){const z=this.q;if(z&&(z.res||z.end))return false;const b=this.d.b;
   if(!z&&Math.hypot(p.x-b.x,p.y-b.y)<R*4){this.hold={k:'b'};return true}
@@ -61,18 +65,18 @@ registerSystem({
   if(!z){const r=read(d.b,d.f),F=solve(d.b,d.T),t=r?r1(r.s)-r1(r.f):null,df=F==null?null:F-d.f,ok=df!=null&&Math.abs(df)<=.75;
    box.innerHTML=`<div class="seg" role="group" aria-label="3쿠션 목표">${TS.map(t=>`<button data-t="${t}" aria-pressed="${d.T===t}">3쿠션 ${t}</button>`).join('')}</div>
     <div class="res" aria-live="polite" style="margin-top:8px;min-height:48px">${!r?'':`<b class="big">${eq(r)}</b>출발수는 ${side(r1(r.s))}에서 읽습니다. ${F==null?'이 자리에서는 목표 3쿠션으로 가는 선이 없습니다. 수구를 옮겨 보세요.':ok?`<span class="c-gold" style="font-weight:700">목표 ${d.T}에 맞는 선입니다.</span>`:`목표는 ${d.T}입니다. 1쿠션을 ${say(df>0?'왼쪽':'오른쪽')}으로 옮겨 보세요.`}`}</div><p style="margin:6px 0 0;font-size:13px;color:var(--mute);text-align:center">출발과 1쿠션의 세모나 수구를 손으로 끌어 옮깁니다.</p>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px"><button class="sbtn" data-go="lines" aria-pressed="${d.guide}">기준 선 ${d.guide?'켜짐':'꺼짐'}</button><button class="sbtn" data-go="fresh">다른 배치</button><button class="sbtn" data-go="quiz" ${PRI}>${N}문제 풀기</button></div>`}
-  else if(z.end){const ok=z.ok>=PASS;
-   box.innerHTML=`<div class="res" aria-live="polite"><b class="big ${ok?'c-gold':''}">${N}문제 중 ${z.ok}개</b>${ok?'2단계를 통과했습니다.':`${PASS}개부터 통과입니다.`}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px"><button class="sbtn" data-go="lines" aria-pressed="${d.guide}">기준 선 ${d.guide?'켜짐':'꺼짐'}</button><button class="sbtn" data-go="fresh">다른 배치</button>${FHU.starts()}</div>`}
+  else if(z.end){
+   box.innerHTML=`<div class="res" aria-live="polite">${FHU.endText(z,d,2,N,PASS)}</div>
     ${z.wrong.length?`<ul style="margin:8px 0">${z.wrong.map(q=>`<li>${eq({s:q.s,f:q.f})}</li>`).join('')}</ul>`:''}
-    <div class="g2"><button class="sbtn" data-go="learn">선 보기</button><button class="sbtn" data-go="quiz" ${ok?'':PRI}>다시 풀기</button></div>${ok?`<button class="sbtn" data-go="step3" ${PRI.replace('style="','style="margin-top:6px;')}>3단계 계산값과 떨어지는 날</button>`:''}`}
+    ${FHU.endBtns(z,'선 보기',PASS,['step3','3단계 계산값'])}`}
   else{const q=z.list[z.i],r=z.res,me=read(q.b,z.f),off=z.f-q.f;
-   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${z.i+1} / ${N}</span><span>맞힘 ${z.ok}</span></div>
-    <div class="res" style="margin-top:4px"><b>${q.known?`${side(q.s)}의 출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}으로 보내는 선을 찾으세요`}</b></div>
-    ${r?`<div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'정답'}: ${eq({s:q.s,f:q.f})}</b>${r.ok?(Math.abs(off)<.75?'정확합니다.':`1쿠션수 차이 ${r1(Math.abs(off))}, 허용 범위 안입니다.`):`내 선은 ${to(r1(me.s)-r1(me.f))} 갑니다. 1쿠션을 ${say(off<0?'왼쪽':'오른쪽')}으로 ${r1(Math.abs(off))}만큼 옮겨야 합니다.`}</div>`:'<p style="margin:6px 0 8px;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.</p>'}
+   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)">${FHU.pos(z,N)}<span>맞힘 ${z.ok}</span></div>
+    <div class="res" style="margin-top:4px"><b>${q.known?`${side(q.s)}의 출발 ${q.s}에서 3쿠션 ${q.T}으로 보내는 1쿠션을 겨냥하세요`:`이 수구를 3쿠션 ${q.T}${FHU.ro(q.T)} 보내는 선을 찾으세요`}</b></div>
+    ${r?`<div class="res" aria-live="polite" style="margin:8px 0;min-height:44px"><b class="${r.ok?'c-gold':'c-red'}">${r.ok?'맞았습니다':'정답'}: ${eq({s:q.s,f:q.f})}</b>${r.ok?(Math.abs(off)<.75?'정확합니다.':`1쿠션수 차이 ${r1(Math.abs(off))}, 허용 범위 안입니다.`):`내 선은 ${to(r1(me.s)-r1(me.f))} 갑니다. 1쿠션을 ${say(off<0?'왼쪽':'오른쪽')}으로 ${r1(Math.abs(off))}만큼 옮겨야 합니다.`}</div>`:'<p style="margin:6px 0 8px;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 선을 맞춥니다.'+(z.adv?' 심화에는 당구대에 숫자가 나오지 않습니다.':'')+'</p>'}
     <div class="g2"><button class="sbtn" data-go="learn">그만하기</button><button class="sbtn" data-go="${r?'next':'check'}" ${PRI}>${r?'다음':'확인'}</button></div>`}
   {const it=z?z.list[z.i]:d,F=z?it.f:solve(d.b,d.T),a=F!=null&&read(it.b,F),s=a?r1(a.s):0,f=s-it.T;FHU.calc(this.body,z&&z.end||!z&&!a?false:z&&!z.res?null:{title:'목표에 맞는 선의 계산 과정',read:[`출발 ${s}, 보낼 3쿠션 ${it.T}`,`${FHU.atStart(s)} 선을 돌리면 출발도 함께 바뀌므로, 뺀 값이 1쿠션과 맞을 때까지 돌립니다.`],calc:[`${s} − ${it.T} = ${f}`,'1쿠션 = 출발 − 3쿠션입니다.'],thick:FHU.NOTHICK,tip:FHU.tip5(f),first:FHU.atFirst(f),land:[`3쿠션 ${it.T}`,`실제로 떨어지는 날은 ${r1(FHR.land(it.T))}쯤입니다. 이 차이는 3단계에서 익힙니다.`]})}
-  FHU.nav(ID);el('fhRec').innerHTML=d.tries?`<div class="stat"><div><b>${d.tries}</b><span>푼 횟수</span></div><div><b>${d.best}/${N}</b><span>최고</span></div><div><b>${d.passed?'통과':'아직'}</b><span>2단계</span></div></div>`:`<p>아직 푼 문제가 없습니다. ${N}문제 중 ${PASS}개를 맞히면 통과합니다. 1쿠션수 차이가 ${TOL} 이내면 맞은 것으로 봅니다.</p>`;
+  FHU.nav(ID);el('fhRec').innerHTML=FHU.rec(d,N,PASS,'문제',`1쿠션수 차이가 기본은 ${TOL}, 심화는 ${ATOL} 이내면 맞은 것으로 봅니다.`);
   this.api.render()},
  dir(){const c=this.d&&this.d.b&&this.cur(),m=c&&c.b&&read(c.b,c.f);return m&&[m.q,m.a]},
  draw(g,h){const d=this.d;if(!d||!d.b)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('fhBox')){this.guide();this.show()}})}
@@ -91,11 +95,11 @@ registerSystem({
    startBand();board(['sl','ss','f']);if(me){after(me,'rgba(255,255,255,.55)');shot(me,'#fff');startTag(me,c.b);pill(sq(me.s),String(r1(me.s)),G.sl.col,'#15171a',true);pill(fq(me.f),String(r1(me.f)),G.f.col,'#15171a',true);grip(fq(me.f));grip(sq(me.s))}
    goal();ball();tip('see'+[c.T,Math.round(c.b.x/40),Math.round(c.b.y/40),d.guide,Math.round(c.f/6)],null);return}
   if(z.end){return}
-  const q=z.list[z.i];startBand(true);
-  if(!z.res){if(me){shot(me,'#fff');startTag(me,c.b);grip(fq(me.f));grip(sq(me.s))}if(q.known)pill(sq(q.s),String(q.s),G.sl.col,'#15171a',true);goal();ball();tip('q'+z.i+[Math.round(c.f/6)],q.f);return}
+  const q=z.list[z.i],bare=z.adv&&!z.res;startBand(!bare);
+  if(!z.res){if(me){shot(me,'#fff');startTag(me,c.b);grip(fq(me.f));grip(sq(me.s))}if(q.known)pill(sq(q.s),String(q.s),G.sl.col,'#15171a',true);if(!bare)goal();ball();tip('q'+z.i+[Math.round(c.f/6)],q.f);return}
   const an=read(q.b,q.f);
   if(!z.res.ok&&me){shot(me,'#ff6a5c',[9,6]);if(Math.abs(me.s-an.s)>=4)pill(sq(me.s),String(r1(me.s)),'#d42a20','#fff');pill(fq(me.f),String(r1(me.f)),'#d42a20','#fff')}
   after(an,'rgba(160,255,190,.8)');shot(an,'#5fe08a');startTag(an,c.b);pill(sq(an.s),String(r1(an.s)),'#1f8a4c','#fff',true);pill(fq(an.f),String(r1(an.f)),'#1f8a4c','#fff',true);goal();ball();tip('r'+z.i,q.f)},
- _t:{read,solve,deal,aimPt}
+ _t:{read,solve,deal,hard,aimPt}
 });
 })();

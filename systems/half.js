@@ -47,8 +47,8 @@ function track(M,b,s,t=0,on=false){const a=M.A0(s/2),v=t?TIP(t):[0,3],r=fast(b,M
 const START=(q,M)=>M===LONG?q.band([[q.X(0),q.Y(H)+q.o],[q.X(W),q.Y(H)+q.o]],'rgba(255,216,77,.28)'):q.band([[q.X(0)-q.o,q.Y(0)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(7*D),q.Y(H)+q.o]],'rgba(255,216,77,.28)');
 const tagAt=(q,p,t,bg,fg,big)=>q.tag(p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y),t,bg,fg,big);
 // s 지금 출발, f 지금 1쿠션, hide: 답이라서 1쿠션 숫자를 켜지 않음
-function rail(q,M,s,f,four){START(q,M);for(const v of M.S)if(s==null||Math.abs(v-s)>4)tagAt(q,M.S0(v),String(v),DARK,YEL);
- for(let v=10;v<=(M===LONG?70:40);v+=10)if((f==null||Math.abs(v-f)>4.5)&&(four==null||Math.abs(v-four)>5.5))tagAt(q,M.A0(v),String(v),DARK,PNK);
+function rail(q,M,s,f,four,bare){START(q,M);if(!bare)for(const v of M.S)if(s==null||Math.abs(v-s)>4)tagAt(q,M.S0(v),String(v),DARK,YEL);
+ if(!bare)for(let v=10;v<=(M===LONG?70:40);v+=10)if((f==null||Math.abs(v-f)>4.5)&&(four==null||Math.abs(v-four)>5.5))tagAt(q,M.A0(v),String(v),DARK,PNK);
  if(four!=null)tagAt(q,M.A0(four),n1(four),PUR,INK,true);
  if(s!=null)tagAt(q,M.S0(s),n1(s),YEL,INK,true);if(f!=null)tagAt(q,M.A0(f),n1(f),PNK,INK,true)}
 const grips=(q,M,s,f)=>{if(M===LONG){if(s<80)q.grip(clamp(W-s/10*D,R,W-R),H,0,-1,YEL);q.grip(clamp(W-f/10*D,R,W-R),0,0,1,PNK)}
@@ -57,7 +57,7 @@ const TABS=[['hf-long','장쿠션 출발','기본'],['hf-short','긴각 출발',
 const half=(s)=>`출발 ${n1(s)} ÷ 2 = 1쿠션 ${n1(s/2)}`;
 function make(o){const M=o.M,L=M===LONG,red=spotOf(M);
 screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'하프 시스템',navName:'하프 시스템 종류',tabs:TABS,up:3,tipText:TXT(0),src:o.src,
- tipOf:(d,it,r)=>it&&it.kind==='tip'&&!r?{text:'몇 팁?'}:(t=>{const c=L?t:12-t;return{clk:t&&c,up:t?0:3,text:TXT(t,c)}})(it?it.t||0:d.t), // 답이 되는 당점은 감춘다. 긴각은 1쿠션에서 왼쪽으로 꺾이므로 순회전이 11·10·9시다
+ tipOf:(d,it,r)=>it&&(it.kind==='tip'||it.kind==='ftip')&&!r?{text:'몇 팁?'}:(t=>{const c=L?t:12-t;return{clk:t&&c,up:t?0:3,text:TXT(t,c)}})(it?it.t||0:d.t), // 답이 되는 당점은 감춘다. 긴각은 1쿠션에서 왼쪽으로 꺾이므로 순회전이 11·10·9시다
  init(d){d.s=M.S.includes(d.s)?d.s:40;d.t=[0,1,2,3].includes(d.t)?d.t:0},
  path:d=>track(M,ballAt(M,d.s),d.s,d.t,true),
  act(d,a){if(a.t==null)return false;d.t=+a.t;return true},base:[M.S0(40),M.A0(20)],
@@ -70,12 +70,13 @@ screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'하프 시스
  drawLearn(q,d,me){const b=ballAt(M,d.s),p=track(M,b,d.s,d.t,true),v=L?HFR.four(d.s,d.t):null,n=M.third(d.t),e=v==null?n:fourAt(d.s,d.t,n);
   q.line([M.S0(d.s),M.A0(d.s/2)],'rgba(255,255,255,.75)',2);if(me.shown)q.way(p,GRN);rail(q,M,d.s,d.s/2,v);q.red(e);grips(q,M,d.s,d.s/2);
   return{b,key:o.id+[d.s,d.t],soon:[p],balls:[{x:e[0],y:e[1]}]}},
- drawQuiz(q,it,f,r,me){const ln=it.kind==='line',seen=it.kind!=='four'||r,e=it.kind==='four'?fourAt(it.s,it.t,M.third(it.t)):M.third(it.t||0);
-  if(ln&&!r){const s=M.start(it.b,f);if(s!=null)q.line([M.S0(s),M.A0(f)],'#fff',2.5);rail(q,M,s!=null&&s<=82?s:null,f);if(s!=null)grips(q,M,s,f)}
+ drawQuiz(q,it,f,r,me){const ln=it.kind==='line',on4=it.kind==='four'||it.kind==='ftip',seen=it.kind!=='four'||r,bare=it.adv&&!r,from=it.kind==='from'&&!r,e=on4?fourAt(it.s,it.t,M.third(it.t)):M.third(it.t||0);
+  if(ln&&!r){const s=M.start(it.b,f);if(s!=null)q.line([M.S0(s),M.A0(f)],'#fff',2.5);rail(q,M,!bare&&s!=null&&s<=82?s:null,bare?null:f,null,bare);if(s!=null)grips(q,M,s,f)}
+  else if(from)rail(q,M,null,it.s/2,null,true);
   else{if(it.kind!=='aim'||r)q.line([M.S0(it.s),M.A0(it.s/2)],'rgba(255,255,255,.75)',2);
    if(r&&ln&&!r.ok){const s=M.start(it.b,f);if(s!=null)q.line([M.S0(s),M.A0(f)],'#ff6a5c',2.5,[9,6])}
-   if(r&&me.shown)q.way(it.path,GRN);rail(q,M,it.s,it.kind==='aim'&&!r?null:it.s/2,r&&it.kind==='four'?it.ans:null)}
-  if(seen)q.red(e);return{b:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[{x:e[0],y:e[1]}]:[]}},
+   if(r&&me.shown)q.way(it.path,GRN);rail(q,M,it.s,it.kind==='aim'&&!r?null:it.s/2,r&&on4?HFR.four(it.s,it.t):null,bare)}
+  if(seen)q.red(e);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[{x:e[0],y:e[1]}]:[]}},
  deal(){const out=[],add=z=>{z.b=z.b||ballAt(M,z.s);z.path=track(M,z.b,z.s,z.t||0,z.kind==='four');out.push(z)};
   for(const s of shuf([...M.S]).slice(0,L?2:3)){const a=s/2,op=[...new Set([a,...shuf([a-5,a+5,a+10,a-10]).filter(v=>v>0)])].slice(0,4);add({kind:'aim',s,o:op.sort((x,y)=>x-y),ans:a,ask:`무회전으로 코너를 돌리려면, 출발 ${s}의 1쿠션수는?`,why:half(s)+'입니다.'})}
   for(const t of shuf([0,1,2,3]).slice(0,L?2:3)){const s=pick(M.S.filter(v=>v>=20&&v<=60));add({kind:'tip',s,t,o:[0,1,2,3],lab:tn,ans:t,ask:'하프 라인 그대로 칠 때, 빨간 공을 맞히는 회전은?',why:t?`코너에서 ${kan(L?t/2:t)} 옮긴 자리라 ${t}팁입니다.`:'코너이므로 무회전입니다.'})}
@@ -84,12 +85,23 @@ screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'하프 시스
   while(out.length<10){const s=o.line(),b=onL(M,s,.2+Math.random()*.35);if(!inside(b)||out.some(z=>z.kind==='line'&&Math.abs(z.s-s)<3))continue;const a=s/2;
    add({kind:'line',s,b,ans:a,tol:1.5,f0:clamp(Math.round(a+(a<13?1:a>M.max-14?-1:pick([-1,1]))*(6+Math.random()*4)),0,M.max),ask:'이 수구를 무회전으로 코너에 보내는 선을 찾으세요',why:half(s)+'입니다.'})}
   return out},
+ // 심화: 딱 떨어지지 않는 출발, 당구대에 숫자 없이. 장쿠션은 4쿠션을 보고 회전을 고르는 문제까지. 선 찾기는 1쿠션 1 이내
+ hard(){const out=[],used=new Set(),add=z=>{z.b=z.b||ballAt(M,z.s);z.path=track(M,z.b,z.s,z.t||0,z.kind==='four'||z.kind==='ftip');if(z.path)out.push(z)},ops=(a,l)=>{const o=[a];for(const v of l)if(o.length<4&&v>0&&v<=(L?80:70)&&!o.includes(v))o.push(v);return o.sort((x,y)=>x-y)};
+  const odd=(a,b)=>{for(;;){const s=a+Math.floor(Math.random()*(b-a+1));if(s%5&&!used.has(s)){used.add(s);return s}}},top=L?79:69;
+  {const s=odd(21,top),a=s/2;add({kind:'aim',s,o:ops(a,shuf([a-2.5,a+2.5,a+5,a-5])),ans:a,ask:`무회전으로 코너를 돌리려면, 출발 ${s}의 1쿠션수는?`,why:half(s)+'입니다.'})}
+  for(let i=0;i<(L?1:2);i++){const s=odd(L?21:41,top);add({kind:'from',s,o:ops(s,shuf([s-5,s+5,s+10,s-10]).concat(s-15)),ans:s,ask:`1쿠션 ${n1(s/2)}${FHU.jo(s/2,'을','를').slice(-1)} 쳐서 코너로 가는 출발은?`,why:`1쿠션 ${n1(s/2)}의 두 배, 출발 ${s}입니다.`})}
+  for(const t of shuf([1,2,3]).slice(0,L?1:3)){const s=odd(21,59);add({kind:'tip',s,t,o:[0,1,2,3],lab:tn,ans:t,ask:'하프 라인 그대로 칠 때, 빨간 공을 맞히는 회전은?',why:`코너에서 ${kan(L?t/2:t)} 옮긴 자리라 ${t}팁입니다.`})}
+  if(L){for(const t of shuf([0,1,2]).slice(0,2)){let s;do s=odd(31,59);while(s>40&&s%2||HFR.four(s,t)>75);const a=HFR.four(s,t);add({kind:'four',s,t,o:ops(a,shuf([a-10,a+10,a-5,a+5])),ans:a,ask:`출발 ${s}, ${tn(t)}: 코너를 돌아 4쿠션은?`,why:fourWhy(s,t)})}
+   for(const t of shuf([0,1,2,3]).slice(0,2)){let s;do s=odd(31,59);while(s>40&&s%2||HFR.four(s,t)>75);add({kind:'ftip',s,t,o:[0,1,2,3],lab:tn,ans:t,ask:`출발 ${s}에서 4쿠션 ${n1(HFR.four(s,t))}에 보내는 회전은?`,why:fourWhy(s,t)})}}
+  for(let i=0;out.length<10&&i<2000;i++){const s=o.line();if(s%5===0||used.has(s))continue;const b=onL(M,s,.2+Math.random()*.35);if(!inside(b))continue;used.add(s);const a=s/2;
+   add({kind:'line',s,b,ans:a,tol:1,f0:clamp(Math.round(a+(a<13?1:a>M.max-14?-1:pick([-1,1]))*(6+Math.random()*4)),0,M.max),ask:'이 수구를 무회전으로 코너에 보내는 선을 찾으세요',why:half(s)+'입니다.'})}
+  return shuf(out)},
  calc:d=>{const s=d.s,t=d.t||0,f=s/2,c=L?t:12-t,v=L?HFR.four(s,t):null;return{read:[`출발 ${n1(s)}, 보낼 곳 ${t?`코너에서 ${kan(L?t/2:t)}`:'코너'}`,L?`${say('오른쪽 아래 코너')}가 0이고 ${say('아래 장쿠션')} 한 칸에 10입니다.`:`${say('왼쪽 위 코너')}가 0입니다. ${say('왼쪽 단쿠션')}은 한 칸에 10, 코너 40부터 ${say('아래 장쿠션')}은 두 칸에 10입니다.`],calc:[`${n1(s)} ÷ 2 = ${n1(f)}`,'1쿠션 = 출발의 절반입니다.'],thick:FHU.NOTHICK,
    tip:[TXT(t,c),t?`3쿠션이 코너에서 1팁마다 ${L?'반 칸':'한 칸'}씩 길어집니다. ${kan(L?t/2:t)} 보내야 하므로 ${t}팁입니다.`:'코너로 갈 때는 회전을 주지 않습니다.'],
    first:[`${say(L?'위 장쿠션':'오른쪽 단쿠션')} ${FHU.kan2(f/10)}`,`${say('오른쪽 위 코너')}가 0이고 한 칸에 10이므로 ${FHU.jo(f)} ${FHU.kan2(f/10)}입니다.`],
    land:[`3쿠션 ${t?`코너에서 ${kan(L?t/2:t)}`:'코너'}${v==null?'':`, 4쿠션 ${n1(v)}`}`,v==null?'':`4쿠션은 ${fourWhy(s,t)}`]}},
  guide:()=>o.guide()+tips(L)+o.note()})}
-const fourWhy=(s,t)=>(s<=40?`출발 ${s}과 마주 보는 ${s}`:`${s}과 가운데 40의 한가운데 ${n1((s+40)/2)}`)+(t?`에서 ${t}칸 더 가 ${n1(HFR.four(s,t))}입니다.`:'입니다.');
+const fourWhy=(s,t)=>(s<=40?`출발 ${FHU.jo(s,'과','와')} 마주 보는 ${s}`:`${FHU.jo(s,'과','와')} 가운데 40의 한가운데 ${n1((s+40)/2)}`)+(t?`에서 ${t}칸 더 가 ${n1(HFR.four(s,t))}입니다.`:'입니다.');
 const tips=L=>tipBox('12시 3팁',['기본은 좌우 회전이 없는 <b>12시</b>입니다. 역회전이 섞이면 코너를 돌지 못합니다.',`회전을 주면 1팁마다 3쿠션이 코너에서 <b>${L?'반 칸':'한 칸'}</b>씩 길어집니다. 1팁은 ${L?1:11}시, 2팁은 ${L?2:10}시, 3팁은 ${L?3:9}시입니다.`,`반대쪽으로 돌릴 때는 ${L?'11시, 10시, 9시':'1시, 2시, 3시'}입니다.`,'2~3레일 가는 세기로 가볍게 칩니다.']);
 const find=(a,b,m)=>`<div class="box"><h3>허공에 뜬 수구의 라인 찾기</h3><ol><li>수구 양옆에 있는 하프 라인 두 개를 떠올립니다. 예: ${a}, ${b}.</li><li>수구가 어느 쪽에 더 가까운지 보고 그 비율만큼 옮깁니다. 한가운데면 ${m}입니다.</li><li>출발이 1 움직이면 1쿠션은 그 절반만 움직입니다.</li></ol></div>`;
 make({id:'hf-long',M:LONG,tag:'하프 장쿠션',name:'하프 시스템 · 장쿠션 출발',head:'<b>하프</b> 시스템',sub:'출발수의 절반을 무회전으로 치면 코너로 갑니다.',line:()=>22+Math.floor(Math.random()*55),
