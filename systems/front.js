@@ -17,7 +17,7 @@ const FTR=(()=>({
 }))();
 if(typeof module!=='undefined')module.exports=FTR;
 if(typeof registerSystem==='function')(()=>{
-const{screen,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[2];
+const{screen,ops,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[2];
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',SKY='#9be7ff',DARK='rgba(12,16,24,.86)',INK='#15171a',NOSE=R+1.5,LEN=W+2*DF;
 const n1=v=>String(Math.round(v*10)/10),sg=s=>s>0?'+'+n1(s):s<0?'−'+n1(-s):'0',tn=t=>t===0?'무회전':t===.5?'반 팁':t%1?Math.floor(t)+'팁 반':t+'팁';
 const mix2=(th,t)=>`두께 ${th}/8, ${tn(t)}`,calc=z=>`${n1(z.v)} + ${z.T} ${z.s<0?'−':'+'} ${n1(Math.abs(z.s))} = ${n1(sumOf(z))}`,sumOf=z=>FTR.sum(z.v,z.T,z.s);
@@ -43,13 +43,13 @@ function track(z,th){const key=[z.v,z.T,z.s,th].join();if(memo.has(key))return m
    const n=thirdAt(z.T),e=redAt(z.T),dx=e.x-n[0],dy=e.y-n[1],k=1-2*R/Math.hypot(dx,dy);out=[...p,n,[n[0]+dx*k,n[1]+dy*k]]}}
  memo.set(key,out);return out}
 const ways=z=>TH.filter(th=>track(z,th)); // 이 배치를 칠 수 있는 두께들
-const bestOf=z=>{const w=ways(z),b=FTR.best(sumOf(z));return w.includes(b)?b:w[w.length-1]};
+const bestOf=z=>{const w=ways(z),b=FTR.best(sumOf(z));return w.includes(b)?b:w[w.length-1]},use=z=>z.th||bestOf(z); // use: 문제에서 칠 두께. 심화는 두께를 정해 주기도 한다
 // ----- 그리기 -----
 const at=(q,p)=>[p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y)];
 const tag=(q,p,t,bg,fg,big)=>q.tag(...at(q,p),t,bg,fg,big);
 const spotT=T=>T<4?{x:-DF,y:T*D}:T===4?{x:-DF,y:H+DF}:{x:(T-4)*D,y:H+DF};
 function rail(q,z,on){ // on: {v,T} 켤 숫자
- q.band([[q.X(0)-q.o,q.Y(0)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(3*D),q.Y(H)+q.o]],'rgba(227,184,255,.28)');
+ q.band([[q.X(0)-q.o,q.Y(0)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(3*D),q.Y(H)+q.o]],'rgba(227,184,255,.28)');if(on.bare)return;
  for(let T=0;T<=7;T++)if(!(on.T&&T===z.T))tag(q,spotT(T),String(T),DARK,PUR);
  for(const v of V)if(!(on.v&&v===z.v))tag(q,{x:W+DF,y:2*v*D},n1(v),DARK,YEL);
  if(on.T)tag(q,spotT(z.T),n1(z.T),PUR,INK,true);if(on.v)tag(q,{x:W+DF,y:2*z.v*D},n1(z.v),YEL,INK,true)}
@@ -73,7 +73,7 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
  const shift=(d,k,A,v)=>{const ok=A.filter(a=>has({...d,[k]:a}));if(ok.length)d[k]=near(ok,v)};
  const fix=d=>{const w=ways(d);if(!w.includes(d.th))d.th=bestOf(d)};
  screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'앞돌리기 시스템',navName:'앞돌리기 종류',tabs:TABS,up:3,tipText:TXT(0),src:SRC,
- tipOf:(d,it,r)=>{if(it&&!r&&it.kind!=='line')return{text:'몇 팁?'};const z=it||d,t=FTR.tip(sumOf(z),it?bestOf(it):d.th);return{clk:t&&FTR.clock(t),up:t?0:3,text:TXT(t)}}, // 문제에서는 답이 되는 당점을 감춘다
+ tipOf:(d,it,r)=>{if(it&&!r&&it.kind!=='land')return{text:'몇 팁?'};const z=it||d,t=FTR.tip(sumOf(z),it?use(it):d.th);return{clk:t&&FTR.clock(t),up:t?0:3,text:TXT(t)}}, // 문제에서는 답이 되는 당점을 감춘다
  init(d){if(!has(d))Object.assign(d,o.z0,{th:0});fix(d)},
  path:d=>track(d,d.th),
  act(d,a){if(a.th==null)return false;d.th=+a.th;return true},base:[cueAt(o.z0),obAt(o.z0.v)],
@@ -84,11 +84,11 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
   else if(h.k==='T')shift(d,'T',Ts,Ts[0]<4?(p.y-85)/D:4+(p.x+85)/D);
   else{const e=edge(d);if(e.x-p.x>D*.4)shift(d,'s',Ss,(e.y-p.y)/(e.x-p.x)*LEN/D)}fix(d)},
  move:()=>null,
- dir(d,it){const z=d||it,h=hitAt(z,d?d.th:bestOf(it));return[h.b,h.g]},
+ dir(d,it){const z=d||it,h=hitAt(z,d?d.th:use(it));return[h.b,h.g]},
  drawLearn(q,d,me){const h=hitAt(d,d.th),p=track(d,d.th),r=redAt(d.T);slopeDraw(q,d,true);rail(q,d,{v:1,T:1});halfDraw(q,d.v,'rgba(255,216,77,.55)',5);if(me.shown)q.way(p,GRN);
   q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r]}},
- drawQuiz(q,it,f,r,me){const h=hitAt(it,bestOf(it)),e=redAt(it.T),k=it.kind;if(r||k==='s')slopeDraw(q,it,!!r);rail(q,it,{v:r,T:r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);
-  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[h.o,e]}},
+ drawQuiz(q,it,f,r,me){const h=hitAt(it,use(it)),e=redAt(it.T),k=it.kind,seen=r||k!=='land';if(r||k==='s')slopeDraw(q,it,!!r);rail(q,it,{v:r,T:r,bare:it.adv&&!r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);
+  if(r&&me.shown)q.way(it.path,GRN);q.ball(h.o,COL.y);if(seen)q.red([e.x,e.y]);if(r)ghost(q,h.g);return{b:h.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[h.o,e]:[h.o]}},
  deal(){const out=[],bag=shuf([...list()]),used=new Set(),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
   const add=(z,x)=>{z={...z,...x};z.path=track(z,bestOf(z));out.push(z)},four=(a,c)=>[...new Set([a,...shuf(c)])].slice(0,4).sort((x,y)=>x-y);
   const code=(th,t)=>th*10+t,lab=c=>`${Math.floor(c/10)}/8 ${tn(c%10)}`;
@@ -100,7 +100,19 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
    for(const h of[2,3,4])for(const u of[0,.5,1,1.5,2,2.5,3])if((t%1?true:u%1===0)&&Math.abs(h+u-S)>=1&&Math.abs(h+u-S)<=2)bad.push(code(h,u));
    add(z,{kind:'shot',o:four(code(th,t),bad),lab,ans:code(th,t),ask:'이 배치를 치는 두께와 회전은?',why:`${calc(z)}이므로 ${mix2(th,t)}입니다.`})}
   return out},
- calc:d=>{const S=sumOf(d),th=d.o?bestOf(d):d.th,t=FTR.tip(S,th),p=track(d,th),e=p&&p.slice(1).find(q=>q[0]>W-NOSE);return{read:[`1적구 ${n1(d.v)}, 도착 ${d.T}, 기울기 ${sg(d.s)}`,`노란 공은 1쿠션 ${20*d.v}의 하프 라인에 있어 ${n1(d.v)}입니다. 빨간 공은 ${say(d.T<=4?'왼쪽 단쿠션':'아래 장쿠션')} ${d.T}에 닿아야 합니다. 기울기는 ${d.s?`${FHU.kan2(Math.abs(d.s))}이고 ${d.s>0?'엇각이라 더합니다':'빗각이라 뺍니다'}`:'없습니다'}.`],
+ // 심화: 숫자와 겨냥선 없이. 합 3, 두께와 회전 3, 정해 준 두께의 회전 2, 거꾸로 도착 2
+ hard(){const out=[],bag=shuf([...list()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]},add=(z,x)=>{z={...z,...x};z.path=track(z,use(z));out.push(z)};
+  const code=(th,t)=>th*10+t,lab=c=>`${Math.floor(c/10)}/8 ${tn(c%10)}`,has=(k,f)=>out.some(a=>a.kind===k&&f(a));
+  for(let i=0;i<3;i++){const z=take(a=>!has('sum',b=>sumOf(b)===sumOf(a)||b.v===a.v)),S=sumOf(z);add(z,{kind:'sum',o:ops(S,shuf([S+1,S-1,S+.5,S-.5,S+1.5]),.5,.5),lab:n1,ans:S,ask:'세 값을 직접 읽어 더하면?',why:calc(z)+'입니다.'})}
+  for(let i=0;i<3;i++){const z=take(a=>sumOf(a)>=2&&!has('shot',b=>sumOf(b)===sumOf(a))),S=sumOf(z),th=bestOf(z),t=FTR.tip(S,th),bad=[];
+   for(const h of[1,2,3,4])for(const u of[0,.5,1,1.5,2,2.5,3])if((t%1?true:u%1===0)&&Math.abs(h+u-S)>=1&&Math.abs(h+u-S)<=2)bad.push(code(h,u));
+   add(z,{kind:'shot',o:[code(th,t),...shuf(bad).slice(0,3)].sort((a,b)=>a-b),lab,ans:code(th,t),ask:'세 값을 직접 읽고, 두께와 회전은?',why:`${calc(z)}이므로 ${mix2(th,t)}입니다.`})}
+  for(let i=0;i<2;i++){const z=take(a=>ways(a).length>1&&!has('split',b=>sumOf(b)===sumOf(a))),S=sumOf(z),th=pick(ways(z).filter(h=>h!==bestOf(z))),t=FTR.tip(S,th);
+   add(z,{kind:'split',th,o:ops(t,shuf([t+1,t-1,t+2,t-2,t+.5,t-.5].filter(v=>v<=4)),.5,0),lab:tn,ans:t,ask:`두께를 ${th}/8로 치려면 회전은?`,why:`${calc(z)}, ${n1(S)} − ${th} = ${n1(t)}이므로 ${tn(t)}입니다.`})}
+  for(let i=0;i<2;i++){const z=take(a=>!has('land',b=>b.T===a.T)),S=sumOf(z),th=pick(ways(z)),t=FTR.tip(S,th);
+   add(z,{kind:'land',th,o:ops(z.T,shuf([z.T-1,z.T+1,z.T+2,z.T-2,z.T-3,z.T+3].filter(v=>v<=7&&Math.abs(v-Ts[1])<3)),1,1),ans:z.T,ask:`${mix2(th,t)}이면 도착값은?`,why:`${n1(S)} − 1적구 ${n1(z.v)} ${z.s<0?'+':'−'} 기울기 ${n1(Math.abs(z.s))} = ${z.T}입니다.`})}
+  return shuf(out)},
+ calc:d=>{const S=sumOf(d),th=d.o?use(d):d.th,t=FTR.tip(S,th),p=track(d,th),e=p&&p.slice(1).find(q=>q[0]>W-NOSE);return{read:[`1적구 ${n1(d.v)}, 도착 ${d.T}, 기울기 ${sg(d.s)}`,`노란 공은 1쿠션 ${20*d.v}의 하프 라인에 있어 ${n1(d.v)}입니다. 빨간 공은 ${say(d.T<=4?'왼쪽 단쿠션':'아래 장쿠션')} ${d.T}에 닿아야 합니다. 기울기는 ${d.s?`${FHU.kan2(Math.abs(d.s))}이고 ${d.s>0?'엇각이라 더합니다':'빗각이라 뺍니다'}`:'없습니다'}.`],
    calc:[calc(d),'1적구 위치값 + 도착값 + 기울기 = 두께와 회전의 합입니다.'],thick:[`${th}/8`,S<=4&&th===FTR.best(S)?`합이 4까지면 두께로 다 씁니다.`:th===4?'합이 4를 넘으면 절반 두께 4/8에 나머지를 회전으로 줍니다.':`합 ${n1(S)} 가운데 ${th}만큼을 두께로 씁니다.`],tip:[TXT(t),`${n1(S)} − ${th} = ${n1(t)}이므로 ${tn(t)}입니다.${t?' 1팁마다 시계에서 45분씩 옮깁니다.':''}`],
    first:e&&[`${say('오른쪽 단쿠션')} ${FHU.num2(Math.round(e[1]/D*10)/10)}칸쯤`,`${say('오른쪽 위 코너')}에서 셉니다. 이 두께로 맞으면 가는 자리를 앱이 굴려서 구했습니다. 겨냥은 두께로 하고, 1쿠션은 맞게 맞았는지 볼 때 씁니다.`],land:[`3쿠션 도착 ${d.T}`,`${say('왼쪽 위 코너')}가 0, ${say('왼쪽 아래 코너')}가 4입니다. 쿠션 날에서 봅니다.`]}},
  guide:()=>o.guide()+GUIDE()+o.note()})}

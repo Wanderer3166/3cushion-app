@@ -89,8 +89,8 @@ screen({id:'sh-see',name:'샷의 기본 · 궤적 비교',tag:'샷 궤적 비교
  grab:()=>null,drag(){},move:()=>null,base:[B0.w,B0.y],dir:()=>[B0.w,B0.y],
  tipOf:(d,it,r)=>{if(it)return it.tip&&(r||it.show)?{dot:it.tip,text:tipT(...it.tip)}:{text:it.tip?'당점은?':'생각해 보기'};const s=S[d.k];return{dot:[s.sd||0,s.vn],text:tipT(s.sd||0,s.vn)}},
  drawLearn(q,d,me){const a=shot(d.k,d.th),b=one(d.k,d.th,d.vs);scene(q,B0,a,b,me,{lines:true,ca:GRN,cb:WHT,db:[7,6],na:S[d.k].nm,nb:vsName(d.k,d.vs)});return{b:B0.w,key:'see'+[d.k,d.th,d.vs],soon:[cut(a,a.end),cut(b,b.end)],balls:[B0.y]}},
- drawQuiz(q,it,f,r,me){if(it.a)scene(q,B0,it.a,it.b,me,it.kind==='path'?{lines:true,ca:GRN,cb:WHT,db:[7,6],nb:'일반 샷',na:r?S[it.k].nm:''}:{lines:true,ca:GRN,cb:YEL,na:r?it.na:'초록',nb:r?it.nb:'노랑'});else gball(q,B0.y,COL.y);
-  return{b:B0.w,key:'sq'+me.q.i,soon:it.a?[cut(it.a,it.a.end),cut(it.b,it.b.end)]:[],balls:[B0.y]}},
+ drawQuiz(q,it,f,r,me){if(it.a&&(it.kind!=='ang'||r))scene(q,B0,it.a,it.b,me,it.solo?{lines:true,ca:GRN,cb:WHT,na:r?S[it.k].nm:''}:it.kind==='path'?{lines:true,ca:GRN,cb:WHT,db:[7,6],nb:'일반 샷',na:r?S[it.k].nm:''}:{lines:true,ca:GRN,cb:YEL,na:r?it.na:'초록',nb:r?it.nb:'노랑'});else gball(q,B0.y,COL.y);
+  return{b:B0.w,key:'sq'+me.q.i,soon:it.a?[it.a,it.b].filter(Boolean).map(z=>cut(z,z.end)):[],balls:[B0.y]}},
  deal(){const out=[];
   // 1) 초록 길은 어떤 샷인가 (롱 팔로우와 때리기는 비슷해 함께 내지 않는다)
   for(const k of shuf([...NM])){const th=pick([5,6]),O=['pu',k==='hit'?'hit':k==='lf'?'lf':pick(['lf','hit']),'dr'],a=shot(k,th),b=sim(B0,th,-1,0,0,5.5);
@@ -101,6 +101,16 @@ screen({id:'sh-see',name:'샷의 기본 · 궤적 비교',tag:'샷 궤적 비교
   // 3) 원리
   const F=[['중단에서 덜 갈라지게 하려면?',['부드럽게','세게'],0,'부드럽게 치면 구르면서 부딪혀 앞으로 더 갑니다.'],['상단 샷이 더 늦게 휘게 하려면?',['부드럽게','세게'],1,'세게 칠수록 옆으로 더 뻗은 뒤에 휩니다.'],['1적구가 멀 때 끌어치려면?',['더 약하게','더 세게'],1,'가는 동안 역회전이 풀리므로 멀수록 세게 칩니다.'],['1적구를 맞고 뒤로 오게 하는 당점은?',['상단','중단','하단'],2,'하단을 치면 역회전이 남아 뒤로 끌립니다.'],['큐가 수구에 닿아 있는 시간은?',['0.001초','0.1초','1초'],0,'약 0.001초입니다. 그 사이의 세기와 닿은 자리가 길을 정합니다.']];
   for(const[ask,o,ans,why]of shuf(F).slice(0,3))out.push({kind:'fact',o:o.map((_,i)=>i),wd:1,lab:i=>o[i],ans,ask,why});
+  return shuf(out)},
+ // 심화: 견줄 길 없이 샷 4, 길을 보고 두께 3, 어느 샷이 더 갈라지나 3. 보기끼리는 길이나 각이 눈에 띄게 다른 것만
+ hard(){const out=[],pt=(z,L)=>{let i=z.hit,s=0;for(;i<z.end&&s<L;i++)s+=Math.hypot(z.P[i+1][0]-z.P[i][0],z.P[i+1][1]-z.P[i][1]);return z.P[i]},gap=(a,b)=>Math.max(...[300,600,900].map(L=>{const p=pt(a,L),q=pt(b,L);return Math.hypot(p[0]-q[0],p[1]-q[1])}));
+  for(const k of shuf([...KS]).slice(0,4)){let z=null;for(let i=0;i<30&&!z;i++){const th=pick(THS.slice(1)),a=shot(k,th),O=[k];for(const j of shuf(KS.filter(j=>j!==k)))if(O.length<4&&O.every(m=>gap(shot(m,th),shot(j,th))>170))O.push(j);if(O.length>2)z={th,a,O:shuf(O)}}if(!z)continue;const{th,a,O}=z;
+   out.push({kind:'path',solo:1,k,th,O,a,b:null,tip:[S[k].sd||0,S[k].vn],o:O.map((_,i)=>i),wd:1,lab:i=>S[O[i]].nm,ans:O.indexOf(k),path:play(a,null,true),ask:`두께 ${th}/8, 이 길은 어떤 샷?`,why:`${S[k].nm}: ${SAY[k][1]}`})}
+  const deg=(k,th)=>spread(shot(k,th),B0,th,-1),T3=[];for(const k of KS)for(const th of S[k].soft?THS.slice(1):THS){const o=(S[k].soft?THS.slice(1):THS).filter(t=>t===th||gap(shot(k,t),shot(k,th))>90);if(o.length>2)T3.push({k,th,o})}
+  for(const{k,th,o}of shuf(T3).filter((z,i,A)=>A.findIndex(a=>a.k===z.k)===i).slice(0,3)){const a=shot(k,th);
+   out.push({kind:'thk',solo:1,k,th,a,b:null,tip:[S[k].sd||0,S[k].vn],show:1,o,lab:v=>v+'/8',ans:th,path:play(a,null,true),ask:`${S[k].nm}${S[k].nm.endsWith('샷')?'으로':'로'} 친 길입니다. 두께는?`,why:`${S[k].nm}${S[k].nm.endsWith('샷')?'은':'는'} ${o.map(t=>`${t}/8에 ${deg(k,t)}°`).join(', ')} 갈라집니다.`})}
+  for(let n=0;out.length<10&&n<300;n++){const th=pick(THS.slice(1)),[x,y]=shuf([...KS]),A=deg(x,th),C=deg(y,th);if(Math.abs(A-C)<12||out.some(q=>q.kind==='ang'&&q.O.includes(x)&&q.O.includes(y)))continue;const w=A>C?x:y,l=w===x?y:x,O=shuf([w,l]),a=shot(w,th),b=shot(l,th);
+   out.push({kind:'ang',k:w,th,O,a,b,na:S[w].nm,nb:S[l].nm,tip:[S[w].sd||0,S[w].vn],o:[0,1],wd:1,lab:i=>S[O[i]].nm,ans:O.indexOf(w),path:play(a,b,true),ask:`두께 ${th}/8, 더 크게 갈라지는 샷은?`,why:`${S[w].nm} ${Math.max(A,C)}°, ${S[l].nm} ${Math.min(A,C)}°입니다.`})}
   return shuf(out)},
  guide:()=>`<div class="box"><h3>길을 정하는 것</h3><p>큐가 공에 닿아 있는 시간은 약 <b>0.001초</b>입니다. 공은 그 순간의 <b class="c-red">세기, 닿은 자리, 겨냥 방향</b>만 받고 떠납니다. 밀어치기나 때리기 같은 이름은 그 값을 만들어 내는 팔의 동작입니다.</p><p>그래서 두께와 당점이 같아도 <b>세기가 다르면 길이 달라집니다.</b> 큐를 앞으로 길게 내밀 때 길이 바뀐다면, 세기가 달라졌거나 팔이 움직이며 실제로 닿은 자리가 바뀐 것입니다.</p></div>
  <div class="box"><h3>수구가 휘는 까닭</h3><ul><li>1적구를 맞은 수구는 먼저 옆으로 갈라지고, 남아 있던 <b>회전</b>이 천을 붙잡아 길을 휘게 합니다.</li><li>앞으로 구르던 공은 앞으로 휘고, 역회전이 남은 공은 뒤로 휩니다. 회전이 없으면 거의 곧게 갑니다.</li><li>세게 칠수록 옆으로 더 멀리 간 뒤에 휩니다.</li></ul></div>
@@ -125,9 +135,10 @@ screen({id:'sh-use',name:'샷의 기본 · 예제와 연습',tag:'샷 예제·�
  tipOf:(d,it,r)=>{const z=it||EX[d.e],k=it?it.k:d.k;if(it&&!r)return{text:'어느 샷?'};const sd=side(k,z.sg*1.5);return{dot:[sd,S[k].vn],text:tipT(sd,S[k].vn)}},
  drawLearn(q,d,me){const z=EX[d.e],a=hitBy(z,d.k),b=hitBy(z,d.k==='n'?z.k:'n');scene(q,z.B,a,me.shown?b:null,me,{lines:me.shown,ca:d.k==='n'?YEL:GRN,cb:WHT,db:[7,6],na:S[d.k].nm});return{b:z.B.w,key:'use'+[d.e,d.k],soon:[a,b].map(z=>cut(z,z.end)),balls:[z.B.y,z.B.r]}},
  drawQuiz(q,it,f,r,me){const mine=r&&!r.ok?hitBy(it,it.O[r.a]):null;scene(q,it.B,it.sim,mine,me,{lines:!!r&&me.shown,ca:GRN,cb:'#ff9d94',db:[7,6],na:S[it.k].nm,nb:mine?S[it.O[r.a]].nm:''});return{b:it.B.w,key:'uq'+me.q.i+!!r,soon:r?[it.sim,mine].filter(Boolean).map(z=>cut(z,z.end)):[],balls:[it.B.y,it.B.r]}},
- deal(){const out=[],ks=shuf([...KS,...shuf([...KS]).slice(0,4)]),used=new Set();
-  for(const k of ks){const L=shuf(LAY.filter(z=>z.k===k&&!EX.includes(z)&&!used.has(z)));let done=false;for(const z0 of L){for(const[x,y]of shuf([[0,0],[1,0],[0,1],[1,1]])){const z=mirror(z0,!!x,!!y),a=hitBy(z,k);if(!a.ok)continue;const bad=shuf(z.no.filter(j=>!hitBy(z,j).ok));if(bad.length<2)continue;
-    const O=shuf([k,...bad.slice(0,2)]);used.add(z0);out.push({...z,kind:'use',O,sim:a,o:[0,1,2],wd:1,lab:i=>S[O[i]].nm,ans:O.indexOf(k),path:play(a,null,false),ask:`두께 ${z.th}/8로 득점하는 샷은?`,why:`${S[k].nm}: ${WHY[k]}`});done=true;break}if(done)break}}
+ deal(){return this.mix(2)},hard(){return this.mix(3)}, // 심화는 보기 넷
+ mix(nb){const out=[],ks=shuf([...KS,...shuf([...KS]).slice(0,4)]),used=new Set();
+  for(const k of ks){const L=shuf(LAY.filter(z=>z.k===k&&!EX.includes(z)&&!used.has(z)));let done=false;for(const z0 of L){for(const[x,y]of shuf([[0,0],[1,0],[0,1],[1,1]])){const z=mirror(z0,!!x,!!y),a=hitBy(z,k);if(!a.ok)continue;const bad=shuf(z.no.filter(j=>!hitBy(z,j).ok));if(bad.length<nb)continue;
+    const O=shuf([k,...bad.slice(0,nb)]);used.add(z0);out.push({...z,kind:'use',O,sim:a,o:O.map((_,i)=>i),wd:1,lab:i=>S[O[i]].nm,ans:O.indexOf(k),path:play(a,null,false),ask:`두께 ${z.th}/8로 득점하는 샷은?`,why:`${S[k].nm}: ${WHY[k]}`});done=true;break}if(done)break}}
   return out},
  guide:()=>`<div class="box"><h3>예제 여섯 개</h3><p>번호마다 배치와 두께가 정해져 있습니다. <b class="c-red">그 샷</b>과 <b>일반 샷</b>을 번갈아 쳐 보세요. 두께가 같아도 한쪽만 득점합니다.</p><ol>${EX.map(z=>`<li><b>${S[z.k].nm}</b>, 두께 ${z.th}/8: ${WHY[z.k]}</li>`).join('')}</ol></div>
  <div class="box"><h3>연습 문제</h3><ul><li>배치와 두께를 보고 득점하는 샷을 고릅니다. 세 샷 가운데 하나만 득점합니다.</li><li>수구가 1적구를 맞고 <b>덜 갈라져야</b> 하면 밀어치기나 숏 팔로우, <b>크게 갈라져야</b> 하면 때리기, <b>뒤로 와야</b> 하면 끌어치기를 먼저 떠올립니다.</li><li>틀리면 고른 샷의 길이 분홍 점선으로 함께 나옵니다.</li></ul></div>

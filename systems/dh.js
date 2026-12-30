@@ -108,7 +108,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   const at=h.anim||m.b;if(at)q.ball(at);
   this.avoid=q.obs.map(b=>({x:q.X(b.x),y:q.Y(b.y)}));
   this.avoid.push(...q.tipBall(this,m.key,{...(c.tipOf?c.tipOf(d,it,z&&z.res):{clk:c.clk||2.5,up:c.up,text:c.tipText}),balls:[m.b,...(m.balls||[])],soon:m.soon||[]}))},
- _t:{deal:c.deal,hard:c.hard}
+ _t:{deal:()=>c.deal(),hard:c.hard&&(()=>c.hard())}
 })}
 // 보기 만들기: 정답 a에 후보 l을 서로 gap 넘게 떨어진 것만 더해 넷까지
 const ops=(a,l,gap=2,lo=1)=>{const o=[a];for(const v of l)if(o.length<4&&v>=lo&&o.every(x=>Math.abs(x-v)>=gap-1e-9))o.push(v);return o.sort((x,y)=>x-y)};
