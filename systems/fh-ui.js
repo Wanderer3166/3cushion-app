@@ -143,4 +143,15 @@ const NOTHICK=['정할 것이 없습니다','쿠션을 먼저 맞히는 길이�
 const atStart=s=>Math.abs(s-50)<.5?`출발 ${jo(s)} ${say('왼쪽 아래 코너')}입니다.`:s<50?`출발 ${jo(s)} ${say('아래 장쿠션')}, ${say('왼쪽 아래 코너')}(50)에서 ${kan2((50-s)/5)}입니다. 한 칸에 5씩 줍니다.`:`출발 ${jo(s)} ${say('왼쪽 단쿠션')}, ${say('왼쪽 아래 코너')}(50)에서 ${kan2(inv.start(s).p)}입니다. 70까지 한 칸에 10, 그 뒤는 반 칸에 10씩 늡니다.`;
 const atFirst=f=>[`${num2(f)}`+(f<1?' (코너)':` = ${say('위 장쿠션')} ${kan2(inv.first(f))}`),f<1?`${say('오른쪽 위 코너')}를 겨냥합니다.`:`${say('오른쪽 위 코너')}가 0이고 한 칸에 10${f>50?', 50부터는 반 칸에 10':''}입니다. 틀의 포인트를 겨냥합니다.`];
 const tip5=f=>f<1?['1시 반 3팁','1쿠션이 코너(0)라 두 쿠션을 잇달아 맞아 회전이 늘어납니다. 그만큼 2시 반에서 1시 반으로 올립니다.']:['2시 반 3팁','출발과 도착에 상관없이 하나입니다. 코너를 칠 때만 1시 반으로 올립니다.'];
-return{calc,jo,num2,kan2,NOTHICK,atStart,atFirst,tip5,pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();
+// ----- 기본·심화 10문제 (v2.24, 12-30 사용자: 문제 수가 적다는 의견, 다시 풀면 새 문제가 나오는 줄 몰랐음) -----
+// d.n = 푼 문제 수(없던 때의 기록은 푼 횟수 × 10), 심화 기록은 d.adv = {tries, best, passed}
+const APASS=7,ro=n=>/[036]$/.test(String(n))?'으로':'로';
+const count=d=>d.n!=null?d.n:(d.tries||0)*10,solved=d=>{d.n=count(d)+1},total=()=>STEPS.reduce((n,[id])=>n+count(st.sd[id]||{}),0);
+const finish=(d,z,pass)=>{const o=z.adv?d.adv=d.adv||{}:d;o.tries=(o.tries||0)+1;o.best=Math.max(o.best||0,z.ok);if(z.ok>=(z.adv?APASS:pass))o.passed=true};
+const pos=(z,n)=>`<span style="white-space:nowrap">${z.adv?'심화 ':''}${z.i+1}/${n}</span>`;
+const starts=(w='문제')=>`<button class="sbtn" data-go="quiz" ${PRI}>기본 10${w}</button><button class="sbtn" data-go="adv">심화 10${w}</button>`;
+// 끝 화면: 결과 한 줄과 단추. learn = 보기 화면 이름, next = [data-go, 다음 단계 이름]
+const endText=(z,d,step,n,pass,w='문제')=>{const p=z.adv?APASS:pass,ok=z.ok>=p;return`<b class="big ${ok?'c-gold':''}">${n}${w} 중 ${z.ok}개 <span style="font-size:14px">(지금까지 ${count(d)}${w})</span></b>${ok?`${step}단계${z.adv?' 심화':''}를 통과했습니다.`:`${p}개부터 통과입니다.`}`};
+const endBtns=(z,learn,pass,next,w='문제')=>{const go=!z.adv&&next&&z.ok>=pass,wide=go?'':'style="grid-column:1/-1"';return`<div class="g2"><button class="sbtn" data-go="learn">${learn}</button><button class="sbtn" data-go="${z.adv?'adv':'quiz'}" ${go?'':PRI}>새 ${w} 10개 더</button><button class="sbtn" data-go="${z.adv?'quiz':'adv'}" ${wide}>${z.adv?'기본':'심화'} 10${w}</button>${go?`<button class="sbtn" data-go="${next[0]}" ${PRI}>${next[1]}</button>`:''}</div>`};
+const rec=(d,n,pass,w='문제',adv='')=>{const a=d.adv||{},c=(o,t)=>`<div><b>${o.tries?`${o.best}/${n}`:'–'}</b><span>${t} 최고${o.passed?' · 통과':''}</span></div>`;return`<div class="stat"><div><b>${count(d)}</b><span>푼 ${w}</span></div>${c(d,'기본')}${c(a,'심화')}</div><p style="margin-top:6px">풀 때마다 새 ${w}를 냅니다. 기본은 ${pass}개, 심화는 ${APASS}개부터 통과이고, 심화는 언제든 먼저 풀어도 됩니다.${adv?' '+adv:''}${total()?` 파이브 앤 하프 전체에서 지금까지 ${total()}문제를 풀었습니다.`:''}</p>`};
+return{APASS,ro,solved,total,finish,pos,starts,endText,endBtns,rec,calc,jo,num2,kan2,NOTHICK,atStart,atFirst,tip5,pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();
