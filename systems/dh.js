@@ -102,7 +102,7 @@ function screen(c){const tabs=c.tabs||TABS;registerSystem({
   if(c.calc){const it=z&&z.list[z.i];FHU.calc(this.body,!z?c.calc(d):z.end?false:z.res?c.calc(it,true):null)}
   nav(c.id,tabs);el('dhRec').innerHTML=FHU.rec(d,N,PASS,'문제','',true,!!c.hard);
   this.api.render()},
- dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return c.base||null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):c.base||null}, // c.base: 답을 감춘 동안 쓰는 보통 방향
+ dir(){const z=this.q,d=this.d;if(!d||z&&z.end)return c.base||null;if(!z)return c.dir(d);const q=z.list[z.i];return z.res?c.dir(null,q):q.kind==='line'?c.dir(null,q,z.f):c.face?c.face(q):c.base||null}, // c.face(문제): 답을 감춘 동안에도 문제마다 다른 방향(수구에서 1적구, v2.30). c.base: 답을 감춘 동안 쓰는 보통 방향
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
   const z=this.q;this.avoid=[];if(z&&z.end)return;const q=kit(g,h),it=z&&z.list[z.i],m=z?c.drawQuiz(q,it,z.f,z.res,this):c.drawLearn(q,d,this);
   const at=h.anim||m.b;if(at)q.ball(at);

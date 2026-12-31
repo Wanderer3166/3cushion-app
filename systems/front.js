@@ -84,7 +84,7 @@ function make(o){const Ts=o.T,Ss=o.S,all=[];for(const v of V)for(const T of Ts)f
   else if(h.k==='T')shift(d,'T',Ts,Ts[0]<4?(p.y-85)/D:4+(p.x+85)/D);
   else{const e=edge(d);if(e.x-p.x>D*.4)shift(d,'s',Ss,(e.y-p.y)/(e.x-p.x)*LEN/D)}fix(d)},
  move:()=>null,
- dir(d,it){const z=d||it,h=hitAt(z,d?d.th:use(it));return[h.b,h.g]},
+ face:z=>[cueAt(z),obAt(z.v)],dir(d,it){const z=d||it,h=hitAt(z,d?d.th:use(it));return[h.b,h.g]},
  drawLearn(q,d,me){const h=hitAt(d,d.th),p=track(d,d.th),r=redAt(d.T);slopeDraw(q,d,true);rail(q,d,{v:1,T:1});halfDraw(q,d.v,'rgba(255,216,77,.55)',5);if(me.shown)q.way(p,GRN);
   q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+[d.v,d.T,d.s],soon:[p],balls:[h.o,r]}},
  drawQuiz(q,it,f,r,me){const h=hitAt(it,use(it)),e=redAt(it.T),k=it.kind,seen=r||k!=='land';if(r||k==='s')slopeDraw(q,it,!!r);rail(q,it,{v:r,T:r,bare:it.adv&&!r});if(r)halfDraw(q,it.v,'rgba(255,216,77,.55)',5);

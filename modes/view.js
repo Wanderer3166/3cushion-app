@@ -20,10 +20,12 @@ function spin(v){if(!!V().flip===v)return;V().flip=v;save();geo.flip=flip();rend
  if(!cam&&cv.animate&&!calm.matches)cv.animate([{transform:'rotate(180deg)'},{transform:'rotate(90deg) scale(.56)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})}
 // 치는 방향이 화면 아래로 향하면 돌린다. 옆으로 칠 때는 그대로 두어 자꾸 돌지 않게 한다
 const turns=()=>can()&&!V().eye&&V().auto;
-const down0=()=>{const s=sys()?{a:heading()}:src().scene();if(!s)return null;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);return Math.abs(up)>.12?up<0:null};
+const down0=()=>{const s=sys()?{a:heading()}:src().scene();if(!s)return null;const up=geo.rot?-Math.cos(s.a):-Math.sin(s.a);return Math.abs(up)>(sys()?.16:.12)?up<0:null};
 let seen='';// 연습을 열거나 화면이 돌아간 때는 빙글 도는 모습 없이 처음부터 맞춰 둔다
 function follow(){if(!turns())return;const key=st.mode+geo.rot;if(seen!==key&&!busy){seen=key;const v=down0();if(v!=null&&!!V().flip!==v){V().flip=v;geo.flip=flip();save()}return}
  clearTimeout(tm);tm=setTimeout(()=>{if(!turns()||busy||fingers||sys()&&sysAnim)return;const v=down0();if(v!=null)spin(v)},160)}
+// 공을 굴리기 직전(v2.30): 돌려야 하면 먼저 돌리고, 도는 데 걸리는 시간을 돌려준다. 다 굴러간 뒤에야 도는 일이 없게 한다
+function ready(){if(!sys()||!turns())return 0;const v=down0();if(v==null||!!V().flip===v)return 0;clearTimeout(tm);seen=st.mode+geo.rot;spin(v);return calm.matches?0:460}
 let fingers=0;addEventListener('pointerdown',e=>{if(e.target===cv)fingers=1},true);for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(fingers){fingers=0;follow()}},true);
 // ----- 치는 시선: 카메라 -----
 // 표의 x·y(mm)와 천에서의 높이 z → 화면. 눈은 수구 뒤에 있고 f 앞, r 오른쪽, u 위
@@ -152,4 +154,4 @@ const opts=()=>{const v=V(),s=sys();return s?[['auto','자동 돌리기 '+(v.aut
 function set(k){const v=V();
  if(sys()){if(k==='turn'){v.auto=false;spin(!v.flip);return}if(k==='auto'){v.auto=!v.auto;v.a=0;save();render();follow();return}if(k==='all'&&v.eye&&(v.a||v.p!=null)){v.a=0;v.p=null;save();render();return}v.eye=k!=='top';v.a=0;v.p=null;ea=null;geo.flip=flip();save();render();return}
  if(k==='eye'||k==='all'){v.far=k==='all';if(!v.eye)ea=null;v.eye=true;src().clearTrail()}else{v.eye=false;v.auto=k==='auto'}save();render();if(k==='turn')spin(!v.flip);else follow()}
-return{flip,pose,draw,down,follow,opts,set,get can(){return can()},get eye(){return can()&&V().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();
+return{flip,pose,draw,down,follow,ready,opts,set,get can(){return can()},get eye(){return can()&&V().eye},get shown(){return!!cam},balls:()=>cam.B,project:(x,y)=>scr(toCam(x,y,R))}})();

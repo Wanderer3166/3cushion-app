@@ -216,7 +216,7 @@ summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:
 const $=i=>document.getElementById(i);
 const cv=$('tbl'),ctx=cv.getContext('2d');
 let st={balls:{w:{x:700,y:900},y:{x:1500,y:500},r:{x:2200,y:1000}},cue:'w',A:130,mode:'free',sys:null,sd:{}};
-let sols=[],sel=-1,anim=null,busy=false,geo={},lastFrame=null,showLine=true,sysAnim=null;
+let sols=[],sel=-1,anim=null,busy=false,geo={},lastFrame=null,showLine=true,sysAnim=null,sysWait=0;
 // v1.39: 넓은 배치 판단 — claude.ai 안에서는 앱 틀이 화면보다 길게 잡혀 '세로'로 판단되던 문제 → 실제 보이는 높이로 비교
 const visH=()=>{const so=screen.orientation&&screen.orientation.type||'',sl=(/landscape/.test(so)&&screen.width>=screen.height)||innerWidth>innerHeight,a=screen.width,b=screen.height;
  /* v1.77: 폴드를 펼친 직후 screen 값이 접힌 화면(416)에 머무는 일이 있어, 설치형·브라우저에서는 창 높이만 쓰고, 아티팩트 안에서도 창이 화면보다 넓으면 옛 값으로 보고 버린다 */
@@ -239,7 +239,7 @@ const API={
  get st(){return st},data:sysData,render:()=>render(lastFrame),save:()=>save(),
  setHead(t,s){$('ttl').innerHTML=t;$('sub').textContent=s},
  setTip(sd,vn){drawTipBall($('tipc'),COL.w,sd,vn);$('tipT').textContent=sd==null?'–':tipLabel(sd,vn)},
- animPath(path,done){animatePath(path,done)},stopAnim:()=>stopSysAnim(),
+ animPath(path,done){stopSysAnim();const w=VIEW.ready();if(w)sysWait=setTimeout(()=>animatePath(path,done),w);else animatePath(path,done)},stopAnim:()=>stopSysAnim(),
  get animating(){return!!sysAnim}
 };
 
@@ -318,7 +318,7 @@ function animatePath(path,done){
   sysAnim.pos=at(e*L);for(;vi<cum.length-1&&cum[vi]<=e*L;vi++)GAME.snd('c',600+2800*(1-u));render();if(u<1)sysAnim.raf=requestAnimationFrame(go);else{sysAnim=null;done&&done();render()}};
  sysAnim.raf=requestAnimationFrame(go);
 }
-function stopSysAnim(){if(sysAnim&&sysAnim.raf)cancelAnimationFrame(sysAnim.raf);sysAnim=null}
+function stopSysAnim(){clearTimeout(sysWait);if(sysAnim&&sysAnim.raf)cancelAnimationFrame(sysAnim.raf);sysAnim=null}
 
 // ===== 자유 해법 모드 =====
 const STEP=0.2*Math.PI/180,NA=1800;
