@@ -58,6 +58,7 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
  const aim=(b,s)=>{const x=M.SX(s),dy=H+DF-b.y;return atF({x:x+(b.x-x)*(H+2*DF)/dy})};              // 출발 s와 수구를 이은 선의 1쿠션수
  const need=(b,c)=>{let a=0,z=80,g=f=>f-M.first(start(b,f),c,0);if(g(a)*g(z)>0)return null;for(let i=0;i<40;i++){const m=(a+z)/2;g(a)*g(m)<=0?z=m:a=m}return(a+z)/2};
  const go=(s,c,t,b)=>{const f=M.first(s,c,t);b=b||ballAt(s,f);if(!b)return null;const q=tipOfS(s,c,t),r=track(M.id+[s,c,q],b,Math.atan2(-DF-b.y,FX(f)-b.x),q,clamp(M.CX(c),R,W-R));return r&&{...r,b,f,t:q}};
+ const whole=z=>M.first(z.s,z.c,z.t)%1===0; // 문제는 1쿠션이 정수로 떨어지는 조합만(12-31 사용자: 소수까지 엄격할 필요 없음)
  const all=[];for(const s of M.S)for(const c of M.C)for(const t of M.T||[0])if(c<s)all.push({s,c,t});let good=null;const list=()=>good||(good=all.filter(z=>go(z.s,z.c,z.t)));
  const set=(d,w)=>{const z=nearN(list(),0,a=>Object.keys(w).reduce((n,k)=>n+Math.abs(a[k]-w[k])*1000,0)+Math.abs(a.s-d.s)*(w.c!=null||w.t!=null?4:1)+Math.abs(a.c-d.c)*2+Math.abs(a.t-d.t)*8);if(z)Object.assign(d,z)};
  const rail=(q,s,f,c,bare)=>{q.band([at(q,foot(M.SX(M.S[0]))),at(q,foot(M.SX(M.S[M.S.length-1])))],'rgba(255,216,77,.28)');
@@ -86,26 +87,26 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
   drawQuiz(q,it,f,r,me){const ln=it.kind==='line',from=it.kind==='from'&&!r;
    if(it.adv&&!r){const k=it.kind;if(ln){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);rail(q,null,null,it.c,true);if(s>M.smin-8&&s<M.smax+4)grips(q,s,f)}
     else{if(k==='tip'||k==='cback')guess(q,it.s,it.f);rail(q,from?null:it.s,k==='aim'||k==='turn'?null:it.f,k==='cback'?null:it.c,true)}}
-   else if(ln&&!r){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);const on=s>M.smin-8&&s<M.smax+4;rail(q,on?s:null,f,it.c);if(on)grips(q,s,f)}
+   else if(ln&&!r){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);const on=s>M.smin-8&&s<M.smax+4;rail(q,on?Math.round(s):null,Math.round(f),it.c);if(on)grips(q,s,f)}
    else{if(it.kind==='tip'||r)guess(q,it.s,it.f);if(r&&ln&&(!r.ok||r.near)){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],r.ok?GOLD:'#ff6a5c',2.5,[9,6])}
     if(r&&me.shown)q.way(it.path,GRN);rail(q,it.s,r||it.kind==='tip'&&!M.T?it.f:null,it.kind==='two'&&!r?null:it.c)}
    q.red([it.red.x,it.red.y]);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[it.red]}},
   deal(){const out=[],bag=shuf([...list()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};
    const add=(z,x)=>{const g=go(z.s,z.c,z.t,x.b);if(!g)return false;out.push({...z,...x,b:g.b,f:g.f,tp:g.t,path:g.path,red:g.red});return true},opt=(a,A)=>[...new Set([a,...shuf(A).filter(v=>v>0)])].slice(0,4).sort((x,y)=>x-y);
    for(let i=0;i<2;i++){const z=take(a=>!a.t&&!out.some(b=>b.c===a.c));add(z,{kind:'two',o:M===HALF?[...new Set([z.c,z.c+8,z.c>8?z.c-8:z.c+16])].sort((a,b)=>a-b):[5,10,15],ans:z.c,ask:'빨간 공을 맞히려면 2쿠션값은?',why:`${say('아래 장쿠션')} ${z.c}에 닿으면 단쿠션을 맞고 빨간 공으로 갑니다.`})}
-   for(let i=0;i<3;i++){const z=take(a=>!a.t),f=M.first(z.s,z.c,0);add(z,{kind:'aim',o:opt(f,M===HALF?[f-5,f+5,f+10,f-10,z.s/2]:[f+5,f+10,f-10,z.s-z.c]),ans:f,ask:`출발 ${z.s}, 2쿠션값 ${z.c}. 1쿠션은?`,why:M.eq(z.s,z.c,0)+'입니다.'})}
+   for(let i=0;i<3;i++){const z=take(a=>!a.t&&whole(a)),f=M.first(z.s,z.c,0);add(z,{kind:'aim',o:opt(f,M===HALF?[f-5,f+5,f+10,f-10,z.s/2]:[f+5,f+10,f-10,z.s-z.c]),ans:f,ask:`출발 ${z.s}, 2쿠션값 ${z.c}. 1쿠션은?`,why:M.eq(z.s,z.c,0)+'입니다.'})}
    for(let i=0;i<2;i++)o.tipQ(take,add,opt,tipOfS);
-   for(let k=0;out.length<10&&k<400;k++){const s=M.smin+4+Math.floor(Math.random()*(M.smax-M.smin-8)),c=pick(M.C);if(c>=s||out.some(z=>z.kind==='line'&&Math.abs(z.s-s)<3))continue;const f=M.first(s,c,0),b=onL(s,f,.2+Math.random()*.35);if(!inside(b)||b.x<R+40)continue;const F=need(b,c);if(F==null||Math.abs(F-f)>.6)continue;
+   for(let k=0;out.length<10&&k<400;k++){const s=M.smin+4+Math.floor(Math.random()*(M.smax-M.smin-8)),c=pick(M.C);if(c>=s||!whole({s,c,t:0})||out.some(z=>z.kind==='line'&&Math.abs(z.s-s)<3))continue;const f=M.first(s,c,0),b=onL(s,f,.2+Math.random()*.35);if(!inside(b)||b.x<R+40)continue;const F=need(b,c);if(F==null||Math.abs(F-f)>.6)continue;
     add({s,c,t:0},{kind:'line',b,ans:f,tol:1.5,f0:clamp(Math.round(f+pick([-1,1])*(6+Math.random()*4)),2,72),ask:`2쿠션값 ${c}에 보내는 선을 찾으세요`,why:M.eq(s,c,0)+'입니다.'})}
    return out},
   // 심화: 숫자 없이 끝자리가 있는 출발. o.mix = [계산, 거꾸로 2쿠션, 회전, 거꾸로 출발] 개수, 나머지는 선 찾기(허용 1)
   hard(){const out=[],used=new Set(),A=M.smin+7,B=M.smax-(M===HALF?6:1),D5=M===HALF?5:2.5;
    const add=(x,s,c,t,b)=>{const g=go(s,c,t,b);if(!g||!g.red)return false;used.add(s);out.push({s,c,t,...x,b:g.b,f:g.f,tp:g.t,path:g.path,red:g.red});return true};
-   const fill=(n,mk)=>{for(let to=out.length+n,k=0;out.length<to&&k<600;k++){const s=A+Math.floor(Math.random()*(B-A+1)),c=pick(M.C);if(s%5&&c<s-8&&!used.has(s))mk(s,c)}},[a,b,c3,d]=o.mix;
+   const fill=(n,mk,any)=>{for(let to=out.length+n,k=0;out.length<to&&k<600;k++){const s=A+Math.floor(Math.random()*(B-A+1)),c=pick(M.C);if(s%5&&c<s-8&&!used.has(s)&&(any||whole({s,c,t:0})))mk(s,c)}},[a,b,c3,d]=o.mix;
    fill(a,(s,c)=>{const f=M.first(s,c,0);add({kind:'aim',o:ops(f,shuf([f-5,f+5,f+10,f-10])),lab:n1,ans:f,ask:`출발 ${s}, 2쿠션값 ${c}. 1쿠션은?`,why:M.eq(s,c,0)+'입니다.'},s,c,0)});
    fill(b,(s,c)=>{const f=M.first(s,c,0);add({kind:'cback',o:ops(c,shuf([c-D5,c+D5,c+2*D5,c-2*D5,c+3*D5])),lab:n1,ans:c,ask:`출발 ${s}에서 1쿠션 ${FHU.jo(n1(f),'을','를')} 치면 2쿠션값은?`,why:M===HALF?`${n1(f)} × 2 − ${s} = ${c}입니다.`:`${f} − ${s} = ${c}입니다.`},s,c,0)});
-   fill(c3,(s,c)=>{if(M===HALF){const t=pick([1,2]),f=M.first(s,c,t);add({kind:'turn',o:ops(f,shuf([f-2.5,f+2.5,f+5,f-5])),lab:n1,ans:f,ask:`출발 ${s}, 2쿠션값 ${c}. ${tn(t)}을 줄 때 1쿠션은?`,why:`${M.eq(s,c,t)}입니다.`},s,c,t)}
-    else{const n=DCR.slope(s,c),t=DCR.tip(n),e=4-n;if(e>=2&&e<=3&&Math.abs(e-t)>.15||out.some(q=>q.kind==='tip'&&q.ans===t))return;const m=n1(Math.max(0,n));add({kind:'tip',o:[2,2.5,3],lab:tn,ans:t,ask:`출발 ${s}, 1쿠션 ${s+c}. 회전은?`,why:n<1?'기울기가 1칸보다 작아 최대인 3팁입니다.':`기울기 ${m}칸, 4에서 빼면 ${n1(e)}${e<2?'이지만 2팁 아래로는 줄이지 않습니다.':`이므로 ${tn(t)}입니다.`}`},s,c,0)}});
+   fill(c3,(s,c)=>{if(M===HALF){const t=(s+c)%2?1:2,f=M.first(s,c,t);add({kind:'turn',o:ops(f,shuf([f-3,f+3,f+5,f-5])),lab:n1,ans:f,ask:`출발 ${s}, 2쿠션값 ${c}. ${tn(t)}을 줄 때 1쿠션은?`,why:`${M.eq(s,c,t)}입니다.`},s,c,t)}
+    else{const n=DCR.slope(s,c),t=DCR.tip(n),e=4-n;if(e>=2&&e<=3&&Math.abs(e-t)>.15||out.some(q=>q.kind==='tip'&&q.ans===t))return;const m=n1(Math.max(0,n));add({kind:'tip',o:[2,2.5,3],lab:tn,ans:t,ask:`출발 ${s}, 1쿠션 ${s+c}. 회전은?`,why:n<1?'기울기가 1칸보다 작아 최대인 3팁입니다.':`기울기 ${m}칸, 4에서 빼면 ${n1(e)}${e<2?'이지만 2팁 아래로는 줄이지 않습니다.':`이므로 ${tn(t)}입니다.`}`},s,c,0)}},true);
    fill(d,(s,c)=>{const f=M.first(s,c,0);add({kind:'from',o:ops(s,shuf([s-5,s+5,s+10,s-10])),ans:s,ask:`1쿠션 ${n1(f)}${FHU.ro(+n1(f))} 2쿠션값 ${c}에 보내는 출발은?`,why:M===HALF?`${n1(f)} × 2 − ${c} = ${s}입니다.`:`${f} − ${c} = ${s}입니다.`},s,c,0)});
    for(let k=0;out.length<10&&k<20;k++)fill(1,(s,c)=>{const f=M.first(s,c,0),b=onL(s,f,.2+Math.random()*.35);if(!inside(b)||b.x<R+40)return;const F=need(b,c);if(F==null||Math.abs(F-f)>.4)return;
     add({kind:'line',ans:f,tol:1,f0:clamp(Math.round(f+pick([-1,1])*(6+Math.random()*4)),2,72),ask:`2쿠션값 ${c}에 보내는 선을 찾으세요`,why:M.eq(s,c,0)+'입니다.'},s,c,0,b)});
@@ -119,7 +120,7 @@ const PICKBOX=()=>`<div class="box"><h3>어떤 방식을 고를까</h3><ul><li><
 const TWO=()=>`<div class="box"><h3>2쿠션 자리 정하기</h3><ol><li>1쿠션에 닿을 자리를 먼저 어림합니다.</li><li>단쿠션이 없다고 보고 공이 계속 간다면 ${say('위 장쿠션')}의 어디로 갈지 떠올립니다.</li><li>그 두 자리의 <b>한가운데</b>와 마주 보는 곳이 2쿠션입니다. 마주 보는 두 장쿠션에서는 들어간 만큼 나오기 때문입니다.</li></ol></div>`;
 bank({mix:[2,2,2,1],M:HALF,id:'dc-half',tag:'더블 하프',name:'더블쿠션 · 하프 방식',head:'<b>더블쿠션</b> 하프 방식',sub:'출발과 2쿠션을 더해 반으로 나누면 1쿠션입니다.',z0:{s:60,c:10,t:0},
  say:(d,g)=>`3쿠션은 ${say('오른쪽 아래 코너')}에서 ${kan(Math.round(g.up*2)/2)}쯤입니다.`,
- tipQ(take,add,opt){const z=take(a=>a.t>0),f=DCR.half(z.s,z.c,z.t);add(z,{kind:'turn',o:opt(f,[f-2.5,f+2.5,f+5,f-5]),lab:n1,ans:f,ask:`출발 ${z.s}, 2쿠션값 ${z.c}. ${tn(z.t)}을 줄 때 1쿠션은?`,why:`${HALF.eq(z.s,z.c,z.t)}입니다.`})},
+ tipQ(take,add,opt){const z=take(a=>a.t>0&&DCR.half(a.s,a.c,a.t)%1===0),f=DCR.half(z.s,z.c,z.t);add(z,{kind:'turn',o:opt(f,[f-3,f+3,f+5,f-5]),lab:n1,ans:f,ask:`출발 ${z.s}, 2쿠션값 ${z.c}. ${tn(z.t)}을 줄 때 1쿠션은?`,why:`${HALF.eq(z.s,z.c,z.t)}입니다.`})},
  guide:()=>`<div class="box"><h3>1쿠션을 정하는 순서</h3><ol><li>${say('오른쪽')} 코너를 0으로 놓고 두 장쿠션을 한 칸에 10씩 셉니다.</li><li>수구의 <b class="c-gold">출발수</b>와 보내려는 <b style="color:light-dark(#7a3fb0,#e3b8ff)">2쿠션값</b>을 더합니다.</li><li>합의 <b>절반</b>이 <b class="c-red">1쿠션수</b>입니다. (60 + 10) ÷ 2 = 35입니다.</li></ol><p style="margin:6px 0 0">2쿠션이 0이면 코너로 가는 보통 하프입니다. 거기서 2쿠션을 당겨 코너를 돌지 않게 만든 것이 더블쿠션입니다.</p></div>${TWO()}
   <div class="box"><h3>멀리 도착할수록 이렇게 바뀝니다</h3><p>출발수에 따라 1쿠션을 이만큼 더하면 3쿠션이 ${say('오른쪽 단쿠션')}에서 <b>한 칸씩</b> 짧아집니다. 하프값(출발의 절반)에서 시작합니다.</p>${cols([[80,'4'],[70,'3'],[60,'3'],[50,'2']],4)}<p style="margin:6px 0 0">출발 80이면 코너 40, 한 칸 44, 두 칸 48입니다. 출발 40부터는 1만 옮겨도 반 칸씩 달라지니 위의 식으로 정합니다.</p></div>`,
  tip:()=>tipBox('12시 3팁',['기본은 <b>12시 무회전</b>입니다.','앞에 공이 걸려 1쿠션을 옮겨야 하면 회전을 줍니다. 1팁마다 1쿠션을 <b>2.5</b>씩 늘립니다.','1팁은 1시, 2팁은 2시입니다.','2~3레일 가는 세기로 가볍게 칩니다.']),

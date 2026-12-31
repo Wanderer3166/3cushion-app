@@ -183,7 +183,7 @@ function plainHard(){const out=[],k2=v=>FHU.num2(v)+'칸';
  for(const s of shuf([...A5]).slice(0,2)){const a=DHR.plain(s);out.push({kind:'lland',s,o:ops(a,shuf([0,.5,1,1.5,2]),.5,0),lab:v=>v?'단 '+kan(v):'코너',ans:a,b:lBall(s),ask:`무회전으로 출발 ${s}에서 코너를 치면 6쿠션은 어디?`,why:`(${s} − 40) ÷ 10 = ${FHU.num2(a)}칸, ${where(a)}입니다.`})}
  for(const p of shuf([2.5,3.5,4.5,5.5,6.5]).slice(0,2)){const a=p/2;out.push({kind:'half',p,k:a,o:ops(a,shuf([a-.25,a+.25,a+.5,a-.5]),.25,.5),lab:k2,wd:1,ans:a,b:pBall(p),ask:`출발 ${kan(p)}에서 건너편 코너로 가는 1쿠션은?`,why:`${p}칸의 절반, ${k2(a)}입니다.`})}
  for(const k of shuf([1.25,1.5,1.75,2.25,2.5,2.75,3.25]).slice(0,2)){const p=k*2;out.push({kind:'pfrom',p,k,o:ops(p,shuf([p-1,p+1,p+.5,p-.5,Math.round(k*2+2)/2]),.5,1),lab:kan,ans:p,b:pBall(p),ask:`1쿠션 ${k2(k)}을 쳐서 건너편 코너로 보내는 출발은?`,why:`2 대 1이므로 ${k2(k)}의 두 배, ${kan(p)}입니다.`})}
- while(out.length<N){const p=Math.round((3+Math.random()*3.6)*10)/10;if(p%.5<.05||out.some(q=>q.kind==='line'&&Math.abs(q.p-p)<.4))continue;const b=onP(p,p/2,.25+Math.random()*.4);if(!inside(b))continue;const k=pSolve(b);if(k==null||Math.abs(k-p/2)>.05)continue;
+ while(out.length<N){const p=Math.round((3+Math.random()*3.6)*5)/5;if(p%.5<.05||out.some(q=>q.kind==='line'&&Math.abs(q.p-p)<.4))continue;const b=onP(p,p/2,.25+Math.random()*.4);if(!inside(b))continue;const k=pSolve(b);if(k==null||Math.abs(k-p/2)>.05)continue;
   out.push({kind:'line',p,k,b,ans:k,tol:.1,f0:clamp(k+(k<1.6?1:k>3?-1:pick([-1,1]))*(.6+Math.random()*.5),.3,3.9),ask:'이 수구로 건너편 코너에 보내는 2 대 1 선을 찾으세요',why:`출발 ${p}칸, 1쿠션 ${Math.round(k*100)/100}칸이 2 대 1입니다.`})}
  for(const q of out)q.path=isL(q)?longPath(q.b,q.s):shortPath(q.b,q.k);return shuf(out)}
 const GO='#9be7ff',OR='#ffb347';

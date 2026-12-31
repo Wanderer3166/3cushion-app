@@ -490,16 +490,16 @@ function railPts(k){ // 수구 경로에서 적구 맞은 뒤의 쿠션 접점�
 // 시스템 계산값을 기준으로, 이 샷이 얼마나 길게/짧게 가는지(보정)와 그 이유
 function sysExplain(k,o){
  const sd=Math.abs(k.sd),vn=VN(k.vt),why=[],t=o.std;
- const rr=n=>Math.round(n*2)/2;o.C=rr(o.C);o.F=rr(o.F);o.sim=rr(o.sim);o.calc=o.f.includes('−')?o.C-o.F:o.C+o.F+(o.add||0);
+ const rr=n=>Math.round(n); /* v2.33: 시스템 숫자는 정수로 */o.C=rr(o.C);o.F=rr(o.F);o.sim=rr(o.sim);o.calc=o.f.includes('−')?o.C-o.F:o.C+o.F+(o.add||0);
  if(t.sd!=null&&sd!==t.sd)why.push(sd?`좌우 회전 ${sd}팁(기준 ${t.sd}팁)`:`무회전(기준 좌우 ${t.sd}팁)`);
  if(t.vn!=null&&vn!==t.vn)why.push(vn>0?`상단 ${vn}팁`:vn<0?`하단 ${-vn}팁`:'상하 중앙'+(t.vn?`(기준 상단 ${t.vn}팁)`:''));
  if(t.sp!=null&&k.sp!==t.sp)why.push(`세기 ${SPN[k.sp]}(기준 ${SPN[t.sp]})`);
  if(o.engine)why.push(o.engine);
- const d=Math.round((o.sim-o.calc)*2)/2;
- const adj=Math.abs(d)<1?'계산대로 도착 (보정 거의 없음)':`<b>${d>0?'+':''}${r1n(d)} ${d>0?'길게':'짧게'}</b> → ${r1n(o.sim)} 도착`;
+ const d=o.sim-o.calc;
+ const adj=Math.abs(d)<=1?'계산대로 도착 (보정 거의 없음)':`<b>${d>0?'+':''}${r1n(d)} ${d>0?'길게':'짧게'}</b> → ${r1n(o.sim)} 도착`;
  return{sys:o.sys,
   txt:`<b>${o.sys}</b> 계산: 수구수 ${r1n(o.C)}, 1쿠션 ${r1n(o.F)} → <b>${r1n(o.calc)}</b><br>이 샷은 ${adj}`,
-  chk:`${o.f} = 3쿠션`+(Math.abs(d)>=1&&why.length?` · 보정 이유: ${why.join(', ')}`:'')};
+  chk:`${o.f} = 3쿠션`+(Math.abs(d)>1&&why.length?` · 보정 이유: ${why.join(', ')}`:'')};
 }
 function readSystem(k){
  if(k.f.info.cushBefore>0)return null;
