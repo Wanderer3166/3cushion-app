@@ -20,7 +20,7 @@ const DCR=(()=>{const MOVE={2:[0,.7,1.4,2],3:[.5,1.3,2.2,3],4:[1,2,3,4]},OFF={..
  thick:{2:'1/8',3:'2/8',4:'3/8'}}})();
 if(typeof module!=='undefined')module.exports=DCR;
 if(typeof registerSystem==='function')(()=>{
-const{screen,ops,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,POW=SPEEDS[1],{TIP}=FHU;
+const{GOLD,screen,ops,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,POW=SPEEDS[1],{TIP}=FHU;
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',SKY='#9be7ff',DARK='rgba(12,16,24,.86)',INK='#15171a',NOSE=R+1.5;
 const n1=v=>String(Math.round(v*10)/10),tn=t=>t===0?'무회전':t%1?Math.floor(t)+'팁 반':t+'팁',kan=v=>v===0?'0칸':Math.abs(v-.5)<.01?'반 칸':n1(v)+'칸';
 const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),TXT=t=>t===0?'12시 무회전':`${tn(t)} · ${Math.floor(t)}시${t%1?' 반':''}`,CLK=t=>({clk:t,up:t?0:3,text:TXT(t)});
@@ -28,7 +28,7 @@ const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),TXT=t=>t===0?'12시 무회전':`${t
 function touches(r){const o=[];let i=0;for(const L of r.rails.slice(0,3)){for(;i<r.path.length;i++){const[x,y]=r.path[i];if([y<NOSE,x>W-NOSE,y>H-NOSE,x<NOSE][L]){o.push(i++);break}}}return o}
 const memo=new Map();
 function track(key,b,ang,t,want,obs=[],pow=POW){key=key+[Math.round(b.x),Math.round(b.y)];if(memo.has(key))return memo.get(key);
- const run=sd=>{const r=fast(b,ang,pow,sd,3-Math.sqrt(9-sd*sd),obs,130,true,true);if(!r||!r.path||obs.length&&(r.first!==0||r.info.cushBefore!==0)||r.rails.slice(0,2).join('')!=='02')return null;const c=touches(r);return c.length<2?null:{r,c,d:r.path[c[1]][0]-want}};
+ const run=sd=>{const r=fast(b,ang,pow,sd,3-Math.sqrt(9-sd*sd),obs,130,true,true);if(!r||!r.path||obs.length&&(r.first!==0||r.info.cushBefore!==0)||r.rails.slice(0,2).join('')!=='02')return null;const c=touches(r);return c.length<2?null:{r,c,sd,d:r.path[c[1]][0]-want}};
  const s0=t?TIP(t)[0]:0;let out=null,z=run(s0);const ok=z=>z&&Math.abs(z.d)<10;
  if(!ok(z)){let lo=null,hi=null;for(let k=0;k<=30&&!(lo&&hi);k++)for(const g of k?[1,-1]:[1]){const sd=s0+g*k*.06;if(Math.abs(sd)>3)continue;const v=run(sd);if(!v)continue;if(v.d<0){if(!lo||Math.abs(sd-s0)<Math.abs(lo.s-s0))lo={s:sd}}else if(!hi||Math.abs(sd-s0)<Math.abs(hi.s-s0))hi={s:sd}}
   z=null;if(lo&&hi)for(let k=0;k<14;k++){const m=(lo.s+hi.s)/2,v=run(m);if(!v)break;z=v;if(ok(v))break;v.d<0?lo.s=m:hi.s=m}}
@@ -37,7 +37,7 @@ function track(key,b,ang,t,want,obs=[],pow=POW){key=key+[Math.round(b.x),Math.ro
   let w=null;for(let j=i3+1;j<p.length&&!w;j++){const u=p[j-1],v=p[j],L=Math.hypot(v[0]-u[0],v[1]-u[1]);if(L<1)continue;const dx=(v[0]-u[0])/L,dy=(v[1]-u[1])/L;
    for(let s=0;s<L;s+=8){const q=[u[0]+dx*s,u[1]+dy*s],e=[q[0]+dx*2*R,q[1]+dy*2*R];if(Math.hypot(q[0]-n[0],q[1]-n[1])>5*D)break;if(e[0]<R+4||e[0]>W-R-4||e[1]<R+4||e[1]>H-R-4)continue;
     if(seg(e,a,n)>2*R+14&&seg(e,p[z.c[0]],a)>2*R+14&&obs.every(o=>Math.hypot(o.x-e[0],o.y-e[1])>3*R)){w={q,e,j};break}}if(v[1]<NOSE||v[1]>H-NOSE)break}
-  const up=(H-n[1])/D;if(w&&up<=3.75)out={path:[...p.slice(0,w.j),w.q],red:{x:w.e[0],y:w.e[1]},up,used:s0}}
+  const up=(H-n[1])/D;if(w&&up<=3.75)out={path:[...p.slice(0,w.j),w.q],red:{x:w.e[0],y:w.e[1]},up,used:s0,sd:z.sd}}
  if(!out&&obs.length&&ok(z))out={path:z.r.path.slice(0,z.c[1]+1),red:null}; // 기울기 방식: 단쿠션까지 못 가면 2쿠션까지만 보여 준다
  memo.set(key,out);return out}
 // ----- 그리기 -----
@@ -70,7 +70,11 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
  screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'더블쿠션',navName:'더블쿠션 방식',tabs:TABS,up:M.T?3:0,clk:2,tipText:TXT(0),src:o.src,
   tipOf:(d,it,r)=>it&&it.kind==='tip'&&!r?{text:'몇 팁?'}:it&&!r&&!M.T&&it.kind!=='two'?{...CLK(it.tp)}:CLK(it?it.tp:tipOfS(d.s,d.c,d.t)),
   init(d){if(!list().some(a=>a.s===d.s&&a.c===d.c&&a.t===(d.t||0)))Object.assign(d,o.z0)},
-  path:d=>go(d.s,d.c,d.t).path,act(d,a){if(a.t==null)return false;set(d,{t:+a.t});return true},base:[foot(M.SX(o.z0.s)),head(FX(M.first(o.z0.s,o.z0.c,0)))],
+  path:d=>go(d.s,d.c,d.t).path,act(d,a){if(a.t==null)return false;set(d,{t:+a.t});return true},best:q=>`1쿠션 ${n1(q.ans)}`,
+  // 고른 선으로 쳤을 때 빨간 공이 맞는지(v2.32): 정답 선과 똑같은 당점으로 엔진에서 굴려 본다. 세기는 1할쯤 달라도 되는 것으로 본다
+  hit(it,f){const g=go(it.s,it.c,it.t,it.b),b=it.b;if(!g)return{ok:false};for(const k of[1,.95,1.05,.9,1.1]){const r=fast(b,Math.atan2(-DF-b.y,FX(f)-b.x),POW*k,g.sd,3-Math.sqrt(9-g.sd*g.sd),[it.red],130,true,true),i=r&&r.info;if(!i||r.first!==0||i.cushBefore<3)continue;
+   const n=r.path.findIndex(p=>Math.hypot(p[0]-i.ghost[0],p[1]-i.ghost[1])<1);return{ok:true,path:r.path.slice(0,n+1)}}return{ok:false}},
+  base:[foot(M.SX(o.z0.s)),head(FX(M.first(o.z0.s,o.z0.c,0)))],
   learn:d=>{const g=go(d.s,d.c,d.t);return`${M.T?`<div class="seg" role="group" aria-label="당점" style="grid-template-columns:repeat(3,minmax(0,1fr))">${M.T.map(t=>`<button data-t="${t}" aria-pressed="${t===d.t}">${tn(t)}</button>`).join('')}</div>`:''}<div class="res" aria-live="polite" style="margin-top:8px;min-height:44px"><b class="big">${M.eq(d.s,d.c,d.t)}</b>${o.say(d,g)}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">출발, 1쿠션, 2쿠션의 세모를 손으로 끌어 옮깁니다.</p>`},
   grab(m,p){const f=p.y<D*.85,l=p.y>H-D*.75;if(!f&&!l)return null;if(m.d){if(f)return{k:'f'};return{k:Math.abs(p.x-M.SX(m.d.s))<=Math.abs(p.x-M.CX(m.d.c))?'s':'c'}}
    const now=start(m.q.b,m.f),a=atF(p),c=M.atS(p);return f?{k:'f',off:Math.abs(m.f-a)<4?m.f-a:0}:{k:'s',off:Math.abs(now-c)<6?now-c:0}},
@@ -83,7 +87,7 @@ function bank(o){const M=o.M,tipOfS=(s,c,t)=>M.T?t||0:DCR.tip(DCR.slope(s,c));
    if(it.adv&&!r){const k=it.kind;if(ln){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);rail(q,null,null,it.c,true);if(s>M.smin-8&&s<M.smax+4)grips(q,s,f)}
     else{if(k==='tip'||k==='cback')guess(q,it.s,it.f);rail(q,from?null:it.s,k==='aim'||k==='turn'?null:it.f,k==='cback'?null:it.c,true)}}
    else if(ln&&!r){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#fff',2.5);const on=s>M.smin-8&&s<M.smax+4;rail(q,on?s:null,f,it.c);if(on)grips(q,s,f)}
-   else{if(it.kind==='tip'||r)guess(q,it.s,it.f);if(r&&ln&&!r.ok){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],'#ff6a5c',2.5,[9,6])}
+   else{if(it.kind==='tip'||r)guess(q,it.s,it.f);if(r&&ln&&(!r.ok||r.near)){const s=start(it.b,f);q.line([foot(M.SX(s)),head(FX(f))],r.ok?GOLD:'#ff6a5c',2.5,[9,6])}
     if(r&&me.shown)q.way(it.path,GRN);rail(q,it.s,r||it.kind==='tip'&&!M.T?it.f:null,it.kind==='two'&&!r?null:it.c)}
    q.red([it.red.x,it.red.y]);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:[it.red]}},
   deal(){const out=[],bag=shuf([...list()]),take=f=>{const i=bag.findIndex(f);return bag.splice(i<0?0:i,1)[0]};

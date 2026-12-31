@@ -16,7 +16,7 @@ const HFR=(()=>({
 }))();
 if(typeof module!=='undefined')module.exports=HFR;
 if(typeof registerSystem==='function')(()=>{
-const{screen,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[2];
+const{GOLD,screen,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[2];
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',DARK='rgba(12,16,24,.86)',INK='#15171a';
 const n1=v=>String(Math.round(v*10)/10),tn=t=>t?t+'팁':'무회전',kan=p=>p===0?'코너':p===.5?'반 칸':p%1?Math.floor(p)+'칸 반':p+'칸';
 const NOSE=R+1.5,cut=(a,b,d=2*R)=>{const x=b[0]-a[0],y=b[1]-a[1],k=1-d/Math.hypot(x,y);return[a[0]+x*k,a[1]+y*k]};
@@ -43,6 +43,9 @@ function track(M,b,s,t=0,on=false){const a=M.A0(s/2),v=t?TIP(t):[0,3],r=fast(b,M
  for(const p of r.path.slice(1)){out.push(p);if(one(p))l=true;else if(l&&t&&two(p)){u=true;break}if(l&&!t)break}
  if(!l||t&&!u)return null;const n=M.third(t),e=out[out.length-1];
  if(!on||M!==LONG||HFR.four(s,t)==null)return[...out,cut(e,n)];const z=fourAt(s,t,n);return[...out,n,cut(n,z)]}
+// 고른 선으로 쳤을 때 코너의 공이 맞는지(v2.32). 무회전이라 1쿠션을 거울처럼 돌아 나온다: 정답 선보다 옮겨 간 만큼 도착도 옮긴다
+const hit=M=>(it,f)=>{const L=M===LONG,b=it.b,back=f=>{const a=M.A0(f);return L?(W-(a.x+(b.x-a.x)*(H+DF-a.y)/(b.y-a.y)))/D*10:(a.y+(b.y-a.y)*(-DF-a.x)/(b.x-a.x))/D*10},p=track(M,b,2*f,0);if(!p)return{ok:false};
+ const o=M.third(0),e=((2*f-back(f))-(2*it.ans-back(it.ans)))/10*D,r=FHU.ray(p[p.length-2],L?[o[0]-e,o[1]]:[o[0],o[1]+e],o);return{ok:!!r.pts.hit,path:[...p.slice(0,-2),...r.pts]}};
 LINEKIT.px.half={track,onL,LONG,SHORT};
 // ----- 그리기 -----
 const START=(q,M)=>M===LONG?q.band([[q.X(0),q.Y(H)+q.o],[q.X(W),q.Y(H)+q.o]],'rgba(255,216,77,.28)'):q.band([[q.X(0)-q.o,q.Y(0)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(7*D),q.Y(H)+q.o]],'rgba(255,216,77,.28)');
@@ -61,7 +64,7 @@ screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'하프 시스
  tipOf:(d,it,r)=>it&&(it.kind==='tip'||it.kind==='ftip')&&!r?{text:'몇 팁?'}:(t=>{const c=L?t:12-t;return{clk:t&&c,up:t?0:3,text:TXT(t,c)}})(it?it.t||0:d.t), // 답이 되는 당점은 감춘다. 긴각은 1쿠션에서 왼쪽으로 꺾이므로 순회전이 11·10·9시다
  init(d){d.s=M.S.includes(d.s)?d.s:40;d.t=[0,1,2,3].includes(d.t)?d.t:0},
  path:d=>track(M,ballAt(M,d.s),d.s,d.t,true),
- act(d,a){if(a.t==null)return false;d.t=+a.t;return true},base:[M.S0(40),M.A0(20)],
+ act(d,a){if(a.t==null)return false;d.t=+a.t;return true},hit:hit(M),best:q=>`1쿠션 ${n1(q.ans)}`,base:[M.S0(40),M.A0(20)],
  learn:d=>`<div class="seg" role="group" aria-label="당점">${[0,1,2,3].map(t=>`<button data-t="${t}" aria-pressed="${t===d.t}" style="padding-left:2px;padding-right:2px">${tn(t)}</button>`).join('')}</div><div class="res" aria-live="polite" style="margin-top:8px;min-height:44px"><b class="big">${half(d.s)}</b>${o.say(d)}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">출발이나 1쿠션의 세모를 손으로 끌어 옮깁니다.</p>`,
  grab(m,p){const f=M.onF(p),s=M.onS(p);if(m.d)return f?{k:'f'}:s?{k:'s'}:null;const now=M.start(m.q.b,m.f),a=M.num(p),c=M.at(p);
   return f?{k:'f',off:Math.abs(m.f-a)<4?m.f-a:0}:s?{k:'s',off:now!=null&&Math.abs(now-c)<6?now-c:0}:null},
@@ -75,7 +78,7 @@ screen({id:o.id,name:o.name,tag:o.tag,head:o.head,sub:o.sub,group:'하프 시스
   if(ln&&!r){const s=M.start(it.b,f);if(s!=null)q.line([M.S0(s),M.A0(f)],'#fff',2.5);rail(q,M,!bare&&s!=null&&s<=82?s:null,bare?null:f,null,bare);if(s!=null)grips(q,M,s,f)}
   else if(from)rail(q,M,null,it.s/2,null,true);
   else{if(it.kind!=='aim'||r)q.line([M.S0(it.s),M.A0(it.s/2)],'rgba(255,255,255,.75)',2);
-   if(r&&ln&&!r.ok){const s=M.start(it.b,f);if(s!=null)q.line([M.S0(s),M.A0(f)],'#ff6a5c',2.5,[9,6])}
+   if(r&&ln&&(!r.ok||r.near)){const s=M.start(it.b,f);if(s!=null)q.line([M.S0(s),M.A0(f)],r.ok?GOLD:'#ff6a5c',2.5,[9,6])}
    if(r&&me.shown)q.way(it.path,GRN);rail(q,M,it.s,it.kind==='aim'&&!r?null:it.s/2,r&&on4?HFR.four(it.s,it.t):null,bare)}
   if(seen)q.red(e);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[{x:e[0],y:e[1]}]:[]}},
  deal(){const out=[],add=z=>{z.b=z.b||ballAt(M,z.s);z.path=track(M,z.b,z.s,z.t||0,z.kind==='four');out.push(z)};

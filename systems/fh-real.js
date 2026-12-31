@@ -275,7 +275,7 @@ registerSystem({
  shoot(){const z=this.q;if(!z||z.step!=='line')return;const q=this.cur();z.step='roll';z.note='';
   z.part={read:z.adv||z.T===q.T,calc:z.adv||q.K.four||z.c===FHR.calc(z.T),line:!z.my||Math.abs(z.f-z.my.f)<=TOL} /* 고른 값으로 가는 선이 없으면 선은 따지지 않는다 */;
   this.roll(q,z.L.ang,z.f,r=>{z.res={ok:score(r)};z.step='done';const d=this.d;FHU.solved(d);if(!d.seen.includes(q.i))d.seen.push(q.i);if(z.res.ok){z.ok++;d.miss=d.miss.filter(i=>i!==q.i)}else if(!d.miss.includes(q.i))d.miss.push(q.i);
-   for(const[p]of PART)if(!z.part[p]){z.err[p]++;d.err[p]++}this.api.save();this.show()});this.show()},
+   if(!z.res.ok)for(const[p]of PART)if(!z.part[p]){z.err[p]++;d.err[p]++} /* 득점했으면 공 크기 안의 차이이므로 틀린 것으로 세지 않는다(v2.32) */ this.api.save();this.show()});this.show()},
  next(){const z=this.q,d=this.d;if(!z||z.step!=='done')return;this.stop();if(z.i+1>=z.list.length){z.end=true;FHU.finish(d,z,PASS);this.api.save()}else{z.i++;this.begin()}this.show()},
  tap(p){const z=this.q;if(!z||z.end||z.step!=='line')return false;const m=read(z.L.g,z.f);if(onStart(p))this.hold=grab('s',m&&m.s,startNum(p));else if(onFirst(p))this.hold=grab('f',z.f,firstNum(p));else return false;this.pull(p);return true},
  drag:{get(){return null},set(p){const s=curSys(),z=s.q;if(!z||z.step!=='line')return;s.pull(p)},done(){curSys().show()}},
@@ -312,9 +312,9 @@ registerSystem({
    box.innerHTML=top(q.K.four?`4쿠션 ${z.T} 라인으로 가는 선을 맞추세요`:`계산값 ${z.c}이 나오는 선을 맞추세요`,z.note||(q.K.four?'출발에 따른 보정까지 넣습니다.':'출발수에서 1쿠션수를 뺀 값입니다.')+' 출발이나 1쿠션의 세모를 끌어 옮깁니다.')+`
     <div class="g2" style="margin-top:8px">${quit}<button class="sbtn" data-go="line" ${PRI}>이 선으로 치기</button></div>`}
   else if(z.step==='roll')box.innerHTML=top('공이 구르는 중입니다',FHU.tipName(FHR.clock(z.f)))+`<div style="margin-top:8px">${quit}</div>`;
-  else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,!z.my?'고른 값으로 가는 선이 없는 배치':P.read&&P.calc?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
-   box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'맞았지만 시스템과 다른 부분이 있습니다.':'')+`
-    <div style="font-size:14px;line-height:1.5;margin:4px 0">${z.adv?`<div><b>목표 ${spotName(q,q.T)}</b>${q.K.four?'':`, 계산값 ${C}`}</div>`:''}${parts(q).filter(([p])=>!z.adv||p==='line').map(([p,n])=>`<div><b class="${said[p][0]?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
+  else{const A=q.A,P=z.part,all=PART.every(([p])=>P[p]),C=toC(q,q.T),said={read:[P.read,spotName(q,q.T)],calc:[P.calc,P.read||z.res.ok?`날 ${q.T}의 계산값은 ${C}`:P.calc?'고른 날로는 맞는 계산값':'고른 날과 맞지 않는 계산값'],line:[P.line,!z.my?'고른 값으로 가는 선이 없는 배치':P.read&&P.calc||z.res.ok?eq(q,A.s,C):P.line?'고른 값으로는 맞는 선':'고른 값과 맞지 않는 선']};
+   box.innerHTML=top(`<span class="${z.res.ok?'c-gold':'c-red'}">${z.res.ok?'득점':'빗나감'}</span>`,z.res.ok&&!all?'공의 크기가 있어 이 선으로도 맞습니다. 가장 정확한 값은 아래입니다.':'')+`
+    <div style="font-size:14px;line-height:1.5;margin:4px 0">${z.adv?`<div><b>목표 ${spotName(q,q.T)}</b>${q.K.four?'':`, 계산값 ${C}`}</div>`:''}${parts(q).filter(([p])=>!z.adv||p==='line').map(([p,n])=>`<div><b class="${said[p][0]||z.res.ok?'c-gold':'c-red'}">${p==='line'&&!z.my?'–':said[p][0]?'✓':z.res.ok?'≈':'✗'} ${n}</b> ${said[p][1]}</div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${quit}<button class="sbtn" data-go="right" ${this.play?'disabled':''}>정답대로 치기</button><button class="sbtn" data-go="next" ${PRI}>${z.i+1<N?'다음':'결과 보기'}</button></div>`}
   {const A=q.A,C=toC(q,q.T),v=show(q,A.s,C),four=q.K.four,o=q.r,p=q.w,off=Math.abs(Math.cos(A.ang)*(o.y-p.y)-Math.sin(A.ang)*(o.x-p.x)),th=Math.round(8*(1-off/2/R)*2)/2;FHU.calc(this.body,z&&z.end?false:z&&z.step!=='done'?null:{read:[`출발 ${v.S}, ${spotName(q,q.T)}`,`${q.K.ob?'빨간 공에 맞는 순간의 수구 자리와 1쿠션을 잇는 선을 뒤로 늘여 읽습니다. ':''}${FHU.atStart(v.S)}`],calc:[FHU.eq(`1쿠션 ${v.F}`,`출발 ${v.S}`,`− ${four?'라인':'계산값'} ${C}`,v.c&&`${v.c<0?'−':'+'} 보정 ${Math.abs(v.c)}`),four?`1쿠션 = 출발 − 라인${v.c?` + 보정, 보정은 (출발 − 50) ÷ 4 = ${v.c<0?'−':''}${Math.abs(v.c)}`:''}입니다.`:`${C===q.T?`날 ${FHU.jo(q.T)} 계산값도 ${C}입니다.`:`날 ${q.T}에 떨어지는 계산값은 ${C}입니다.`} 1쿠션 = 출발 − 계산값입니다.`],
    thick:q.K.ob?[`약 ${FHU.num2(th)}/8`,'수구가 빨간 공을 맞고 아래의 1쿠션을 향해 나가는 두께입니다. 앱이 굴려서 찾았습니다.']:FHU.NOTHICK,tip:FHU.tip5(A.f),first:FHU.atFirst(v.F),land:[spotName(q,q.T),four?`${say('왼쪽 단쿠션')}에서 봅니다.`:'쿠션 날에서 봅니다.']})}
@@ -333,7 +333,7 @@ registerSystem({
   else if(!z){aimLine(A,A.f,'#fff');num(A.s,A.f);goal(q.T)}
   else if(z.step==='calc')goal(z.T);
   else if(z.step==='line'){const m=aimLine(z.L,z.f,'#fff');grip({g:'f',p:inv.first(z.f)});if(m)grip(inv.start(m.s));if(!z.adv)goal(z.T)}
-  else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(!z.adv&&z.T!==q.T)goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
+  else if(z.step==='done'){if(!PART.every(([p])=>z.part[p])){const L=z.L,m=read(L.g,z.f);line([L.g,m.a],z.res.ok?'rgba(255,216,77,.95)':'#ff6a5c',2.2,[9,6])}aimLine(A,A.f,'#5fe08a');if(!z.adv&&z.T!==q.T)z.res.ok?goal(z.T,'#ffd84d','#15171a'):goal(z.T,'#d42a20','#fff');num(A.s,A.f,'#1f8a4c','#fff');goal(q.T,'#1f8a4c','#fff')}
   const at=pl?pl.r.frames[pl.i].map(([x,y])=>({x,y})):[q.w,q.r,q.y],ids=pl?pl.r.ids:['w','r','y'];
   ids.forEach((c,i)=>late(()=>drawBall(g,X(at[i].x),Y(at[i].y),Math.max(R*k,7),COL[c])));
   // 자리는 배치마다 한 번 정한다: 세 공과 정답대로 굴러가는 길을 피한다
