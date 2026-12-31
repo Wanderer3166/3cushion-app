@@ -145,6 +145,15 @@ const NOTHICK=['정할 것이 없습니다','쿠션을 먼저 맞히는 길이�
 const atStart=s=>Math.abs(s-50)<.5?`출발 ${jo(s)} ${say('왼쪽 아래 코너')}입니다.`:s<50?`출발 ${jo(s)} ${say('아래 장쿠션')}, ${say('왼쪽 아래 코너')}(50)에서 ${kan2((50-s)/5)}입니다. 한 칸에 5씩 줍니다.`:`출발 ${jo(s)} ${say('왼쪽 단쿠션')}, ${say('왼쪽 아래 코너')}(50)에서 ${kan2(inv.start(s).p)}입니다. 70까지 한 칸에 10, 그 뒤는 반 칸에 10씩 늡니다.`;
 const atFirst=f=>[`${num2(f)}`+(f<1?' (코너)':` = ${say('위 장쿠션')} ${kan2(inv.first(f))}`),f<1?`${say('오른쪽 위 코너')}를 겨냥합니다.`:`${say('오른쪽 위 코너')}가 0이고 한 칸에 10${f>50?', 50부터는 반 칸에 10':''}입니다. 틀의 포인트를 겨냥합니다.`];
 const tip5=f=>f<1?['1시 반 3팁','1쿠션이 코너(0)라 두 쿠션을 잇달아 맞아 회전이 늘어납니다. 그만큼 2시 반에서 1시 반으로 올립니다.']:['2시 반 3팁','출발과 도착에 상관없이 하나입니다. 코너를 칠 때만 1시 반으로 올립니다.'];
+// ----- 고른 선으로 쳤을 때 공이 맞는지 (v2.32, 12-31 사용자: 공의 크기가 있어 맞는 선을 틀렸다고 하지 말 것) -----
+// a에서 t를 향해 곧게 가다가 쿠션에 한 번 튕긴 길. d[0] 튕기기 전, d[1] 튕긴 뒤에 빨간 공 중심과 가장 가까워지는 거리, pts = 맞는 데까지의 길
+// NEAR: 공 중심끼리 이 거리 안이면 맞는 것으로 본다. 2R(61.5mm)에 2할(12mm)을 더했다: 세기를 한 단계만 바꿔도 엔진의 도착이 20~50mm 움직여, 그 안의 차이는 맞고 안 맞고를 가를 수 없다
+const NEAR=2*R*1.2;
+const ray=(a,t,o)=>{let p=a,x=t[0]-a[0],y=t[1]-a[1];const pts=[a],d=[];for(let n=0;n<2;n++){const l=Math.hypot(x,y)||1;x/=l;y/=l;const tx=x>0?(W-R-p[0])/x:x<0?(R-p[0])/x:1e9,ty=y>0?(H-R-p[1])/y:y<0?(R-p[1])/y:1e9,L=Math.max(0,Math.min(tx,ty)),u=Math.max(0,Math.min(L,(o[0]-p[0])*x+(o[1]-p[1])*y)),m=Math.hypot(p[0]+x*u-o[0],p[1]+y*u-o[1]);d.push(m);
+  if(m<NEAR&&d.length===pts.length){const k=Math.max(0,u-Math.sqrt(Math.max(0,4*R*R-m*m)));pts.push([p[0]+x*k,p[1]+y*k]);pts.hit=true;break}p=[p[0]+x*L,p[1]+y*L];pts.push(p);if(tx<ty)x=-x;else y=-y}return{d,pts}};
+// nearly: 맞았지만 가장 정확한 선은 아닐 때의 말. 굵은 글자만 보이는 좁은 화면에서도 뜻이 통하게 한다
+// hit가 아니면 공 크기보다 더 벗어났지만 연습의 허용 폭 안인 것이다
+const nearly=(t,hit=true)=>`<b class="c-gold">${hit?'맞았습니다. 더':'거의 맞았습니다. 더'} 정확한 선은 ${t}</b>${hit?'공의 크기가 있어 이만큼 차이가 나도 맞습니다.':'공이 스칠 듯 지나가는 차이라 맞힌 것으로 셉니다.'} `;
 // ----- 기본·심화 10문제 (v2.24, 12-30 사용자: 문제 수가 적다는 의견, 다시 풀면 새 문제가 나오는 줄 몰랐음) -----
 // d.cnt = 푼 문제 수(v2.24의 5½ 기록은 d.n. 다른 화면의 d.n은 기울기 같은 배치 값이라 쓰지 않는다. 없던 때의 기록은 푼 횟수 × 10), 심화 기록은 d.adv = {tries, best, passed}
 const APASS=7,ro=n=>/[036]$/.test(String(n))?'으로':'로';
@@ -157,4 +166,4 @@ const endText=(z,d,step,n,pass,w='문제')=>{const p=z.adv?APASS:pass,ok=z.ok>=p
 const endBtns=(z,learn,pass,next,w='문제',adv=true)=>{const go=!z.adv&&next&&z.ok>=pass,wide=go?'':'style="grid-column:1/-1"';return`<div class="g2"><button class="sbtn" data-go="learn">${learn}</button><button class="sbtn" data-go="${z.adv?'adv':'quiz'}" ${go?'':PRI}>새 ${w} 10개 더</button>${adv?`<button class="sbtn" data-go="${z.adv?'quiz':'adv'}" ${wide}>${z.adv?'기본':'심화'} 10${w}</button>`:''}${go?`<button class="sbtn" data-go="${next[0]}" ${PRI}>${next[1]}</button>`:''}</div>`};
 // one: 단계가 없는 화면. hard: 심화가 있는지
 const rec=(d,n,pass,w='문제',adv='',one=false,hard=true)=>{const a=d.adv||{},c=(o,t)=>`<div><b>${o.tries?`${o.best}/${n}`:'–'}</b><span>${t} 최고${o.passed?' · 통과':''}</span></div>`;return`<div class="stat"><div><b>${count(d)}</b><span>푼 ${w}</span></div>${c(d,'기본')}${hard?c(a,'심화'):''}</div><p style="margin-top:6px">풀 때마다 새 ${w}를 냅니다. ${hard?`기본은 ${pass}개, 심화는 ${APASS}개부터 통과이고, 심화는 언제든 먼저 풀어도 됩니다.`:`${pass}개부터 통과입니다.`}${adv?' '+adv:''}${!one&&total()?` 파이브 앤 하프 전체에서 지금까지 ${total()}문제를 풀었습니다.`:''}</p>`};
-return{nb,eq,APASS,ro,solved,total,finish,pos,starts,endText,endBtns,rec,calc,jo,num2,kan2,NOTHICK,atStart,atFirst,tip5,pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();
+return{ray,nearly,nb,eq,APASS,ro,solved,total,finish,pos,starts,endText,endBtns,rec,calc,jo,num2,kan2,NOTHICK,atStart,atFirst,tip5,pose,turn,tipDot,plainDot,firstNum,startNum,onFirst,onStart,aimFrom,grab,G,say,inv,go,BOX,nav,PRI,noTip,paint,el,aimPt,startPt,read,side,ballOn,TIP,tipName,clockName,sysPath,tipBox,drawTip}})();

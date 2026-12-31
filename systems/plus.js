@@ -20,7 +20,7 @@ const PSR=(()=>({
 }))();
 if(typeof module!=='undefined')module.exports=PSR;
 if(typeof registerSystem==='function')(()=>{
-const{screen,kit,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[1];
+const{GOLD,screen,kit,place,inside,near,pick,shuf,clamp,tipBox}=LINEKIT,{TIP}=FHU,say=FHU.say,POW=SPEEDS[1];
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',DARK='rgba(12,16,24,.86)',INK='#15171a';
 const n1=v=>String(Math.round(v*100)/100),kan=p=>p===0?'코너':p===.5?'반 칸':p%1?Math.floor(p)+'칸 반':p+'칸';
 // 화면마다 쓰는 규칙. add: 한 번 더 더하는 값, zero: 코너를 0으로 더하는지, pos: 고를 수 있는 1쿠션 자리, max: 도착의 끝
@@ -34,9 +34,13 @@ const ballAt=(s,p)=>place(u=>onS(s,p,u),.06);
 const redAt=T=>({x:clamp(T/10*D,R,W-R),y:H-R-(DF+R)});
 const endOf=(q,T)=>{const x=T/10*D,t=(H-R-q[1])/(H+DF-q[1]),n=[clamp(q[0]+(x-q[0])*t,R,W-R),H-R],r=redAt(T),dx=r.x-n[0],dy=r.y-n[1],k=1-2*R/Math.hypot(dx,dy);return[n,[n[0]+dx*k,n[1]+dy*k]]};
 // 2쿠션까지는 엔진, 도착은 자료의 숫자. 코너 가까이에서는 두 쿠션을 어느 쪽부터 맞아도 된다
-function track(M,b,s,p){const a=A0(p),t=TIP(M.clk),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),POW,t[0],3-t[1],[],130,true,true);if(!r||!r.path)return null;
+function track(M,b,s,p){const h=head(M,b,p);return h&&[...h,...endOf(h[h.length-1],M.land(s,p))]}
+function head(M,b,p){const a=A0(p),t=TIP(M.clk),r=fast(b,Math.atan2(a.y-b.y,a.x-b.x),POW,t[0],3-t[1],[],130,true,true);if(!r||!r.path)return null;
  const out=[r.path[0]];let l=false,u=false;for(const q of r.path.slice(1)){out.push(q);if(q[0]<R+1.5)l=true;if(q[1]<R+1.5)u=true;if(l&&u)break}
- if(!u)return null;return[...out,...endOf(out[out.length-1],M.land(s,p))]}
+ return u?out:null}
+// 고른 선 p로 쳤을 때 빨간 공이 맞는지(v2.32). 도착은 문제와 같은 식으로 계산한다(출발 20을 살짝 넘나들 때 식이 바뀌어 값이 튀지 않게)
+const landAs=(M,s0,s,p)=>M===F15?M.land(s,p):PSR.two(s0)?s+PSR.rate(s)*p+20:s+(p>=.5?10+20*p:M.first(Math.max(20,s),p));
+const hit=M=>(it,p)=>{const s=startOf(it.b,p),h=s!=null&&head(M,it.b,p);if(!h)return{ok:false};const o=redAt(it.T),c=[o.x,o.y],go=(h,T)=>FHU.ray(h[h.length-1],[T/10*D,H+DF],c),A=head(M,it.b,it.p),r=go(h,landAs(M,it.s,s,p)),early=r.pts.hit&&r.d.length===1&&go(A,it.T).d.length>1;return{ok:!!r.pts.hit&&!early&&(r.d.length<2||r.pts[1][1]>H-R-1),path:[...h.slice(0,-1),...r.pts]}};
 const sum=(M,s,p)=>{const T=n1(M.land(s,p)),f=n1(M.first(s,p)),v=M.add(s);return v?`출발 ${s} + 1쿠션 ${f} + ${v} = 도착 ${T}`:p===0?`출발 ${s}에서 코너 = 도착 ${T}`:`출발 ${s} + 1쿠션 ${f} = 도착 ${T}`};
 const cornerWhy=(M,s)=>M.add(s)?`출발 ${s}에 ${M.add(s)}${M.add(s)===15?'를':'을'} 더해 ${s+M.add(s)}입니다.`:s===20?'출발 20에서 코너를 치면 37.5입니다.':`출발 ${s}${s===60?'이면 그대로 60':`${FHU.jo(s,'과','와').slice(-1)} 60의 한가운데, ${n1(PSR.corner(s))}`}입니다.`;
 LINEKIT.px.plus={track,startOf,onS,PLUS,F15};
@@ -62,7 +66,7 @@ function make(o){const M=o.M||PLUS,lim=(s,p)=>{while(p>0&&M.land(s,p)>M.max)p-=.
 screen({id:o.id,name:o.name,head:o.head,sub:o.sub,group:'플러스 시스템',navName:'플러스 종류',tabs:TABS,clk:M.clk,tipText:M.tip,src:o.src||SRC,
  init(d){d.s=o.S.includes(d.s)?d.s:o.s0;d.p=lim(d.s,POS.includes(d.p)?d.p:1)},
  path:d=>{const b=ballAt(d.s,d.p);return b&&track(M,b,d.s,d.p)},
- act:()=>false,base:[S0(o.s0),A0(1)],
+ act:()=>false,hit:hit(M),best:q=>`1쿠션 ${FHU.kan2(q.ans)}`,base:[S0(o.s0),A0(1)],
  learn:d=>`<div class="res" aria-live="polite" style="margin-top:4px;min-height:44px"><b class="big">${sum(M,d.s,d.p)}</b>${d.p===0?cornerWhy(M,d.s):`1쿠션은 ${say('왼쪽 위 코너')}에서 ${kan(d.p)}입니다.`}</div><p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">출발과 1쿠션의 세모를 손으로 끌어 옮깁니다.</p>`,
  grab(m,p){const f=p.x<D*.8&&p.y<H-D*.7,s=p.y>H-D*.7;if(m.d)return f?{k:'p'}:s?{k:'s'}:null;const now=startOf(m.q.b,m.f),x=p.x/D*10,y=p.y/D;
   return f?{k:'p',off:Math.abs(m.f-y)<.4?m.f-y:0}:s?{k:'s',off:now!=null&&Math.abs(now-x)<6?now-x:0}:null},
@@ -76,7 +80,7 @@ screen({id:o.id,name:o.name,head:o.head,sub:o.sub,group:'플러스 시스템',na
   else if(from){rail(q,0,it.T,[[0,'코너',1]],false,true)}
   else if(bare){rail(q,it.s,null,it.kind==='corner'?[[0,'코너',1]]:[],true,true);if(it.kind!=='pos')line(q,it.s,it.p,'rgba(255,255,255,.75)')}
   else{rail(q,it.s,r?it.T:null,it.kind==='corner'?[[0,'코너',1]]:labels(M,it.s,r?it.p:null,2),true);if(r||it.kind==='corner')line(q,it.s,it.p,'rgba(255,255,255,.75)');
-   if(r&&ln&&!r.ok){const s2=startOf(it.b,f);if(s2!=null)q.line([S0(s2),A0(f)],'#ff6a5c',2.5,[9,6])}
+   if(r&&ln&&(!r.ok||r.near)){const s2=startOf(it.b,f);if(s2!=null)q.line([S0(s2),A0(f)],r.ok?GOLD:'#ff6a5c',2.5,[9,6])}
    if(r&&me.shown)q.way(it.path,GRN)}
   if(seen)q.red([end.x,end.y]);return{b:from?null:it.b,key:o.id+'q'+me.q.i,soon:[it.path],balls:seen?[end]:[]}},
  calc:d=>{const s=d.s,p=d.p,T=n1(M.land(s,p)),f=n1(M.first(s,p)),v=M.add(s),c0=p===0&&!M.zero(s),two=M!==F15&&PSR.two(s),rt=n1(PSR.rate(s));return{read:[`출발 ${s}, 도착 ${T}`,`${say('왼쪽 아래 코너')}가 0이고 한 칸에 10입니다. 출발과 도착을 같은 ${say('아래 장쿠션')}에서 읽습니다.`],
