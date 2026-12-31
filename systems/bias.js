@@ -17,6 +17,9 @@ const BKR=(()=>{
  sunOb:v=>2+v/2, southOb:v=>1+v/2,       // 1적구값 → 코너에서 센 칸
  // 1적구를 1쿠션과 나란히 보내는 두께(8등분). a 쿠션을 따라가는 거리, b 쿠션으로 들어가는 거리
  along:(a,b,hi=6)=>Math.max(1,Math.min(hi,Math.round(8*(1-b/Math.hypot(a,b))+.7))),
+ // 당점 번호의 시각. left: 왼쪽으로 돌리는 화면
+ hm:(n,left)=>{let m=n%1?Math.round(n*4.5)*10:n*45;if(left)m=-m;m=(m+720)%720;const h=Math.floor(m/60)||12;return`${h}시${m%60?' '+m%60+'분':''}`},
+ LIE:['','거의 똑바로','조금 비스듬히','45도쯤으로','많이 비스듬히','꽤 누워서','거의 쿠션을 따라 누워서'],HOW:['','살짝 스치듯','얇게','절반보다 조금 얇게','딱 절반을','절반보다 조금 두껍게','두껍게'],
  clock:n=>.75*n, tip:(v,T)=>(v+T)/5,
  cuts:(S,t)=>[3,2,1].map(th=>[th,t-(S-th)]).filter(([th,u])=>th<=S&&u>=0&&u<=3&&(S<=3?th===S:true))
 }})();
@@ -26,10 +29,9 @@ const{screen,ops,near,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,POW=[SPEEDS[1]
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',SKY='#9be7ff',DARK='rgba(12,16,24,.86)',INK='#15171a',NOSE=R+1.5,VIO='color:light-dark(#7a3fb0,#e3b8ff)',BLU='color:light-dark(#0b6a8f,#9be7ff)';
 const n1=v=>(v<0?'−':'')+String(Math.round(Math.abs(v)*10)/10),pm=(v,w)=>`${v<0?'−':'+'} ${w} ${n1(Math.abs(v))}`,kan=v=>v===0?'코너':FHU.kan2(v),tn=t=>t===0?'무회전':t+'팁';
 // 쉬운 말(12-31 사용자: 두께 설명을 도저히 이해할 수 없다): 셈하는 각도 대신 점선이 쿠션에 들어가는 모양과 그림으로 말한다
-const LIE=['','거의 똑바로','조금 비스듬히','45도쯤으로','많이 비스듬히','꽤 누워서','거의 쿠션을 따라 누워서'],HOW=['','살짝 스치듯','얇게','절반보다 조금 얇게','딱 절반을','절반보다 조금 두껍게','두껍게'];
+const{LIE,HOW}=BKR;
 const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-// 당점 번호의 시각. left: 왼쪽으로 돌리는 화면
-const hm=(n,left)=>{let m=n%1?Math.round(n*4.5)*10:n*45;if(left)m=-m;m=(m+720)%720;const h=Math.floor(m/60)||12;return`${h}시${m%60?' '+m%60+'분':''}`},NUM=(n,left)=>n===0?'0번 · 12시 3팁':`${n1(n)}번 · ${hm(n,left)} 3팁`;
+const hm=BKR.hm,NUM=(n,left)=>n===0?'0번 · 12시 3팁':`${n1(n)}번 · ${hm(n,left)} 3팁`;
 // ----- 자리와 길 -----
 // g: {o 1적구, from 두 공을 이은 선이 틀과 만나는 점, S 사우스 여부, T 도착 칸}
 const endAt=g=>g.S?[R,clamp(g.T*D,R,H-R)]:[clamp(W-g.T*D,R,W-R),H-R],redAt=g=>{const m=endAt(g);return g.S?{x:m[0]+85,y:m[1]+85}:{x:m[0]-85,y:m[1]-85}};

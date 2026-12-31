@@ -53,7 +53,7 @@ const nav=(now,tabs)=>{const e=el('dhNav');if(e)e.innerHTML=tabs.map(([id,a,b])=
 // ----- 그리기 -----
 const DARK='rgba(12,16,24,.86)';
 function kit(g,h){const u=FHU.paint(g,h),{X,Y,k,fr}=h,{fs}=u,obs=[];
- const tag=(x,y,t,bg,fg,big,x0)=>{const f=big?fs*1.15:fs,F=`800 ${f}px "Noto Sans KR",sans-serif`;g.font=F;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;if(x0!=null)x=x0+a;/* x0: 왼쪽 끝을 여기에 맞춘다(틀의 포인트를 가리지 않게) */x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */
+ const tag=(x,y,t,bg,fg,big,x0)=>{const sm=big>0&&big<1,f=sm?fs*big:big?fs*1.15:fs,F=`800 ${f}px "Noto Sans KR",sans-serif`;g.font=F;const w=Math.max(f*(sm?1.2:1.5),g.measureText(t).width+f*(sm?.35:.6)),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;if(x0!=null)x=x0+a;/* x0: 왼쪽 끝을 여기에 맞춘다(틀의 포인트를 가리지 않게) */x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */
   u.note(x,y,w,hh);u.pen(()=>{g.save();g.font=F;g.textAlign='center';g.textBaseline='middle';g.translate(x,y);FHU.turn(g);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()},[x,y,w,hh,bg===DARK?1:0]);obs.push({x:(x-X(0))/k,y:(y-Y(0))/k});return x+a};
  const o=fr*.5;
  // 틀 위의 숫자. e: b 아래, r 오른쪽 / p는 오른쪽 아래 코너에서의 칸 수
