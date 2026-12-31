@@ -48,8 +48,8 @@ const nav=(now,tabs)=>{const e=el('dhNav');if(e)e.innerHTML=tabs.map(([id,a,b])=
 // ----- 그리기 -----
 const DARK='rgba(12,16,24,.86)';
 function kit(g,h){const u=FHU.paint(g,h),{X,Y,k,fr}=h,{fs}=u,obs=[];
- const tag=(x,y,t,bg,fg,big)=>{const f=big?fs*1.15:fs,F=`800 ${f}px "Noto Sans KR",sans-serif`;g.font=F;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */
-  u.note(x,y,w,hh);u.pen(()=>{g.save();g.font=F;g.textAlign='center';g.textBaseline='middle';g.translate(x,y);FHU.turn(g);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()},[x,y,w,hh,bg===DARK?1:0]);obs.push({x:(x-X(0))/k,y:(y-Y(0))/k})};
+ const tag=(x,y,t,bg,fg,big,x0)=>{const f=big?fs*1.15:fs,F=`800 ${f}px "Noto Sans KR",sans-serif`;g.font=F;const w=Math.max(f*1.5,g.measureText(t).width+f*.6),hh=f*1.35,a=geo.rot?hh/2:w/2,b=geo.rot?w/2:hh/2;if(x0!=null)x=x0+a;/* x0: 왼쪽 끝을 여기에 맞춘다(틀의 포인트를 가리지 않게) */x=clamp(x,X(0)-fr+a+1,X(W)+fr-a-1);y=clamp(y,Y(0)-fr+b+1,Y(H)+fr-b-1);/* 틀 밖으로 잘리지 않게 */
+  u.note(x,y,w,hh);u.pen(()=>{g.save();g.font=F;g.textAlign='center';g.textBaseline='middle';g.translate(x,y);FHU.turn(g);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(-w/2,-hh/2,w,hh,hh*.4):g.rect(-w/2,-hh/2,w,hh);g.fill();g.fillStyle=fg;g.fillText(t,0,f*.04);g.restore()},[x,y,w,hh,bg===DARK?1:0]);obs.push({x:(x-X(0))/k,y:(y-Y(0))/k});return x+a};
  const o=fr*.5;
  // 틀 위의 숫자. e: b 아래, r 오른쪽 / p는 오른쪽 아래 코너에서의 칸 수
  const rim=(e,p,t,col,on)=>tag(e==='b'?X(W-p*D):X(W)+o,e==='b'?Y(H)+o:Y(H-p*D),t,on?col:DARK,on?'#15171a':col,on);
@@ -58,7 +58,7 @@ function kit(g,h){const u=FHU.paint(g,h),{X,Y,k,fr}=h,{fs}=u,obs=[];
  const way=(p,c,w=3,dash)=>{if(!p)return;u.line(p.map(([x,y])=>({x,y})),c,w,dash);const t=p[p.length-1];g.fillStyle=c;g.strokeStyle='#15171a';g.lineWidth=1.5;g.beginPath();g.arc(X(t[0]),Y(t[1]),6,0,7);g.fill();g.stroke()};
  const ball=(b,c=COL.w)=>u.late(()=>drawBall(g,X(b.x),Y(b.y),Math.max(R*k,7),c),c!==COL.w),red=p=>{const[x,y]=Array.isArray(p)?p:land(p);ball({x,y},COL.r)};
  const grip=(x,y,dx,dy,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(X(x)+dx*3,Y(y)+dy*3);g.lineTo(X(x)+dx*17-dy*8,Y(y)+dy*17-dx*8);g.lineTo(X(x)+dx*17+dy*8,Y(y)+dy*17+dx*8);g.fill()};
- return{...u,g,X,Y,o,tag,rim,six,band,way,ball,red,grip,obs}}
+ return{...u,g,X,Y,k,o,tag,rim,six,band,way,ball,red,grip,obs}}
 const startSide=(q,top)=>q.band([[q.X(0)-q.o,q.Y(H-top*D)],[q.X(0)-q.o,q.Y(H)+q.o],[q.X(2*D),q.Y(H)+q.o]],'rgba(255,216,77,.62)');
 const sNum=(q,s,on)=>q.pill(FHU.inv.start(s),String(Math.round(s)),on?'#ffd84d':'rgba(12,16,24,.86)',on?'#15171a':'#ffd84d',on);
 const fNum=(q,f,bg='#ff9d94',fg='#15171a')=>q.pill({g:'f',p:inv.first(f)},String(Math.round(f)),bg,fg,true);

@@ -47,10 +47,12 @@ function rail(q,s,T,ps,showS,bare){const{X,Y,o}=q,bot=(v,bg,fg,big)=>q.tag(X(v/1
  if(!bare)for(let v=0;v<=80;v+=10)if(!hide(v))bot(v,DARK,YEL);
  if(showS&&T!=null&&Math.abs(s-T)<4)q.tag(X(s/10*D),Y(H)+o,n1(s)===n1(T)?'출발 = 도착 '+n1(T):`출발 ${n1(s)} · 도착 ${n1(T)}`,PUR,INK,true);
  else{if(showS)bot(s,YEL,INK,true);if(T!=null)bot(T,PUR,INK,true)}
- for(const[p,t,on]of ps)q.tag(X(0)-o,Y(p*D),t,on===2?'#1f8a4c':on?PNK:DARK,on===2?'#fff':on?INK:PNK,!!on)}
-const POS=[0,.5,1,1.5,2],labels=(M,s,hot,mark=1)=>POS.filter(p=>p===0||p===hot||M.pos(s,p)).map(p=>[p,p===0&&!M.zero(s)?'코너':n1(M.first(s,p)),p===hot?mark:0]);
+ // 단쿠션 숫자는 포인트(흰 점) 바로 안쪽에서 시작한다. 돌려주는 값은 고른 숫자의 오른쪽 끝(세모를 그 옆에 그린다)
+ let end=0;for(const[p,t,on]of ps){const e=q.tag(0,Y(p*D),t,on===2?'#1f8a4c':on?PNK:DARK,on===2?'#fff':on?INK:PNK,!!on,X(0)-o*1.1);if(on)end=(e-X(0))/q.k}return end}
+// 단쿠션에 적는 것(12-31 사용자: 2.75 같은 값은 뜻을 알 수 없음, 포인트의 값을 적고 칠 숫자만 그대로): 플러스 2는 한 칸의 값이 출발마다 달라 포인트에는 칸 수를 적는다. 플러스와 15시스템은 자리마다 값이 하나라 그 숫자를 적는다
+const POS=[0,.5,1,1.5,2],labels=(M,s,hot,mark=1)=>{const two=M!==F15&&PSR.two(s);return[...new Set([...POS,...(hot!=null?[hot]:[])])].filter(p=>p===hot||hot==null||Math.abs(p-hot)>.3).filter(p=>p===0||p===hot||(two?p%1===0:M.pos(s,p))).map(p=>[p,p===0&&!M.zero(s)?'코너':two&&p!==hot&&p?kan(p):n1(M.first(s,p)),p===hot?mark:0])};
 const line=(q,s,p,c,w=2,dash)=>q.line([S0(s),A0(p)],c,w,dash);
-const grips=(q,s,p)=>{q.grip(clamp(s/10*D,R,W-R),H,0,-1,YEL);q.grip(0,Math.max(R,p*D),1,0,PNK)};
+const grips=(q,s,p,end=0)=>{q.grip(clamp(s/10*D,R,W-R),H,0,-1,YEL);q.grip(end,Math.max(R,p*D),1,0,PNK)};
 const TABS=[['ps-plus','플러스','출발 20 이상'],['ps-two','플러스 2','출발 20 안쪽'],['ps-15','15시스템','3팁, 도착 50 안쪽']];
 const DIFF=`<div class="box"><h3>플러스와 플러스 2의 차이</h3><ul><li>둘 다 <b>단쿠션 → 장쿠션 → 장쿠션</b>으로 돌아오는 길이고, 숫자를 <b>더해서</b> 도착을 구합니다.</li><li><b>플러스</b>: 출발이 20 이상일 때. 출발 + 1쿠션 = 도착.</li><li><b>플러스 2</b>: 출발이 20 안쪽일 때. 한 번 더 <b>20</b>을 더합니다. 이름의 2가 이 20입니다.</li><li>이름은 사람마다 다르게 씁니다. 두 구간을 묶어 모두 플러스 투라고 부르는 강의도 많습니다. 부르는 이름이 달라도 숫자는 같습니다.</li><li>수구와 도착이 모두 가까우면 당점을 옆으로 내려 <b>15시스템</b>으로도 칠 수 있습니다.</li></ul></div>`;
 const TIPS=tipBox('1시 반 3팁',['두 시스템 모두 <b>1시 반 3팁</b>입니다.','강의에서 「2팁」이라고 하는 당점이 이 자리입니다.','연습: 출발 60에서 코너를 쳐서 60으로 돌아오면 당점과 세기가 맞는 것입니다.']);
@@ -67,10 +69,10 @@ screen({id:o.id,name:o.name,head:o.head,sub:o.sub,group:'플러스 시스템',na
  drag(h,p,d){if(h.k==='s')d.s=near(o.S,p.x/D*10);else d.p=near(POS,p.y/D);d.p=lim(d.s,d.p)},
  move(h,p,q){let v;if(h.k==='p')v=p.y/D+h.off;else{const s=S0(p.x/D*10+h.off),dx=s.x-q.b.x;if(dx<=1)return null;v=(q.b.y-(s.y-q.b.y)*(q.b.x+DF)/dx)/D}return clamp(Math.round(v*20)/20,0,2.6)},
  dir(d,it,f){if(f!=null)return[it.b,A0(f)];const z=d||it;return[S0(z.s),A0(z.p)]},
- drawLearn(q,d,me){const b=ballAt(d.s,d.p),T=M.land(d.s,d.p),p=track(M,b,d.s,d.p);rail(q,d.s,T,labels(M,d.s,d.p),true);line(q,d.s,d.p,'rgba(255,255,255,.75)');if(me.shown)q.way(p,GRN);{const e=redAt(T);q.red([e.x,e.y])}grips(q,d.s,d.p);return{b,key:o.id+[d.s,d.p],soon:[p],balls:[redAt(T)]}},
+ drawLearn(q,d,me){const b=ballAt(d.s,d.p),T=M.land(d.s,d.p),p=track(M,b,d.s,d.p),end=rail(q,d.s,T,labels(M,d.s,d.p),true);line(q,d.s,d.p,'rgba(255,255,255,.75)');if(me.shown)q.way(p,GRN);{const e=redAt(T);q.red([e.x,e.y])}grips(q,d.s,d.p,end);return{b,key:o.id+[d.s,d.p],soon:[p],balls:[redAt(T)]}},
  drawQuiz(q,it,f,r,me){const ln=it.kind==='line',end=redAt(it.T),s=ln&&!r?startOf(it.b,f):it.s,seen=!['corner','back'].includes(it.kind)||r,bare=it.adv&&!r,from=it.kind==='from'&&!r;
-  if(ln&&!r){const near5=s!=null?clamp(Math.round(s),0,80):0;rail(q,0,null,bare?[]:[...labels(M,o.two?near(o.S,near5):30,null).filter(([p])=>Math.abs(p-f)>.3),[f,M===PLUS&&!o.two&&f<.45?'코너 쪽':n1(Math.round(M.first(clamp(o.two?Math.min(s==null?0:s,19):Math.max(s==null?20:s,20),0,80),f))),1]],false,bare);
-   if(s!=null){q.line([{x:s/10*D,y:H+DF},A0(f)],'#fff',2.5);if(s<80)grips(q,s,f)}}
+  if(ln&&!r){const near5=s!=null?clamp(Math.round(s),0,80):0,end=rail(q,0,null,bare?[]:[...labels(M,o.two?near(o.S,near5):30,null).filter(([p])=>Math.abs(p-f)>.3),[f,M===PLUS&&!o.two&&f<.45?'코너 쪽':n1(Math.round(M.first(clamp(o.two?Math.min(s==null?0:s,19):Math.max(s==null?20:s,20),0,80),f))),1]],false,bare);
+   if(s!=null){q.line([{x:s/10*D,y:H+DF},A0(f)],'#fff',2.5);if(s<80)grips(q,s,f,end)}}
   else if(from){rail(q,0,it.T,[[0,'코너',1]],false,true)}
   else if(bare){rail(q,it.s,null,it.kind==='corner'?[[0,'코너',1]]:[],true,true);if(it.kind!=='pos')line(q,it.s,it.p,'rgba(255,255,255,.75)')}
   else{rail(q,it.s,r?it.T:null,it.kind==='corner'?[[0,'코너',1]]:labels(M,it.s,r?it.p:null,2),true);if(r||it.kind==='corner')line(q,it.s,it.p,'rgba(255,255,255,.75)');
