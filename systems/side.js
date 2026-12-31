@@ -120,7 +120,7 @@ function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=
  grab(m,p){if(!m.d)return null;const c=spots(m.d).map(([k,b])=>[k,far(b,p)]).sort((a,b)=>a[1]-b[1])[0];return c[1]<D*.75?{k:c[0]}:null},
  drag(h,p,d){if(h.k==='b'){const e=edge(G(d));if(p.y-e.y>D*.4)shift(d,'s',(p.x-e.x)/(p.y-e.y)*LEN/D)}else o.drag(h.k,p,d,(k,v)=>shift(d,k,v));fix(d)},
  move:()=>null,
- dir(d,it){const z=d||it,h=hitAt(G(z),d?d.th:use(it));return[h.b,h.g]},
+ face:z=>[cueAt(G(z)),G(z).o],dir(d,it){const z=d||it,h=hitAt(G(z),d?d.th:use(it));return[h.b,h.g]},
  drawLearn(q,d,me){const g=G(d),h=hitAt(g,d.th),p=pathOf(d,d.th),r=redAt(g.T);slopeDraw(q,g,o.slopeText(d),o.bar);o.rail(q,d,{all:true});if(me.shown)q.way(p,GRN);
   q.ball(h.o,COL.y);q.red([r.x,r.y]);ghost(q,h.g);return{b:h.b,key:o.id+id(d),soon:[p],balls:[h.o,r]}},
  drawQuiz(q,it,f,r,me){const g=G(it),h=hitAt(g,use(it)),e=redAt(g.T),hid=it.kind==='start'||TOLD.includes(it.kind);if(r||it.line)slopeDraw(q,g,r||it.lean?o.slopeText(it):'',o.bar);o.rail(q,it,{all:!!r,kind:it.kind,bare:it.adv&&!r});

@@ -246,7 +246,12 @@ registerSystem({
     ${s===2&&ms.length>1?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${hows(ms,z.how,`flex:${ms.length} 1 ${ms.length*70}px;min-width:0`)}${quit('style="flex:1 1 84px;padding:0 2px;min-height:36px"')}</div>`:cell?'':`<div class="g2" style="margin-top:6px${nx?';grid-template-columns:repeat(3,minmax(0,1fr))':''}">${quit()}${nx?`<button class="sbtn" data-go="alt" style="padding:0 2px">${nx[0]===z.f&&ms.length>1?MXA.HOW(q.of(...nx))+' 보기':'다른 길'}</button>`:''}<button class="sbtn" data-go="next" ${s===3?PRI:'disabled'}>다음</button></div>`}`}
   {const f=z?z.see:this.fam,q=z?z.end?null:z.list[z.i].q:get(d.at),ok=q&&f&&q.yes[f],on=ok&&(!z||z.step===3);let c=null;if(on){const h=z?z.si:this.how,a=q.of(f,h);c=MXA.calc(a,q.way(f,h));c.title=`${MXA.NAME(a)} 계산 과정`}FHU.calc(this.body,on?c:z&&!z.end?null:false)}
   el('dhRec').innerHTML=FHU.rec(d,N,PASS,'문제',d.cnt?`시스템 고르기는 ${d.t1||0}번, 계산은 ${d.t2||0}번 맞혔습니다.`:'',true,true);this.api.render()},
- dir(){return null},
+ // 당구대가 돌 방향(v2.30, 12-31 사용자: 자동인데 돌지 않는 배치가 있음). 시스템을 고르기 전에는 답이 드러나지 않게 수구가 앞에 오도록만 하고,
+ // 시스템이 정해지면 그 길로 맞춘다. 값을 고르기 전에는 1적구나 1쿠션 숫자판의 가운데를 보아 겨냥이 드러나지 않는다
+ dir(){const z=this.q,d=this.d;if(!d)return null;if(z&&z.end)return this.to||null;const q=z?z.list[z.i].q:get(d.at),w=q.L.w;if(z&&z.step===1)return this.to=[w,{x:W/2,y:H/2}];
+  const s2=z&&z.step===2,f=z?s2?z.f:z.see:this.fam,h=z?s2?z.how:z.si:this.how,a=q.yes[f]&&q.of(f,h);
+  if(s2){const n=NUM[a.id];return this.to=[w,a.o?q.L[a.o]:mp(a.m,n.F((n.f[0]+n.f[n.f.length-1])/2))]}
+  const p=((a||q.no[f])&&q.way(f,h)||q.way(q.k)).path;return this.to=p.slice(0,2).map(([x,y])=>({x,y}))},
  draw(g,h){const d=this.d;if(!d)return;if(this.rot!==FHU.pose()){this.rot=FHU.pose();setTimeout(()=>{if(curSys()===this&&el('dhBox')){this.guide();this.show()}})}
   const z=this.q;this.avoid=[];if(z&&z.end)return;const u=kit(g,h),q=z?z.list[z.i].q:get(d.at),s=z?z.step:3,f=z?s===1?null:s===2?z.f:z.see:this.fam,hw=z?s===2?z.how:z.si:this.how,a=f&&q.yes[f]&&q.of(f,hw),bad=z?s===2&&!z.p1?z.pick:null:a?null:f,soon=[];let tip=null;
   if(bad&&q.no[bad]){const w=q.way(bad);if(w){u.line(w.path.map(([x,y])=>({x,y})),RED,2.5,[9,6]);soon.push(w.path)}}
