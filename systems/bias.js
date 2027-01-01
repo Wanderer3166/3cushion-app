@@ -78,6 +78,9 @@ function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=
  const list=()=>good||(good=all.filter(z=>!skip.has(id(z))&&cueAt(G(z))&&ways(z).length)),has=z=>list().some(a=>id(a)===id(z));
  // 옮기려는 자리로 갈 수 없으면 나머지 값이 가장 가까운 배치로
  const shift=(d,k,v)=>{const e=a=>Math.abs(a[k]-v)*10+ks.reduce((s,n)=>s+(n===k?0:Math.abs(a[n]-d[n])*(n===o.near?1:3)),0),b=list().reduce((x,y)=>e(y)<e(x)?y:x);for(const n of ks)d[n]=b[n]};
+ // 당점 응용(v2.39): 수구·노란 공·두께는 그대로 두고 도착만 바꾼 배치들. 식을 거꾸로 읽은 것
+ const alts=z=>o.keys.T.map(T=>({...z,T})).filter(has).map(a=>[a.T,ways(a)[z.i]||ways(a)[0]]);
+ const altRow=z=>{const A=alts(z);return A.length<2?'':`<p style="margin:8px 0 4px;font-size:13px;color:var(--mute);text-align:center">같은 배치에서 당점만 바꾸면</p><div class="seg" role="group" aria-label="당점을 바꾼 도착">${A.map(([T,w])=>`<button data-t="${T}" aria-pressed="${T===z.T}" style="padding-left:1px;padding-right:1px;line-height:1.25;font-size:13px">${o.altTip(w[1])}<br>${kan(T/o.per)}</button>`).join('')}</div>`};
  const pathOf=(z,w)=>real(G(z),w[0],w[1]),spots=z=>{const g=G(z);return[['b',cueAt(g)],['o',g.o],['r',redAt(g)]]};
  const calc=z=>{const w=z.o?use(z):now(z),p=pathOf(z,w),c=o.calc(z,w);if(!p)return c;const g=G(z),a=g.S?p.one[1]/D:(W-p.one[0])/D,b=g.S?(W-p.two[0])/D:p.two[1]/D,r=v=>FHU.num2(Math.round(v*10)/10);
   return{...c,first:[`${say(g.S?'오른쪽 단쿠션':'위 장쿠션')} ${r(a)}칸쯤`,`내 공이 처음 닿는 쿠션 자리입니다. ${say('오른쪽 위 코너')}에서 셉니다. 여기를 겨냥하는 것이 아니라, 친 뒤에 두께를 맞게 맞혔는지 확인하는 자리입니다. 그다음에는 ${say(g.S?'위 장쿠션':'오른쪽 단쿠션')} ${r(b)}칸쯤에 닿습니다.`]}};
@@ -85,8 +88,8 @@ function make(o){const ks=Object.keys(o.keys),id=z=>ks.map(k=>z[k]).join('/'),G=
  tipOf:(d,it,r)=>{if(it&&!r&&it.kind!=='land')return{text:o.askTip};return o.tipShow((it?use(it):now(d))[1])}, // 문제에서는 답이 되는 당점을 감춘다
  init(d){if(!has(d))Object.assign(d,o.z0);d.i=d.i||0},
  path:d=>pathOf(d,now(d)),
- act(d,a){if(a.w==null)return false;d.i=+a.w;return true},base:[cueAt(G(o.z0)),G(o.z0).o],
- learn:d=>{const w=ways(d),n=now(d);return o.learn(d,n)+(w.length>1?`<div class="seg" role="group" aria-label="두께와 회전으로 나누는 방법" style="margin-top:6px">${w.map((a,i)=>`<button data-w="${i}" aria-pressed="${a===n||id(a)===id(n)&&a[0]===n[0]}" style="padding-left:2px;padding-right:2px;line-height:1.25">${a[0]}/8<br>${tn(a[1])}</button>`).join('')}</div>`:'')+HINT},
+ act(d,a){if(a.t!=null){const T=+a.t;if(!has({...d,T})||T===d.T)return false;d.T=T;return true}if(a.w==null)return false;d.i=+a.w;return true},base:[cueAt(G(o.z0)),G(o.z0).o],
+ learn:d=>{const w=ways(d),n=now(d);return o.learn(d,n)+(w.length>1?`<div class="seg" role="group" aria-label="두께와 회전으로 나누는 방법" style="margin-top:6px">${w.map((a,i)=>`<button data-w="${i}" aria-pressed="${a===n||id(a)===id(n)&&a[0]===n[0]}" style="padding-left:2px;padding-right:2px;line-height:1.25">${a[0]}/8<br>${tn(a[1])}</button>`).join('')}</div>`:'')+altRow(d)+HINT},
  grab(m,p){if(!m.d)return null;const c=spots(m.d).map(([k,b])=>[k,far(b,p)]).sort((a,b)=>a[1]-b[1])[0];return c[1]<D*.75?{k:c[0]}:null},
  drag(h,p,d){const i=d.i;o.drag(h.k,p,d,(k,v)=>shift(d,k,v));d.i=i<ways(d).length?i:0},
  move:()=>null,
@@ -127,7 +130,7 @@ const sunTh=z=>{const g=sunG(z);return BKR.along(g.o.x-g.from.x,g.from.y-g.o.y)}
 const sunEq=z=>FHU.eq(`당점 ${n1(BKR.sun(z))}번`,`출발 ${n1(z.s)}`,pm(z.v,'노란 공'),`+ 도착 ${z.T}`,z.g&&`− 떨어진 ${z.g}칸 × 1`);
 const nums=(z,sum)=>`${n1(z.s)} ${z.v<0?'−':'+'} ${n1(Math.abs(z.v))} + ${z.T}${z.g?` − ${n1(z.s+z.v+z.T-sum)}`:''} = ${n1(sum)}`;
 const thickRow=(th,where,S)=>[`${th}/8`,`${pair(th,S)}하늘색 점선이 ${where}에 ${LIE[th]} 들어갑니다. 이럴 때는 노란 공을 ${HOW[th]} 맞힙니다. 그러면 노란 공이 쿠션을 따라 옆으로 비켜나서 내 공과 다시 부딪치지 않습니다.`];
-make({id:'bk-sun',skip:'-2/-2/3/0 -2/-2/4/1 -2/-1/2/0 -2/-1/3/1 -2/-1/4/1 -2/0/1/0 -2/0/2/1 -2/0/3/1 -2/1/0/0 -2/1/1/0 -2/1/1/1 -2/1/2/0 -2/1/2/1 -2/1/3/1 -2/2/0/0 -2/2/0/1 -2/2/1/0 -2/2/1/1 -2/2/2/1 -2/3/0/0 -2/3/0/1 -2/3/1/1 -1/-2/2/0 -1/-2/3/0 -1/-2/3/1 -1/-1/1/0 -1/-1/2/0 -1/-1/2/1 -1/0/1/1 -1/0/2/1 -1/1/0/1 -1/1/1/1 -1/2/0/1 -1/2/1/1 -1/2/4/1 -1/3/3/1 0/-2/2/1',tag:'비껴치기 일출일몰',name:'비껴치기 일출일몰 시스템',head:'<b>비껴치기</b> 일출일몰',sub:'숫자 세 개를 더하면 당점이 나옵니다.',near:'s',
+make({id:'bk-sun',per:2,altTip:n=>n1(n)+'번',skip:'-2/-2/3/0 -2/-2/4/1 -2/-1/2/0 -2/-1/3/1 -2/-1/4/1 -2/0/1/0 -2/0/2/1 -2/0/3/1 -2/1/0/0 -2/1/1/0 -2/1/1/1 -2/1/2/0 -2/1/2/1 -2/1/3/1 -2/2/0/0 -2/2/0/1 -2/2/1/0 -2/2/1/1 -2/2/2/1 -2/3/0/0 -2/3/0/1 -2/3/1/1 -1/-2/2/0 -1/-2/3/0 -1/-2/3/1 -1/-1/1/0 -1/-1/2/0 -1/-1/2/1 -1/0/1/1 -1/0/2/1 -1/1/0/1 -1/1/1/1 -1/2/0/1 -1/2/1/1 -1/2/4/1 -1/3/3/1 0/-2/2/1',tag:'비껴치기 일출일몰',name:'비껴치기 일출일몰 시스템',head:'<b>비껴치기</b> 일출일몰',sub:'숫자 세 개를 더하면 당점이 나옵니다.',near:'s',
  keys:{s:[-2,-1,0,1,2,3,4],v:[-2,-1,0,1,2,3],T:[0,1,2,3,4],g:[0,1]},z0:{s:0,v:0,T:1,g:0},ok:z=>{const n=BKR.sun(z);return n>=-1&&n<=4},
  geoOf:sunG,ways:z=>[[sunTh(z),BKR.sun(z)]],line:z=>`두께 ${sunTh(z)}/8`,askTip:'몇 번?',tipBase:{up:3},tipShow:tipNum(),
  learn:(z,w)=>res(nums(z,w[1]),`${NUM(w[1])}, 두께 ${w[0]}/8`),
@@ -143,13 +146,14 @@ make({id:'bk-sun',skip:'-2/-2/3/0 -2/-2/4/1 -2/-1/2/0 -2/-1/3/1 -2/-1/4/1 -2/0/1
  <div class="box"><h3>두께 정하기</h3><p style="margin:0 0 8px">하늘색 점선이 노란 공 옆 쿠션에 <b>어떤 각도로 들어가는지</b>만 보세요. 똑바로 들어갈수록 얇게, 누워서 들어갈수록 두껍게 맞힙니다.</p>${thickTable([2,3,4,5,6])}<p style="margin:8px 0 0">왜 이렇게 하나요? 노란 공이 쿠션을 따라 옆으로 비켜나야, 돌아 나오는 내 공과 다시 부딪치지 않습니다.</p></div>
  <div class="box"><h3>당점 번호</h3>${dial()}<p style="margin:6px 0 0">0번은 12시이고, 번호가 1 커질 때마다 시계로 45분만큼 옆으로 갑니다. 반대쪽으로 돌릴 때는 거울처럼 뒤집습니다. 1번은 11시 15분이 됩니다.</p></div>
  ${tipBox('12시 3팁',['번호가 달라도 늘 <b>3팁</b>, 가운데에서 가장 먼 자리입니다.','<b>부드럽게</b> 칩니다. 당구대를 두 번 남짓 지나는 세기입니다.'])}
+ <div class="box"><h3>당점을 바꿔 다른 자리로 보내기</h3><ul><li>같은 배치라도 당점은 하나가 아닙니다. <b>두께는 그대로</b> 두고 당점만 바꾸면 세 번째로 맞는 자리가 옮겨 갑니다.</li><li>당점 <b>1번에 반 칸</b>입니다. 번호를 올리면 코너에서 멀어지고, 내리면 코너에 가까워집니다.</li><li>거꾸로 읽으면 쉽습니다. <b>도착 = 당점 번호 − 출발 − 노란 공</b>입니다. 출발 0, 노란 공 0이면 0번은 코너, 1번은 반 칸, 2번은 1칸입니다.</li><li>−1번(11시 15분)에서 4번(3시)까지만 씁니다. 그 밖의 자리는 이 배치로 보낼 수 없습니다.</li></ul></div>
  <div class="box"><h3>알아 둘 점</h3><ul><li>수구와 노란 공 사이가 좁고 ${say('오른쪽')} 코너에 가까우면 <b>볼 시스템</b>이 더 쉽습니다.</li><li>이 앱에서 공을 굴려 보면 계산보다 <b>반 칸쯤 길게</b> 갑니다. 출발이 −1, −2이면 더 길게 갑니다. 많이 어긋나는 배치는 이 화면에서 뺐습니다.</li></ul></div>`,
  src:[['양빵당구 21강',V1,'세 값의 자리, 당점 네 개, 기울기와 두께, 떨어진 공'],['양빵당구 짧은 비껴치기 BEST3',V2,'같은 숫자와 예제, 볼 시스템과 나눠 쓰는 구역'],['3C-Master','https://3c-master.com/systems/sunrise-sunset','같은 식과 자리, 나란히 보내는 두께, 세기'],['manualfactory','https://www.manualfactory.net/15674','같은 식과 예제 네 개']],srcNote:NOTE});
 // ===== 사우스 =====
 const soFrom=s=>{const k=3-s;return k===0?CBL:botL(k)},soG=z=>({o:{x:W-R-4-z.g*D,y:BKR.southOb(z.v)*D},from:soFrom(z.s),T:z.T,S:1,near:3});
 const soTh=z=>{const g=soG(z);return BKR.along(g.from.y-g.o.y,g.o.x-g.from.x,4)};
 const soEq=z=>FHU.eq(`당점 ${n1(BKR.south(z))}번`,`출발 ${n1(z.s)}`,pm(z.v,'노란 공'),`+ 도착 ${z.T}`,z.g&&`− 떨어진 ${z.g}칸 × 0.5`);
-make({id:'bk-south',skip:'-4/1/3/1 -4/2/2/1 -4/2/3/1 -4/3/1/1 -4/3/2/1 -4/3/3/1 -3/4/3/0 -3/4/3/1 -2/3/3/0 -1/2/3/0 0/1/3/0',tag:'비껴치기 사우스',name:'비껴치기 사우스 시스템',head:'비껴치기 <b>사우스</b>',sub:'노란 공이 단쿠션 가까이 있을 때, 숫자 세 개를 더합니다.',near:'s',
+make({id:'bk-south',per:1,altTip:n=>n1(n)+'번',skip:'-4/1/3/1 -4/2/2/1 -4/2/3/1 -4/3/1/1 -4/3/2/1 -4/3/3/1 -3/4/3/0 -3/4/3/1 -2/3/3/0 -1/2/3/0 0/1/3/0',tag:'비껴치기 사우스',name:'비껴치기 사우스 시스템',head:'비껴치기 <b>사우스</b>',sub:'노란 공이 단쿠션 가까이 있을 때, 숫자 세 개를 더합니다.',near:'s',
  keys:{s:[-4,-3,-2,-1,0,1,2,3],v:[-1,0,1,2,3,4],T:[0,1,2,3],g:[0,1]},z0:{s:0,v:0,T:1,g:0},ok:z=>{const n=BKR.south(z);return n>=-1&&n<=4},
  geoOf:soG,ways:z=>[[soTh(z),BKR.south(z)]],line:z=>`두께 ${soTh(z)}/8`,askTip:'몇 번?',tipBase:{up:3},tipShow:tipNum(1),
  learn:(z,w)=>res(nums(z,w[1]),`${NUM(w[1],1)}, 두께 ${w[0]}/8`),
@@ -165,13 +169,14 @@ make({id:'bk-south',skip:'-4/1/3/1 -4/2/2/1 -4/2/3/1 -4/3/1/1 -4/3/2/1 -4/3/3/1 
  <div class="box"><h3>두께 정하기</h3><p style="margin:0 0 8px">하늘색 점선이 노란 공 옆 쿠션에 <b>어떤 각도로 들어가는지</b>만 보세요. 똑바로 들어갈수록 얇게, 누워서 들어갈수록 두껍게 맞힙니다.</p>${thickTable([1,2,3,4],1)}<p style="margin:8px 0 0">더 누워 있어도 절반(4/8)을 넘기지 않습니다.</p><p style="margin:8px 0 0">왜 이렇게 하나요? 노란 공이 쿠션을 따라 옆으로 비켜나야, 돌아 나오는 내 공과 다시 부딪치지 않습니다.</p></div>
  <div class="box"><h3>당점 번호</h3>${dial(1)}<p style="margin:6px 0 0">0번은 12시이고, 번호가 1 커질 때마다 시계로 45분만큼 옆으로 갑니다. 더한 수가 0보다 작으면 반대쪽(역회전)입니다.</p></div>
  ${tipBox('12시 3팁',['번호가 달라도 늘 <b>3팁</b>, 가운데에서 가장 먼 자리입니다.','<b>부드럽게</b> 칩니다. 당구대를 두 번 반에서 세 번 지나는 세기입니다.'])}
+ <div class="box"><h3>당점을 바꿔 다른 자리로 보내기</h3><ul><li>같은 배치라도 당점은 하나가 아닙니다. <b>두께는 그대로</b> 두고 당점만 바꾸면 세 번째로 맞는 자리가 옮겨 갑니다.</li><li>당점 <b>1번에 한 칸</b>입니다. 번호를 올리면 코너에서 멀어지고, 내리면 코너에 가까워집니다.</li><li>거꾸로 읽으면 쉽습니다. <b>도착 = 당점 번호 − 출발 − 노란 공</b>입니다. 출발 0, 노란 공 0이면 0번은 코너, 1번은 한 칸, 2번은 두 칸입니다.</li><li>−1번에서 4번까지만 씁니다. 그 밖의 자리는 이 배치로 보낼 수 없습니다.</li></ul></div>
  <div class="box"><h3>알아 둘 점</h3><ul><li>노란 공이 당구대 가운데에 있으면 맞지 않습니다. 그때는 <b>하프</b>나 <b>파이브 앤 하프</b>를 쓰세요.</li><li>이 앱에서 공을 굴려 보면 계산보다 <b>반 칸쯤 길게</b> 갑니다. 출발이 2, 3이면 더 길게 갑니다. 많이 어긋나는 배치는 이 화면에서 뺐습니다.</li></ul></div>`,
  src:[['양빵당구 긴 비껴치기 BEST5',V3,'24분 40초부터. 세 값의 자리, 두께, 떨어진 공, 예제'],['3C-Master','https://3c-master.com/systems/south','같은 식과 자리, 떨어진 한 칸에 −0.5, 세기']],srcNote:NOTE});
 // ===== 볼 시스템 =====
 const baG=z=>{const o={x:W-z.v/10*D,y:R+4};return{o,from:{x:o.x-z.s/4*(H+DF-o.y),y:H+DF},T:z.T/10,mid:1,near:2.2}};
 const baT=z=>BKR.tip(z.v,z.T),baEq=z=>FHU.eq(`${baT(z)}팁`,`(노란 공 ${z.v}`,`+ 도착 ${z.T})`,'÷ 5'),baCut=(z,[th,t])=>z.s===th?`두께 ${th}/8, ${tn(t)}`:`두께 ${z.s} − ${z.s-th} = ${th}/8, 팁 ${baT(z)} − ${z.s-th} = ${tn(t)}`;
 const code=(th,t)=>th*10+t,lab=c=>`${Math.floor(c/10)}/8 ${tn(c%10)}`;
-make({id:'bk-ball',tag:'비껴치기 볼 시스템',name:'비껴치기 볼 시스템',head:'비껴치기 <b>볼 시스템</b>',sub:'옆으로 센 칸이 두께, 두 숫자의 합이 팁입니다.',near:'s',
+make({id:'bk-ball',per:10,altTip:tn,tag:'비껴치기 볼 시스템',name:'비껴치기 볼 시스템',head:'비껴치기 <b>볼 시스템</b>',sub:'옆으로 센 칸이 두께, 두 숫자의 합이 팁입니다.',near:'s',
  keys:{v:[5,10,15,20],T:[0,5,10],s:[1,2,3,4,5,6]},z0:{v:10,T:0,s:2},ok:z=>BKR.cuts(z.s,baT(z)).length>0,
  geoOf:baG,ways:z=>BKR.cuts(z.s,baT(z)),line:z=>`옆으로 ${z.s}칸`,count:(q,g)=>{q.line([g.o,{x:g.o.x,y:g.from.y}],'rgba(255,255,255,.75)',1.5,[4,5]);q.band([at(q,{x:g.o.x,y:g.from.y}),at(q,g.from)],'rgba(155,231,255,.8)')},askTip:'몇 팁?',tipBase:{clk:3},tipShow:t=>({dot:[t,0],text:t?`3시 ${t}팁`:'한가운데'}),
  learn:(z,w)=>res(`(${z.v} + ${z.T}) ÷ 5 = ${baT(z)}팁`,z.s===w[0]?`옆으로 ${z.s}칸이라 두께 ${w[0]}/8`:`${z.s}칸 ${baT(z)}팁에서 ${z.s-w[0]}씩 줄여 ${w[0]}/8, ${tn(w[1])}`),
@@ -194,6 +199,7 @@ make({id:'bk-ball',tag:'비껴치기 볼 시스템',name:'비껴치기 볼 시�
  <div class="box"><h3>숫자 두 개 읽기</h3><ul><li><b style="${GLD}">노란 공(노란색)</b>: 노란 공 바로 옆 쿠션의 숫자입니다.</li><li><b style="${VIO}">도착(보라색)</b>: 내 공이 빨간 공을 맞히기 직전에 닿는 쿠션의 숫자입니다.</li><li>둘 다 ${say('오른쪽')} 코너가 0이고 한 칸이 10입니다.</li></ul></div>
  <div class="box"><h3>4칸부터는 조금 얇게</h3><ul><li>절반(4/8)부터는 내 공이 휘어 멀리 빠집니다. 그래서 <b>3/8 아래로</b> 얇게 칩니다.</li><li>두께를 줄인 만큼 <b>팁도 똑같이</b> 줄입니다. 4/8 3팁이면 3/8 2팁입니다.</li></ul></div>
  ${tipBox('3시 3팁',['공의 <b>가운데 높이</b>에서 옆으로 1, 2, 3팁입니다. 반대쪽으로 돌릴 때는 9시입니다.','부드럽고 짧게 칩니다.'])}
+ <div class="box"><h3>당점을 바꿔 다른 자리로 보내기</h3><ul><li>같은 배치라도 당점은 하나가 아닙니다. <b>두께는 그대로</b> 두고 당점만 바꾸면 세 번째로 맞는 자리가 옮겨 갑니다.</li><li><b>1팁에 반 칸</b>입니다. 팁을 늘리면 코너에서 멀어지고, 줄이면 코너에 가까워집니다.</li><li>거꾸로 읽으면 쉽습니다. <b>도착 = 팁 × 5 − 노란 공</b>입니다. 노란 공이 10이면 2팁은 코너, 3팁은 반 칸입니다.</li><li>무회전에서 3팁까지만 씁니다.</li></ul></div>
  <div class="box"><h3>알아 둘 점</h3><ul><li>세 시스템 가운데 앱에서 굴려 본 결과와 <b>가장 잘 맞습니다</b>. 차이는 평균 4분의 1칸 안팎입니다.</li><li>수구가 옆으로 멀리 있으면 <b>일출일몰</b>을 쓰세요.</li></ul></div>`,
  src:[['양빵당구 19강',V4,'기울기와 두께, 합을 5로 나누기, 두께와 팁을 같이 줄이는 까닭'],['양빵당구 짧은 비껴치기 BEST3',V2,'같은 숫자, 다른 시스템과 나눠 쓰는 구역']],srcNote:NOTE});
 function shotQ({add,take,out,ways},big,adv){const z=take(a=>(big?a.s>3:a.s<=3)&&!out.some(b=>b.kind==='shot'&&b.s===a.s&&b.v===a.v)),w=ways(z)[0],a=code(...w),ok=ways(z).map(x=>code(...x)),bad=[];
