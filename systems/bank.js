@@ -19,10 +19,10 @@ const BNK=(()=>{
  const ON=[p=>p[1]<R+1.5,p=>p[0]>W-R-1.5,p=>p[1]>H-R-1.5,p=>p[0]<R+1.5];
  // 엔진 길에서 RL 차례로 닿는 점 번호. g 공을 맞는 점 번호
  function marks(r,RL){const P=r.path,c=[];let i=1,last=-1;for(const L of RL){if(L===last)while(i<P.length&&ON[L](P[i]))i++;while(i<P.length&&!ON[L](P[i]))i++;if(i>=P.length)return null;c.push(i);last=L}const q=r.info.ghost,g=P.findIndex(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<1.5);return{c,g}}
- const sim=(id,b,a,v,o)=>{const t=S[id].tip,r=fast(b,a,v,t[0],3-t[1],o?[o]:[],130,true,true);return r&&r.path?r:null};
+ const sim=(id,b,a,v,o,tp)=>{const t=tp||S[id].tip,r=fast(b,a,v,t[0],3-t[1],o?[o]:[],130,true,true);return r&&r.path?r:null};
  // 강의의 자리에 닿도록 마지막으로 가는 선(두 번 먼저 맞히는 화면은 구멍으로 들어가는 선)만 조금 옮긴 길. gap 옮긴 칸
  // z: {s, k, f, kk 구멍 칸}
- function core(id,z,w){const Q=S[id],r=sim(id,w.b,w.a,w.v,w.o);if(!r||r.first!==0||r.info.cushBefore!==Q.pre||r.rails.slice(0,Q.RL.length).join()!==Q.RL.join())return null;const m=marks(r,Q.RL);if(!m||m.g<0)return null;
+ function core(id,z,w){const Q=S[id],r=sim(id,w.b,w.a,w.v,w.o,w.tip);if(!r||r.first!==0||r.info.cushBefore!==Q.pre||r.rails.slice(0,Q.RL.length).join()!==Q.RL.join())return null;const m=marks(r,Q.RL);if(!m||m.g<0)return null;
   const P=r.path.map(p=>p.slice()),c=m.c,e=c[c.length-1];let dx=0,dy=0,o={...w.o},i0,i1,end=e;
   const bend=(i0,i1)=>{const f=[0];for(let i=i0+1;i<=i1;i++)f.push(f[f.length-1]+Math.hypot(r.path[i][0]-r.path[i-1][0],r.path[i][1]-r.path[i-1][1]));const L=f[f.length-1]||1;for(let i=i0;i<P.length;i++){const k=i>=i1?1:f[i-i0]/L;P[i][0]+=dx*k;P[i][1]+=dy*k}};
   if(Q.spot){const t=Q.spot(z),a=P[e];dx=t[0]-a[0];dy=t[1]-a[1];if(id==='mul')dx=0;else dy=0;bend(Math.max(c[c.length-2],m.g),e)}
@@ -57,10 +57,18 @@ const BNK=(()=>{
   far:(s,t)=>({1:5,2:4.5,2.5:4,3:4,3.5:3.5})[s]+2-t,ok:(s,t)=>s===3.5?t>=2:s===1?t>=1:true,
   path(r,z,t){const P=r.pts.slice(0,-1).map(p=>p.slice()),e=P.length-1,f=[0];for(let i=r.gi+1;i<=e;i++)f.push(f[f.length-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const L=f[f.length-1]||1,dy=ALT.third[t]/10*D;for(let i=r.gi;i<=e;i++)P[i][1]+=dy*f[i-r.gi]/L;
    const m=[W-ALT.far(z.s,t)*D,H-R-25],a=P[e],l=Math.hypot(m[0]-a[0],m[1]-a[1]),u=[(m[0]-a[0])/l,(m[1]-a[1])/l];return{pts:[...P,[m[0]-u[0]*2*R,m[1]-u[1]*2*R]],red:{x:m[0],y:m[1]},third:a}}};
- return{S,way,core,solve,sim,marks,C6,ALT}})();
+ // 걸어치기의 당점 응용(v2.40). 단추 차례 ts, 기본 base, add(출발, 도착, t) 도착 숫자가 바뀌는 값(null이면 쓰지 않음)
+ // 장쿠션(도착 반 칸에 1): 12시로 올리면 길어짐 = 뽠주TV SyY0D838DoY 10:47~13:00(한 칸까지, 코너로 가는 공은 거의 그대로), 야매당구쫑프로 IR4GPYwsjmA 8:49~9:29.
+ //  4시로 내리면 반 칸 짧아짐 = 방수좋아 zHBajfwiAVo 7:52~9:20·10:05(1적구 한 칸 차이를 4시로 맞춤), 쫑프로 9:37~9:58. 출발마다 다른 값은 엔진에서 얻음(/mnt/project-files/tip-apply/hook.js)
+ // 단쿠션(도착 한 칸 10): 올리면 짧아지고 내리면 길어짐 = 빌리웨이 1hdFnyH4tNc 3:05~5:10(위아래로 5씩), 쫑프로 IR4GPYwsjmA 16:50~17:50(11시 쪽 −10, 9시 +10)
+ const HK={wall:{ts:[12,3,4],base:3,name:{12:'12시',3:'3시',4:'4시'},tx:{12:'12시 3팁',3:'3시 3팁',4:'4시 3팁'},tip:{12:[0,3],3:[3,0],4:C6(4,3)},
+   add:(s,f,t)=>{const v=t===3?0:f<=0||s<2.5?null:t===12?{2.5:.5,3:1,4:1.5}[s]:{2.5:-.5,3:-1,4:-1}[s];return v==null||f+v<0?null:v}},
+  short:{ts:[11,10,9.5,9],base:10,name:{11:'11시',10:'10시',9.5:'9시 반',9:'9시'},tx:{11:'11시 3팁',10:'10시 2팁',9.5:'9시 반 2팁',9:'9시 2팁'},tip:{11:C6(11,3),10:C6(10,2),9.5:C6(9.5,2),9:C6(9,2)},
+   add:(s,f,t)=>t===10?0:t===11?(s<20||s===20&&f<=25?-5:null):s===10&&f===10||f>=40?null:t===9?(s===20&&f===35?null:10):5}};
+ return{S,way,core,solve,sim,marks,C6,ALT,HK}})();
 if(typeof module!=='undefined')module.exports=BNK;
 if(typeof registerSystem==='function')(()=>{
-const{screen,ops,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,{S:QS,way,ALT}=BNK;
+const{screen,ops,pick,shuf,clamp,tipBox}=LINEKIT,say=FHU.say,{S:QS,way,ALT,HK}=BNK;
 const YEL='#ffd84d',PNK='#ff9d94',PUR='#e3b8ff',GRN='#5fe08a',SKY='#9be7ff',DARK='rgba(12,16,24,.86)',INK='#15171a',VIO='color:light-dark(#7a3fb0,#e3b8ff)',BLU='color:light-dark(#0b6a8f,#9be7ff)',GLD='color:light-dark(#8a6200,#ffd84d)',RED='color:light-dark(#b3362b,#ff9d94)';
 const n1=v=>String(Math.round(v*10)/10),kan=v=>v===0?'코너':FHU.kan2(v),far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),jo=(v,a,b)=>FHU.jo(v,a,b);
 const at=(q,p)=>[p.x<0?q.X(0)-q.o:p.x>W?q.X(W)+q.o:q.X(p.x),p.y<0?q.Y(0)-q.o:p.y>H?q.Y(H)+q.o:q.Y(p.y)],tag=(q,p,t,bg,fg,big)=>q.tag(...at(q,p),t,bg,fg,big);
@@ -77,9 +85,12 @@ function make(c){const Q=QS[c.k],L=BANKD[c.k].map(([s,k,x,y,a,v,ox,oy],i)=>({i,s
  const run=z=>{const n=c.k+z.i;if(!memo.has(n))memo.set(n,way(c.k,z,z.w));return memo.get(n)},fAt=f=>two?Q.first(f):Q.land(f),KS=Object.keys(Q.K).map(Number).sort((a,b)=>a-b),FS=[...new Set(L.map(z=>z.f))].sort((a,b)=>a-b);
  const row=(s,k)=>L.find(z=>z.s===s&&z.k===k),now=d=>row(d.s,d.v)||L[0],eqn=z=>`${n1(z.s)} ${sg} ${n1(z.k)} = ${n1(z.f)}`,EQ=z=>FHU.eq(`${res3} ${n1(z.f)}`,`출발 ${n1(z.s)}`,`${sg} ${ob} ${n1(z.k)}`);
  // 당점 응용: d.t가 있으면 기본 계산 대신 그 당점으로 가는 길을 보인다. 빨간 공은 4쿠션 자리
- const alt=c.k==='mul',AT=(z,t)=>{const n='t'+t+z.i;if(!memo.has(n))memo.set(n,ALT.path(run(z),z,t));return memo.get(n)},tOf=d=>alt&&d.t!=null&&ALT.ok(now(d).s,d.t)?d.t:null,TS=s=>[0,1,2,3].filter(t=>ALT.ok(s,t)),mv=t=>t===2?'':`${kan(Math.abs(2-t))} ${t>2?'코너 쪽':'더 멀리'}`;
- const altTip=t=>t?{clk:ALT.clk[t],text:ALT.name[t]+' 3팁'}:{up:3,text:'12시 3팁'};
- const altRow=(d,z)=>`<p style="margin:8px 0 4px;font-size:13px;color:var(--mute);text-align:center">같은 배치에서 당점만 바꾸면</p><div class="seg" role="group" aria-label="당점 바꾸기">${[3,2,1,0].map(t=>`<button data-t="${t}" aria-pressed="${tOf(d)===t}" ${ALT.ok(z.s,t)?'':'disabled'} style="padding-left:1px;padding-right:1px;line-height:1.25;font-size:13px">${ALT.name[t].replace('12시 45분','12:45')}<br>${ALT.ok(z.s,t)?kan(ALT.far(z.s,t)):'안 씀'}</button>`).join('')}</div>`;
+ const hk=HK[c.k],alt=c.k==='mul'||!!hk,base=hk?hk.base:2,ok=(z,t)=>hk?hk.add(z.s,z.f,t)!=null:ALT.ok(z.s,t),nf=(z,t)=>z.f+hk.add(z.s,z.f,t),nm=t=>hk?hk.tx[t]:ALT.name[t]+' 3팁';
+ // 걸어치기는 그 당점으로 굴린 길(겨냥은 BANKT)을 바뀐 도착 숫자에 맞춘다
+ const AT=(z,t)=>{if(hk&&t===base)return run(z);const n=c.k+'t'+t+'_'+z.i;if(!memo.has(n)){const w=z.w,g=hk&&BANKT[c.k][z.i+'_'+t];memo.set(n,hk?way(c.k,{...z,f:nf(z,t)},{...w,a:g[0],v:g[1],tip:hk.tip[t]}):ALT.path(run(z),z,t))}return memo.get(n)},tOf=d=>alt&&d.t!=null&&ok(now(d),d.t)?d.t:null,TS=z=>(hk?hk.ts:[0,1,2,3]).filter(t=>ok(z,t)),
+  ch=(z,t)=>{const a=hk.add(z.s,z.f,t);return a>0?`${n1(a)} 커집니다`:`${n1(-a)} 작아집니다`},mv=t=>t===2?'':`${kan(Math.abs(2-t))} ${t>2?'코너 쪽':'더 멀리'}`;
+ const altTip=t=>hk?{dot:hk.tip[t],text:hk.tx[t]}:t?{clk:ALT.clk[t],text:ALT.name[t]+' 3팁'}:{up:3,text:'12시 3팁'};
+ const altRow=(d,z)=>`<p style="margin:8px 0 4px;font-size:13px;color:var(--mute);text-align:center">${hk&&TS(z).length<2?'이 배치에서는 당점을 바꿔 쓰지 않습니다':'같은 배치에서 당점만 바꾸면'}</p><div class="seg" role="group" aria-label="당점 바꾸기">${hk?hk.ts.map(t=>`<button data-t="${t}" aria-pressed="${tOf(d)===t}" ${ok(z,t)?'':'disabled'} style="padding-left:1px;padding-right:1px;line-height:1.25;font-size:13px">${hk.name[t]}<br>${ok(z,t)?'도착 '+n1(nf(z,t)):'안 씀'}</button>`).join(''):[3,2,1,0].map(t=>`<button data-t="${t}" aria-pressed="${tOf(d)===t}" ${ALT.ok(z.s,t)?'':'disabled'} style="padding-left:1px;padding-right:1px;line-height:1.25;font-size:13px">${ALT.name[t].replace('12시 45분','12:45')}<br>${ALT.ok(z.s,t)?kan(ALT.far(z.s,t)):'안 씀'}</button>`).join('')}</div>`;
  // 아래 장쿠션에 당점마다 4쿠션 자리를 적는다
  const farTags=(q,z,on,L)=>{q.band([at(q,bot4(ALT.far(z.s,Math.max(...L)))),at(q,bot4(ALT.far(z.s,Math.min(...L))))],'rgba(95,232,138,.3)');for(const t of L)if(t!==on)tag(q,bot4(ALT.far(z.s,t)),ALT.name[t].replace('12시 45분','12:45'),DARK,GRN);if(on!=null)tag(q,bot4(ALT.far(z.s,on)),ALT.name[on].replace('12시 45분','12:45'),GRN,INK,true)};
  const go=(d,z)=>{d.s=z.s;d.v=z.k},near=(l,e)=>l.reduce((x,y)=>e(y)<e(x)?y:x);
@@ -99,7 +110,8 @@ function make(c){const Q=QS[c.k],L=BANKD[c.k].map(([s,k,x,y,a,v,ox,oy],i)=>({i,s
    thick:['절반쯤',`${half()}${two||c.k==='mul'?'쿠션을 맞고 나온 내 공이 노란 공의 뒤쪽 절반쯤을 맞힙니다. 조금 두껍거나 얇아도 됩니다.':'쿠션을 먼저 맞고 노란 공을 절반쯤 맞힙니다. 공부터 맞으면 안 됩니다.'}`],tip:[c.tipT,c.tipW],
    first:two?[`${say(c.k==='sid'?'오른쪽 단쿠션':'위 장쿠션')} ${n1(z.f)}`,`${say('오른쪽 위 코너')}가 0이고 한 칸이 10입니다. ${FHU.kan2(z.f/10)} 되는 자리입니다. 그러면 내 공이 <b style="${GLD}">구멍 ${n1(z.k)}</b> 쪽으로 들어갑니다.`]:['노란 공 바로 옆 쿠션 날',`큐를 흰 동그라미 자리에 맞춥니다. 내 공은 굵기가 있어서 그보다 공 ${n1(Math.max(.5,front))}개쯤 앞에서 쿠션에 먼저 닿고, 그다음에 노란 공을 맞힙니다.${balls>3?' 비스듬히 들어갈수록 더 앞에서 닿습니다.':''}`],
    land:two?c.landOf(z):[`${say(c.landR)} ${n1(z.f)}`,c.landW]};
-  if(T!=null){const F=ALT.far(z.s,T),B=ALT.far(z.s,2);o.tip=[ALT.name[T]+' 3팁',T===2?'기본 당점입니다.':T>2?'기본(1시 반)보다 옆으로 내린 자리입니다. 회전이 늘어 내 공이 더 꺾입니다.':`기본(1시 반)보다 위로 올린 자리입니다. 회전이 줄어 내 공이 덜 꺾입니다. ${T?'':'옆 회전은 없습니다. '}너무 느리면 구르다가 회전이 저절로 생기니, 기본보다 조금 빠르게 칩니다.`];o.land=[`4쿠션 ${kan(F)}`,`3쿠션은 ${say('오른쪽 단쿠션')} ${n1(z.f+ALT.third[T])}쯤으로 거의 그대로이고, 거기서 나오는 각도가 바뀝니다. ${say('아래 장쿠션')}에서 코너부터 세어 기본은 ${kan(B)}, 이 당점은 ${kan(F)}입니다.`]}
+  if(T!=null&&hk){const F=nf(z,T),kF=F/(c.k==='wall'?2:10),a=hk.add(z.s,z.f,T);o.tip=[nm(T),T===base?'기본 당점입니다.':c.tipAlt[T]];o.land=[`${say(c.landR)} ${n1(F)}`,T===base?c.landW:`기본은 ${n1(z.f)}인데, 이 당점이면 숫자가 <b>${ch(z,T)}</b>. ${say(c.k==='wall'?'오른쪽 아래 코너':'왼쪽 아래 코너')}${a>0?'에서 더 멀리':' 쪽으로 더 가까이'} 갑니다.`]}
+  else if(T!=null){const F=ALT.far(z.s,T),B=ALT.far(z.s,2);o.tip=[ALT.name[T]+' 3팁',T===2?'기본 당점입니다.':T>2?'기본(1시 반)보다 옆으로 내린 자리입니다. 회전이 늘어 내 공이 더 꺾입니다.':`기본(1시 반)보다 위로 올린 자리입니다. 회전이 줄어 내 공이 덜 꺾입니다. ${T?'':'옆 회전은 없습니다. '}너무 느리면 구르다가 회전이 저절로 생기니, 기본보다 조금 빠르게 칩니다.`];o.land=[`4쿠션 ${kan(F)}`,`3쿠션은 ${say('오른쪽 단쿠션')} ${n1(z.f+ALT.third[T])}쯤으로 거의 그대로이고, 거기서 나오는 각도가 바뀝니다. ${say('아래 장쿠션')}에서 코너부터 세어 기본은 ${kan(B)}, 이 당점은 ${kan(F)}입니다.`]}
   return o};
  const spots=(z,t)=>{const r=run(z);return[['s',r.b],['k',r.o],...two?[]:[['f',t==null?r.red:AT(z,t).red]]]};
  const sets=(l,a,n=4)=>{const i=l.indexOf(a),o=[a];for(let d=1;o.length<n&&d<l.length;d++)for(const j of shuf([i-d,i+d]))if(l[j]!=null&&o.length<n)o.push(l[j]);return o.sort((x,y)=>x-y)};
@@ -108,22 +120,24 @@ function make(c){const Q=QS[c.k],L=BANKD[c.k].map(([s,k,x,y,a,v,ox,oy],i)=>({i,s
  const Qz={s:z=>({kind:'s',show:1,o:sets(Q.S,z.s),lab:n1,ans:z.s,ask:'출발 숫자는?',why:`점선을 수구 뒤로 끝까지 따라가면 ${n1(z.s)}에 닿습니다.`}),
   k:z=>({kind:'k',o:sets(KS,z.k),lab:n1,ans:z.k,ask:`${ob}의 숫자는?`,why:`${say('오른쪽 위 코너')}에서 ${kan(Q.K[z.k])} 자리라 ${n1(z.k)}입니다.`}),
   sum:z=>({kind:'sum',show:two?0:1,o:sumOps(z),lab:n1,ans:z.f,ask:two?`출발 ${n1(z.s)}에서 이 구멍에 넣으려면 1쿠션은?`:'내 공이 도착하는 숫자는?',why:`${eqn(z)}입니다.`}),
-  tip:z=>({kind:'tip',show:1,o:TS(z.s),lab:t=>ALT.name[t],ans:z.t,ask:`기본(1시 반)은 ${kan(ALT.far(z.s,2))}입니다. 빨간 공을 맞히는 당점은?`,why:`빨간 공은 코너에서 ${kan(ALT.far(z.s,z.t))}, 기본보다 ${mv(z.t)}이므로 ${ALT.name[z.t]} 3팁입니다.`}),
+  tip:z=>({kind:'tip',show:1,o:TS(z),lab:t=>hk?hk.tx[t]:ALT.name[t],ans:z.t,...hk?{ask:`기본(${hk.tx[base]})은 도착 ${n1(z.f)}입니다. 빨간 공(도착 ${n1(nf(z,z.t))})을 맞히는 당점은?`,why:`${hk.tx[z.t]}이면 도착 숫자가 ${n1(Math.abs(hk.add(z.s,z.f,z.t)))} ${hk.add(z.s,z.f,z.t)>0?'커져':'작아져'} ${jo(nf(z,z.t),'이','가')} 됩니다.`}:{ask:`기본(1시 반)은 ${kan(ALT.far(z.s,2))}입니다. 빨간 공을 맞히는 당점은?`,why:`빨간 공은 코너에서 ${kan(ALT.far(z.s,z.t))}, 기본보다 ${mv(z.t)}이므로 ${ALT.name[z.t]} 3팁입니다.`}}),
   need:z=>{const o=two?sets(KS,z.k):sets(Q.S,z.s),fit=v=>two?Q.f(z.s,v)===z.f:Q.f(v,z.k)===z.f;return{kind:'need',o:o.filter(v=>v===(two?z.k:z.s)||!fit(v)),lab:n1,ans:two?z.k:z.s,ask:two?`출발 ${n1(z.s)}에서 1쿠션 ${jo(z.f,'을','를')} 치면 구멍 몇?`:`빨간 공(도착 ${n1(z.f)})에 보내는 출발은?`,why:`${eqn(z)}입니다.`}}};
- const build=(plan,adv)=>{const out=[],bag=shuf([...L]),used=new Set();for(const kind of plan){const val=z=>({s:z.s,k:z.k,sum:z.f,need:two?z.k:z.s,tip:-1})[kind],same=out.filter(q=>q.kind===kind);const fits=z=>kind!=='tip'||TS(z.s).length>2&&!same.some(q=>q.s===z.s);let i=bag.findIndex(z=>!used.has(z.i)&&fits(z)&&!same.some(q=>q.ans===val(z)));if(i<0)i=bag.findIndex(z=>!used.has(z.i));if(i<0){used.clear();i=0}const z=bag[i];used.add(z.i);bag.push(bag.splice(i,1)[0]);const w=kind==='tip'?{...z,t:pick(TS(z.s).filter(t=>t!==2&&!(same.length&&same[same.length-1].t===t)))}:z,q={...w,...Qz[kind](w)};if(adv)q.show=0;q.path=w.t!=null?AT(z,w.t).pts:run(z).pts;out.push(q)}return out};
+ const build=(plan,adv)=>{const out=[],bag=shuf([...L]),used=new Set();for(const kind of plan){const val=z=>({s:z.s,k:z.k,sum:z.f,need:two?z.k:z.s,tip:-1})[kind],same=out.filter(q=>q.kind===kind);const can=z=>kind!=='tip'||TS(z).length>2,fits=z=>kind!=='tip'||can(z)&&!same.some(q=>q.s===z.s);let i=bag.findIndex(z=>!used.has(z.i)&&fits(z)&&!same.some(q=>q.ans===val(z)));if(i<0)i=bag.findIndex(z=>!used.has(z.i)&&can(z));if(i<0){used.clear();i=bag.findIndex(can)}const z=bag[i];used.add(z.i);bag.push(bag.splice(i,1)[0]);const w=kind==='tip'?{...z,t:pick(TS(z).filter(t=>t!==base&&!(same.length&&same[same.length-1].t===t)))}:z,q={...w,...Qz[kind](w)};if(adv)q.show=0;q.path=w.t!=null?AT(z,w.t).pts:run(z).pts;out.push(q)}return out};
  // 당점 문제: 기본(1시 반)의 길을 흰 점선으로 보이고, 빨간 공은 다른 당점의 자리에 둔다
- const drawTip=(q,it,r,me)=>{const w=run(it),A=AT(it,it.t),B=AT(it,2);if(r||it.show)aim(q,it);rails(q,{s:r?it.s:null,k:r?it.k:null,f:null},false);farTags(q,it,r?it.t:null,r?TS(it.s):[2]);q.line([w.g,...B.pts.slice(w.gi+1,-1).map(([x,y])=>({x,y})),B.red],'rgba(255,255,255,.6)',1.5,[5,5]);if(r&&me.shown)q.way(it.path,GRN);q.ball(w.o,COL.y);q.red([A.red.x,A.red.y]);if(r)ghost(q,w.g);return{b:w.b,key:c.id+'q'+me.q.i,soon:[it.path],balls:[w.o,A.red]}};
+ // 기본 당점으로 가는 길의 뒷부분
+ const old=(q,z)=>{const B=run(z);q.line([...B.pts.slice(B.gi,-1).map(([x,y])=>({x,y})),B.red],'rgba(255,255,255,.6)',1.5,[5,5])};
+ const drawTip=(q,it,r,me)=>{const w=run(it),A=AT(it,it.t),B=AT(it,base);if(r||it.show)aim(q,it);rails(q,{s:r?it.s:null,k:r?it.k:null,f:r&&hk?nf(it,it.t):null},!!hk);if(!hk)farTags(q,it,r?it.t:null,r?TS(it):[2]);if(hk)old(q,it);else q.line([w.g,...B.pts.slice(w.gi+1,-1).map(([x,y])=>({x,y})),B.red],'rgba(255,255,255,.6)',1.5,[5,5]);if(r&&me.shown)q.way(it.path,GRN);q.ball(w.o,COL.y);q.red([A.red.x,A.red.y]);if(r)ghost(q,w.g);return{b:w.b,key:c.id+'q'+me.q.i,soon:[it.path],balls:[w.o,A.red]}};
  screen({id:c.id,name:c.name,tag:c.tag,head:c.head,sub:c.sub,group:c.hook?'걸어치기':'구멍 넣어치기',navName:c.hook?'걸어치기 종류':'구멍 넣어치기 종류',tabs:c.hook?HOOK:HOLE,clk:c.clk,up:c.up,tipText:c.tipT,src:c.src,srcNote:NOTE,
   tipOf:(d,it,res)=>it&&it.kind==='tip'?(res?altTip(it.t):{clk:0,text:'당점은?'}):!it&&tOf(d)!=null?altTip(tOf(d)):c.k==='short'?{dot:Q.tip,text:c.tipT}:{clk:c.clk,up:c.up,text:c.tipT},
   init(d){if(!row(d.s,d.v))go(d,row(...c.z0)||L[0])},path:d=>tOf(d)!=null?AT(now(d),tOf(d)).pts:run(now(d)).pts,act:(d,a)=>{if(a.t==null||!alt)return false;d.t=tOf(d)===+a.t?null:+a.t;return true},base:run(L[0]).dir,
-  learn:d=>{const z=now(d),t=tOf(d);return(t==null?res(eqn(z),c.say(z)):res(`4쿠션 ${kan(ALT.far(z.s,t))}`,t===2?`${say('아래 장쿠션')} 코너에서 센 기본 자리입니다.`:`${ALT.name[t]} 3팁이면 기본보다 ${mv(t)} 갑니다.`))+(alt?altRow(d,z):'')+`<p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">${two?'수구와 노란 공을':'세 공을'} 손으로 끌어 옮깁니다.</p>`},
+  learn:d=>{const z=now(d),t=tOf(d);return(t==null?res(eqn(z),c.say(z)):hk?res(`도착 ${n1(nf(z,t))}`,t===base?`기본 당점(${hk.tx[t]})입니다.`:`${hk.tx[t]}이면 기본보다 ${ch(z,t)}.`):res(`4쿠션 ${kan(ALT.far(z.s,t))}`,t===2?`${say('아래 장쿠션')} 코너에서 센 기본 자리입니다.`:`${ALT.name[t]} 3팁이면 기본보다 ${mv(t)} 갑니다.`))+(alt?altRow(d,z):'')+`<p style="margin:4px 0 0;font-size:13px;color:var(--mute);text-align:center">${two?'수구와 노란 공을':'세 공을'} 손으로 끌어 옮깁니다.</p>`},
   grab(m,p){if(!m.d)return null;const b=spots(now(m.d),tOf(m.d)).map(([k,b])=>[k,far(b,p)]).sort((a,b)=>a[1]-b[1])[0];return b[1]<D*.75?{k:b[0]}:null},
   drag(h,p,d){const z=now(d),r=run(z);if(h.k==='s'){go(d,near(L,x=>far(run(x).b,p)+Math.abs(Q.K[x.k]-Q.K[z.k])*220))}
    else if(h.k==='k'){const u=x=>{const o=run(x).o;return Math.abs(c.k==='short'||c.k==='tok'?o.y-p.y:o.x-p.x)},v=near(L,x=>u(x)*10+(x.s===z.s?0:1)*.1).k;go(d,near(L.filter(x=>x.k===v),x=>Math.abs(x.s-z.s)))}
-   else if(tOf(d)!=null)d.t=near(TS(z.s),t=>far(AT(z,t).red,p));
+   else if(tOf(d)!=null)d.t=near(TS(z),t=>far(AT(z,t).red,p));
    else go(d,near(L.filter(x=>x.k===z.k),x=>far(run(x).red,p)))},
   move:()=>null,face:z=>[run(z).b,run(z).o],dir:(d,it)=>run(d?now(d):it).dir,
-  drawLearn(q,d,me){const z=now(d),r=run(z),t=tOf(d),A=t==null?r:AT(z,t);aim(q,z);rails(q,z,t==null);if(t!=null){farTags(q,z,t,TS(z.s));if(t!==2){const B=AT(z,2);q.line([{x:B.third[0],y:B.third[1]},B.red],'rgba(255,255,255,.6)',1.5,[5,5])}}if(me.shown)q.way(A.pts,GRN);q.ball(r.o,COL.y);q.red([A.red.x,A.red.y]);ghost(q,r.g);return{b:r.b,key:c.id+z.i+(t??''),soon:[A.pts],balls:[r.o,A.red]}},
+  drawLearn(q,d,me){const z=now(d),r=run(z),t=tOf(d),A=t==null?r:AT(z,t);aim(q,z);rails(q,hk&&t!=null?{s:z.s,k:z.k,f:nf(z,t)}:z,t==null||!!hk);if(t!=null&&hk){if(t!==base)old(q,z)}else if(t!=null){farTags(q,z,t,TS(z));if(t!==2){const B=AT(z,2);q.line([{x:B.third[0],y:B.third[1]},B.red],'rgba(255,255,255,.6)',1.5,[5,5])}}if(me.shown)q.way(A.pts,GRN);q.ball(r.o,COL.y);q.red([A.red.x,A.red.y]);ghost(q,r.g);return{b:r.b,key:c.id+z.i+(t??''),soon:[A.pts],balls:[r.o,A.red]}},
   drawQuiz(q,it,f,r,me){if(it.kind==='tip')return drawTip(q,it,r,me);const w=run(it),hid=it.kind==='sum'&&!two&&!r,on=r?it:{s:it.kind!=='s'&&!it.adv&&(it.kind!=='need'||two)?it.s:null,k:!it.adv&&it.kind!=='k'&&!(it.kind==='need'&&two)?it.k:null,f:it.kind==='need'&&!it.adv?it.f:null};if(it.kind==='s'||it.kind==='k')on.s=on.k=on.f=null;if(r)on.s=it.s;
    if(r||it.show||it.adv&&!two&&it.kind==='sum')aim(q,it);else if(it.kind==='need'&&two)aim(q,it,false);
    rails(q,r?it:on,r||it.kind==='s'||it.kind==='k'||it.kind==='need'&&!it.adv);if(two&&!r&&it.kind!=='need')mark(q,it);if(r&&me.shown)q.way(it.path,GRN);
@@ -166,22 +180,26 @@ make({k:'tok',two:1,id:'bq-tok',name:'구멍 넣어치기 도쿄 시스템',tag:
  src:[[YB+' 도쿄 시스템','M_JZ_BxzPhI','곱하기 식, 출발과 구멍의 자리, 예제'],['방수좋아 당구TV','3aalT_iX0lQ','1쿠션 30을 칠 때 들어가는 단쿠션 자리, 떠 있는 공에 쓰는 법']]});
 make({k:'wall',hook:1,id:'bq-wall',name:'걸어치기 · 장쿠션에 붙은 공',tag:'걸어치기 장쿠션',head:'걸어치기 <b>장쿠션</b>',sub:'출발에서 노란 공을 빼면 도착입니다.',clk:3,tipT:'3시 3팁',z0:[4,2],nums:[0,1,2,3],clear:.9,gapO:.5,
  rs:'점선을 수구 뒤로 끝까지 따라가면 닿는 하늘색 숫자입니다.',rk:'노란 공 바로 옆 쿠션의 노란색 숫자입니다. 코너에서 센 칸 수입니다.',how:'출발에서 노란 공을 빼면 내 공이 도착하는 보라색 숫자입니다.',tipW:'공의 가운데 높이에서 오른쪽으로 가장 먼 자리입니다.',
+ tipAlt:{12:'공의 맨 위입니다. 옆 회전이 없어 단쿠션에서 덜 꺾이고, 코너에서 더 멀리 갑니다.',4:'기본(3시)보다 아래로 내린 자리입니다. 노란 공을 맞고 더 꺾여 코너 쪽으로 갑니다. 너무 약하게 치면 효과가 없습니다.'},
  landR:'아래 장쿠션',get landW(){return`${say('오른쪽 아래 코너')}가 0이고 <b>반 칸</b>에 1입니다. 이 자리를 맞고 빨간 공으로 갑니다.`},say:z=>`도착은 ${say('아래 장쿠션')}, ${z.f?`코너에서 ${kan(z.f/2)}`:'코너'}입니다.`,
  guide:()=>`${CUT}${hook(0)}<p style="margin:8px 0 0">노란 공이 ${say('위 장쿠션')}에 <b>붙어 있을 때</b>, 공 바로 앞 쿠션을 먼저 맞고 노란 공을 맞힙니다. 그러면 첫 쿠션이 하나 세어져 단쿠션, 장쿠션만 더 맞으면 됩니다.</p></div>
   <div class="box"><h3>치는 순서</h3><ol><li>노란 공 옆 쿠션의 <b style="${GLD}">노란 공</b> 숫자를 읽습니다. ${say('오른쪽 위 코너')}에서 센 칸 수입니다.</li><li>점선을 수구 뒤로 이어 <b style="${BLU}">출발</b> 숫자를 읽습니다.</li><li>출발에서 노란 공을 <b>빼면</b> <b style="${VIO}">도착</b> 숫자입니다. 4 − 2 = 2이면 코너에서 한 칸입니다.</li></ol></div>
   <div class="box"><h3>숫자 자리</h3><ul><li><b style="${BLU}">출발</b>: ${say('왼쪽 아래 코너')}가 2, 거기서 1칸은 2.5, 2칸은 3, 3칸은 4입니다.</li><li><b style="${VIO}">도착</b>: ${say('오른쪽 아래 코너')}가 0이고 <b>반 칸마다 1</b>입니다.</li></ul></div>
   <div class="box"><h3>어디를 겨냥하나요</h3><p style="margin:0">노란 공 <b>바로 옆 쿠션 날</b>입니다. 당구대에 흰 동그라미로 표시했습니다. 내 공은 굵기가 있어서 그보다 앞에서 쿠션에 먼저 닿습니다. 공부터 맞으면 쿠션 하나가 모자라 점수가 되지 않습니다.</p></div>
   ${tipBox('3시 3팁',['공의 <b>가운데 높이</b>, 옆으로 가장 먼 자리입니다. 반대쪽으로 돌릴 때는 9시입니다.','두께는 <b>절반이나 그보다 조금 두껍게</b>입니다.','머뭇거리지 말고 <b>경쾌하게</b> 칩니다.'])}
-  <div class="box"><h3>알아 둘 점</h3><ul><li>회전이 적으면 길어지고, 당점을 내리면 짧아집니다.</li><li>이 앱에서 굴려 보면 계산보다 <b>최대 3분의 1칸</b>쯤 길게 갑니다.</li></ul></div>`,
- src:[['뽠주TV','SyY0D838DoY','출발·노란 공·도착의 자리, 빼기 예제 여덟 개, 겨냥하는 법'],[JP,'IR4GPYwsjmA','3분 20초부터. 단쿠션 자리로 세는 다른 말, 셈하면 같은 도착']]});
+  <div class="box"><h3>당점을 바꿔 다른 자리로 보내기</h3><p style="margin:0 0 8px">빨간 공이 계산한 자리에 없을 때, 겨냥과 두께는 그대로 두고 <b>당점만</b> 바꿉니다. 화면의 <b>시각 단추</b>를 누르면 그 당점으로 가는 길이 보입니다.</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;font-size:13px"><div><b style="font-size:15px">12시</b><br>코너에서<br>더 멀리</div><div><b style="font-size:15px">3시</b><br>기본</div><div><b style="font-size:15px">4시</b><br>코너 쪽으로<br>가까이</div></div><ul style="margin-top:8px"><li><b>12시 3팁</b>: 도착 숫자가 출발 4에서 1.5, 출발 3에서 1, 출발 2.5에서 0.5쯤 커집니다.</li><li><b>4시 3팁</b>: 도착 숫자가 1쯤 작아집니다. 출발 2.5에서는 0.5쯤입니다. 너무 약하게 치면 효과가 없습니다.</li><li>회전을 줄일 때는 당점을 <b>가운데로 옮기지 말고 위로</b> 올립니다. 앱에서 굴려 보면 가운데로 옮길 때는 오히려 코너 쪽으로 짧아집니다. 1시 반까지만 올리면 기본과 거의 같습니다.</li><li><b>출발 2</b>이거나 <b>코너(도착 0)로 가는 공</b>은 당점을 바꿔도 거의 그대로라 단추를 막았습니다.</li><li>방향은 강의 세 곳에서 확인했습니다. 강의도 정확한 폭은 정해 말하지 않아, 출발마다 다른 숫자는 앱의 물리 계산으로 정했습니다.</li></ul></div>
+  <div class="box"><h3>알아 둘 점</h3><ul><li>이 앱에서 굴려 보면 계산보다 <b>최대 3분의 1칸</b>쯤 길게 갑니다.</li></ul></div>`,
+ src:[['뽠주TV','SyY0D838DoY','출발·노란 공·도착의 자리, 빼기 예제 여덟 개, 겨냥하는 법, 무회전으로 늘리기(10분 47초부터)'],[JP,'IR4GPYwsjmA','3분 20초부터. 단쿠션 자리로 세는 다른 말, 셈하면 같은 도착. 8분 49초부터 당점으로 길고 짧게'],['방수좋아 당구TV','zHBajfwiAVo','당점을 4시, 5시로 내려 코너로 보내기']]});
 make({k:'short',hook:1,id:'bq-short',name:'걸어치기 · 단쿠션에 붙은 공',tag:'걸어치기 단쿠션',head:'걸어치기 <b>단쿠션</b>',sub:'출발과 노란 공을 더하면 도착입니다.',clk:10,tipT:'10시 2팁',z0:[20,5],nums:[10,20,30,40],clear:4,gapO:5,
  rs:'점선을 수구 뒤로 끝까지 따라가면 닿는 하늘색 숫자입니다.',rk:'노란 공 바로 옆 쿠션의 노란색 숫자입니다.',how:'두 숫자를 더하면 내 공이 도착하는 보라색 숫자입니다.',tipW:'가운데보다 조금 위, 왼쪽으로 2팁입니다.',
+ tipAlt:{11:'기본(10시)보다 위로 올린 자리입니다. 가운데에서 가장 먼 곳(3팁 거리)을 칩니다.',9.5:'기본(10시)보다 조금 내린 자리입니다.',9:'기본(10시)보다 내려 가운데 높이를 칩니다.'},
  landR:'아래 장쿠션',get landW(){return`${say('왼쪽 아래 코너')}가 0이고 한 칸이 10입니다. 이 자리를 맞고 빨간 공으로 갑니다.`},say:z=>`도착은 ${say('아래 장쿠션')}, ${say('왼쪽 아래 코너')}에서 ${kan(z.f/10)}입니다.`,
  guide:()=>`${CUT}${hook(0)}<p style="margin:8px 0 0">노란 공이 ${say('오른쪽 단쿠션')}에 <b>붙어 있을 때</b>, 공 바로 앞 쿠션을 먼저 맞고 노란 공을 맞힙니다. 내 공은 ${say('위 장쿠션')}, ${say('왼쪽 단쿠션')}을 돌아 ${say('아래 장쿠션')}으로 옵니다.</p></div>
   <div class="box"><h3>치는 순서</h3><ol><li>노란 공 옆 쿠션의 <b style="${GLD}">노란 공</b> 숫자를 읽습니다.</li><li>점선을 수구 뒤로 이어 <b style="${BLU}">출발</b> 숫자를 읽습니다. ${say('오른쪽 아래 코너')}에서 한 칸에 10입니다.</li><li>둘을 <b>더하면</b> <b style="${VIO}">도착</b> 숫자입니다. ${say('왼쪽 아래 코너')}에서 한 칸에 10으로 셉니다.</li></ol></div>
   <div class="box"><h3>노란 공 숫자</h3><p style="margin:0">${say('오른쪽 위 코너')}에서 <b>반 칸이 0</b>이고, 반 칸마다 5씩 늘어납니다. 1칸은 5, 1칸 반은 10, 2칸은 15입니다.</p></div>
   <div class="box"><h3>어디를 겨냥하나요</h3><p style="margin:0">노란 공 <b>바로 옆 쿠션 날</b>입니다. 당구대에 흰 동그라미로 표시했습니다. 내 공은 굵기가 있어서 그보다 앞에서 쿠션에 먼저 닿습니다.</p></div>
-  <div class="box"><h3>당점</h3><ul><li><b>10시 2팁</b>입니다. 반대쪽으로 돌릴 때는 2시입니다.</li><li>자료 하나는 9시, 다른 하나는 10시 반을 말해, 앱에서 굴렸을 때 가장 잘 맞는 그 사이를 골랐습니다.</li><li>두께는 <b>절반</b>쯤, 세기는 당구대를 두 번에서 두 번 반 지나는 정도입니다.</li><li>회전을 1팁 줄이면 한 칸쯤 길이가 달라집니다.</li></ul></div>
+  <div class="box"><h3>당점</h3><ul><li><b>10시 2팁</b>입니다. 반대쪽으로 돌릴 때는 2시입니다.</li><li>자료 하나는 9시, 다른 하나는 10시 반을 말해, 앱에서 굴렸을 때 가장 잘 맞는 그 사이를 골랐습니다.</li><li>두께는 <b>절반</b>쯤, 세기는 당구대를 두 번에서 두 번 반 지나는 정도입니다.</li></ul></div>
+  <div class="box"><h3>당점을 바꿔 다른 자리로 보내기</h3><p style="margin:0 0 8px">단쿠션 걸어치기는 장쿠션보다 <b>당점에 더 민감</b>합니다. 겨냥과 두께는 그대로 두고 당점만 바꿉니다. 화면의 <b>시각 단추</b>를 누르면 그 당점으로 가는 길이 보입니다.</p><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:13px"><div><b style="font-size:15px">11시<br>3팁</b><br>반 칸<br>코너 쪽</div><div><b style="font-size:15px">10시<br>2팁</b><br>기본</div><div><b style="font-size:15px">9시 반<br>2팁</b><br>반 칸<br>더 멀리</div><div><b style="font-size:15px">9시<br>2팁</b><br>한 칸<br>더 멀리</div></div><ul style="margin-top:8px"><li><b>위로 올리면</b> ${say('왼쪽 아래 코너')} 쪽으로, <b>아래로 내리면</b> 코너에서 멀리 갑니다.</li><li>출발 20에서 11시로 올리는 효과는 강의에서는 한 칸까지 말하지만, 앱에서 굴려 보면 반 칸보다 작습니다. 도착이 30 이상인 배치에서는 거의 없어 단추를 막았습니다.</li><li>출발 10에 노란 공 0이면 코너에 너무 가까워, 내려도 거의 그대로입니다.</li><li>방향은 강의 두 곳에서 확인했습니다. 한 단계의 폭은 강의마다 반 칸에서 한 칸으로 달라, 앱에서 굴린 값에 맞췄습니다.</li></ul></div>
   <div class="box"><h3>알아 둘 점</h3><ul><li>이 앱에서 굴려 본 도착은 계산과 <b>5분의 1칸 안</b>에서 맞습니다.</li><li>출발 30에 노란 공 15처럼 옆으로 너무 누운 배치는 절반 두께로 맞힐 수 없어 뺐습니다.</li></ul></div>`,
- src:[[JP,'IR4GPYwsjmA','12분부터. 더하기 식과 예제, 1팁의 차이'],['빌리웨이','1hdFnyH4tNc','같은 숫자와 식, 두께, 당점을 올리고 내릴 때']]});
+ src:[[JP,'IR4GPYwsjmA','12분부터. 더하기 식과 예제, 1팁의 차이'],['빌리웨이','1hdFnyH4tNc','같은 숫자와 식, 두께, 당점을 올리고 내릴 때(3분 5초부터)']]});
 })();
