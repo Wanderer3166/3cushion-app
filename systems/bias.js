@@ -218,8 +218,8 @@ make({id:'bk-ball',per:10,altTip:tn,tag:'비껴치기 볼 시스템',name:'비�
  <div class="box"><h3>당점을 바꿔 다른 자리로 보내기</h3><ul><li>같은 배치라도 당점은 하나가 아닙니다. <b>두께는 그대로</b> 두고 당점만 바꾸면 세 번째로 맞는 자리가 옮겨 갑니다.</li><li><b>1팁에 반 칸</b>입니다. 팁을 늘리면 코너에서 멀어지고, 줄이면 코너에 가까워집니다.</li><li>거꾸로 읽으면 쉽습니다. <b>도착 = 팁 × 5 − 노란 공</b>입니다. 노란 공이 10이면 2팁은 코너, 3팁은 반 칸입니다.</li><li>무회전에서 3팁까지만 씁니다.</li></ul></div>
  <div class="box"><h3>알아 둘 점</h3><ul><li>세 시스템 가운데 앱에서 굴려 본 결과와 <b>가장 잘 맞습니다</b>. 차이는 평균 4분의 1칸 안팎입니다.</li><li>수구가 옆으로 멀리 있으면 <b>일출일몰</b>을 쓰세요.</li></ul></div>`,
  src:[['양빵당구 19강',V4,'기울기와 두께, 합을 5로 나누기, 두께와 팁을 같이 줄이는 까닭'],['양빵당구 짧은 비껴치기 BEST3',V2,'같은 숫자, 다른 시스템과 나눠 쓰는 구역']],srcNote:NOTE});
-// 열 문제 가운데 넷은 떨어진 공. 키스가 나는 배치는 되도록 내지 않는다
-function mixGap({take,ways,kiss}){let n=0;const t=f=>{const off=[1,2,4,2][n%4]%2===0;n++;return take(f,a=>(a.g>0)===off&&ways(a).every(w=>kiss(a,w).lv<2))};return t}
+// 열 문제 가운데 절반은 떨어진 공. 키스가 나는 배치는 되도록 내지 않는다
+function mixGap({take,ways,kiss}){let n=0;const t=f=>{const off=n++%2===1;return take(f,a=>(a.g>0)===off&&ways(a).every(w=>kiss(a,w).lv<2))};return t}
 function shotQ({add,take,out,ways},big,adv){const z=take(a=>(big?a.s>3:a.s<=3)&&!out.some(b=>b.kind==='shot'&&b.s===a.s&&b.v===a.v)),w=ways(z)[0],a=code(...w),ok=ways(z).map(x=>code(...x)),bad=[];
  for(const h of[1,2,3])for(let t=0;t<=3;t++)if(!ok.includes(code(h,t))&&Math.abs(h-w[0])+Math.abs(t-w[1])<=2)bad.push(code(h,t));
  add(z,{kind:'shot',show:!adv,o:[a,...shuf(bad).slice(0,3)].sort((x,y)=>x-y),lab,ans:a,ask:adv?'숫자를 직접 읽고, 두께와 회전은?':'이 배치를 치는 두께와 회전은?',why:`옆으로 ${z.s}칸, ${baEq(z)}. ${baCut(z,w)}입니다.`})}
