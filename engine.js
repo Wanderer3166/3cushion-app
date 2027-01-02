@@ -193,6 +193,7 @@ function fast(p,ang,v0,side,vert,obs,A,keep,diag){
  return F('stop');
 }
 // 정밀 시뮬레이션: 세 공 모두 이동 (키스 확인용)
+// quick 'kiss': 세 번째 쿠션 전에 첫 적구와 다시 부딪치는지만 본다(frames는 남김)
 // quick: 득점 여부만 볼 때(modes/why.js) — 두 번째 공을 맞혔거나 수구가 멈추면 바로 끝낸다. ok 값은 끝까지 계산할 때와 같다
 function full(balls,cueId,ang,v0,side,vert,A,quick){
  const ids=[cueId,...['w','y','r'].filter(k=>k!==cueId)];
@@ -217,6 +218,7 @@ function full(balls,cueId,ang,v0,side,vert,A,quick){
     if(i===0){if(firstHit<0)firstHit=j;else if(!done){if(j!==firstHit){done=1;ok=cush>=3;cush2=cush}else kiss=true}}}
    const ov=(2*R-d)/2;a.x-=nx*ov;a.y-=ny*ov;c.x+=nx*ov;c.y+=ny*ov;
   }
+  if(quick==='kiss'){if(step%33===0)frames.push(fr());if(kiss||cush>=3||!moving&&step>10)break;continue}
   if(quick){if(done||(step>10&&!B[0].vx&&!B[0].vy&&!B[0].wx&&!B[0].wy&&!B.some(b=>b.vx||b.vy)))break;continue}
   if(step%33===0)frames.push(fr());
   if(!moving&&step>10)break;
